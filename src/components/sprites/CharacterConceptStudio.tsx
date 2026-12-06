@@ -4,16 +4,19 @@ import {
   Maximize2,
   Minimize2,
   RotateCw,
-  Ruler,
   ScanEye,
-} from 'lucide-react';
-import maleConceptArt from '../../assets/images/shinobi_concept_male_1796039591056.jpg';
-import femaleConceptArt from '../../assets/images/shinobi_concept_female_1796039591994.jpg';
+} from './NinjaSagaIcons';
+import maleConceptArt from '../../assets/images/kimetsu_player_male_sheet_1796423003097.jpg';
+import femaleConceptArt from '../../assets/images/kimetsu_player_female_sheet_1796423005476.jpg';
 import type { resolvePlayerEquipmentVisuals } from '../../game/engine';
+import {
+  ALL_SHINOBI_SHEET_ACTIONS,
+  SHINOBI_ACTION_META,
+  type ShinobiSheetAction,
+} from '../../game/shinobiSpritesheetEngine';
 import type { ElementType, Gender } from '../../game/types';
 import { soundFx } from '../../game/sound';
-import { ShinobiSprite } from './ShinobiSprite';
-import type { RigAnimState } from './shinobiRigEngine';
+import { ShinobiSprite, ShinobiSpritesheetStripPreview } from './ShinobiSprite';
 
 interface CharacterConceptStudioProps {
   gearVisuals: ReturnType<typeof resolvePlayerEquipmentVisuals>;
@@ -26,15 +29,7 @@ interface CharacterConceptStudioProps {
   onToggleExpand?: () => void;
 }
 
-type StudioDisplayMode = 'illustration' | 'live_sheet';
-type StudioPoseId = Extract<RigAnimState, 'stand' | 'idle' | 'walk' | 'attack'>;
-
-const STUDIO_POSES: { id: StudioPoseId; label: string }[] = [
-  { id: 'stand', label: 'Berdiri 3/4' },
-  { id: 'idle', label: 'Siaga' },
-  { id: 'walk', label: 'Jalan' },
-  { id: 'attack', label: 'Serang' },
-];
+type StudioDisplayMode = 'live_sheet' | 'illustration';
 
 export const CharacterConceptStudio: React.FC<CharacterConceptStudioProps> = ({
   gearVisuals,
@@ -46,11 +41,10 @@ export const CharacterConceptStudio: React.FC<CharacterConceptStudioProps> = ({
   expanded = false,
   onToggleExpand,
 }) => {
-  const [displayMode, setDisplayMode] = useState<StudioDisplayMode>('illustration');
+  const [displayMode, setDisplayMode] = useState<StudioDisplayMode>('live_sheet');
   const [conceptGender, setConceptGender] = useState<Gender>(gearVisuals.appearance.gender);
-  const [studioPose, setStudioPose] = useState<StudioPoseId>('stand');
+  const [studioAction, setStudioAction] = useState<ShinobiSheetAction>('idle');
   const [facing, setFacing] = useState<'right' | 'left'>('right');
-  const [showGuides, setShowGuides] = useState(false);
   const [showSilhouette, setShowSilhouette] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
   const [imgError, setImgError] = useState<Record<Gender, boolean>>({
@@ -65,26 +59,24 @@ export const CharacterConceptStudio: React.FC<CharacterConceptStudioProps> = ({
   const activeConceptSrc = conceptGender === 'wanita' ? femaleConceptArt : maleConceptArt;
   const activeImageBroken = imgError[conceptGender];
   const showingIllustration = displayMode === 'illustration' && !activeImageBroken;
-  const spriteSize = expanded ? 340 : 228;
+  const spriteSize = expanded ? 300 : 210;
 
-  const handleSelectPose = (nextPose: StudioPoseId) => {
+  const handleSelectAction = (nextAction: ShinobiSheetAction) => {
     soundFx.playClick();
-    setStudioPose(nextPose);
-    if (nextPose === 'attack') {
-      setReplayKey((k) => k + 1);
-    }
+    setStudioAction(nextAction);
+    setReplayKey((k) => k + 1);
   };
 
   return (
     <div className="flex w-full flex-col">
       {/* Studio Top Control Bar */}
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#C8A575] pb-2">
         <div className="flex items-center gap-1.5">
-          <div className="flex rounded-lg border border-[#CBD5E1] bg-[#E6EDF6] p-0.5">
+          <div className="flex rounded-lg border border-[#8A653E] bg-[#DFC496] p-0.5">
             {(
               [
-                { id: 'illustration', label: 'Konsep Asli' },
-                { id: 'live_sheet', label: 'Rig Kustom' },
+                { id: 'live_sheet', label: 'Spritesheet Kimetsu' },
+                { id: 'illustration', label: 'Sheet Referensi 6×4' },
               ] as const
             ).map((mode) => (
               <button
@@ -96,8 +88,8 @@ export const CharacterConceptStudio: React.FC<CharacterConceptStudioProps> = ({
                 }}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   displayMode === mode.id
-                    ? 'bg-[#090D16] text-[#FACC15]'
-                    : 'text-[#475569] hover:text-[#090D16]'
+                    ? 'bg-[#54341C] text-[#FACC15]'
+                    : 'text-[#5C3A21] hover:text-[#1A120B]'
                 }`}
               >
                 {mode.label}
@@ -106,7 +98,7 @@ export const CharacterConceptStudio: React.FC<CharacterConceptStudioProps> = ({
           </div>
 
           {showingIllustration && (
-            <div className="flex rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] p-0.5">
+            <div className="flex rounded-lg border border-[#8A653E] bg-[#F5E6C8] p-0.5">
               {(
                 [
                   { id: 'pria', label: 'Pria' },
@@ -120,10 +112,10 @@ export const CharacterConceptStudio: React.FC<CharacterConceptStudioProps> = ({
                     soundFx.playClick();
                     setConceptGender(g.id);
                   }}
-                  className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`rounded px-2 py-0.5 text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
                     conceptGender === g.id
-                      ? 'bg-[#1E293B] text-white'
-                      : 'text-[#475569] hover:text-[#0F172A]'
+                      ? 'bg-[#B91C1C] text-white'
+                      : 'text-[#5C3A21] hover:bg-[#E7D3AA]'
                   }`}
                 >
                   {g.label}
@@ -133,57 +125,50 @@ export const CharacterConceptStudio: React.FC<CharacterConceptStudioProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              soundFx.playClick();
-              setShowSilhouette((v) => !v);
-            }}
-            title="Mode siluet untuk memeriksa keterbacaan postur"
-            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              showSilhouette
-                ? 'border-[#090D16] bg-[#090D16] text-[#FACC15]'
-                : 'border-[#CBD5E1] bg-white text-[#475569] hover:border-[#090D16] hover:text-[#090D16]'
-            }`}
-          >
-            <ScanEye className="h-3.5 w-3.5" />
-            Siluet
-          </button>
-
+        <div className="flex items-center gap-1">
           {!showingIllustration && (
             <>
               <button
                 type="button"
                 onClick={() => {
                   soundFx.playClick();
-                  setShowGuides((v) => !v);
+                  setFacing((f) => (f === 'right' ? 'left' : 'right'));
                 }}
-                title="Tampilkan garis panduan proporsi 7.2 kepala"
-                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  showGuides
-                    ? 'border-[#B45309] bg-[#FEF3C7] text-[#92400E]'
-                    : 'border-[#CBD5E1] bg-white text-[#475569] hover:border-[#090D16] hover:text-[#090D16]'
-                }`}
+                title="Balik Arah"
+                className="inline-flex items-center gap-1 rounded border border-[#8A653E] bg-[#F5E6C8] px-2 py-1 text-[11px] font-bold text-[#3E2411] hover:bg-[#EAD4A8] cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Ruler className="h-3.5 w-3.5" />
-                7.2H
+                <FlipHorizontal2 className="h-3.5 w-3.5" />
+                Balik
               </button>
               <button
                 type="button"
                 onClick={() => {
                   soundFx.playClick();
-                  setFacing((f) => (f === 'right' ? 'left' : 'right'));
+                  setShowSilhouette((s) => !s);
                 }}
-                title="Balik arah hadap 3/4"
-                className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#475569] transition-colors hover:border-[#090D16] hover:text-[#090D16] cursor-pointer whitespace-nowrap shrink-0"
+                title="Cek Siluet"
+                className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                  showSilhouette
+                    ? 'border-[#1A120B] bg-[#1A120B] text-[#FACC15]'
+                    : 'border-[#8A653E] bg-[#F5E6C8] text-[#3E2411] hover:bg-[#EAD4A8]'
+                }`}
               >
-                <FlipHorizontal2 className="h-3.5 w-3.5" />
-                Balik
+                <ScanEye className="h-3.5 w-3.5" />
+                Siluet
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundFx.playClick();
+                  setReplayKey((k) => k + 1);
+                }}
+                title="Putar Ulang Strip"
+                className="inline-flex items-center gap-1 rounded border border-[#8A653E] bg-[#F5E6C8] px-2 py-1 text-[11px] font-bold text-[#3E2411] hover:bg-[#EAD4A8] cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <RotateCw className="h-3.5 w-3.5" />
               </button>
             </>
           )}
-
           {onToggleExpand && (
             <button
               type="button"
@@ -191,180 +176,124 @@ export const CharacterConceptStudio: React.FC<CharacterConceptStudioProps> = ({
                 soundFx.playClick();
                 onToggleExpand();
               }}
-              title={expanded ? 'Perkecil tampilan studio konsep' : 'Perluas tampilan studio konsep'}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#334155] transition-colors hover:border-[#090D16] hover:text-[#090D16] cursor-pointer whitespace-nowrap shrink-0"
+              title={expanded ? 'Perkecil Pratinjau' : 'Perbesar Pratinjau'}
+              className="inline-flex items-center gap-1 rounded border border-[#8A653E] bg-[#F5E6C8] px-2 py-1 text-[11px] font-bold text-[#3E2411] hover:bg-[#EAD4A8] cursor-pointer whitespace-nowrap shrink-0"
             >
               {expanded ? (
-                <>
-                  <Minimize2 className="h-3.5 w-3.5" />
-                  Ringkas
-                </>
+                <Minimize2 className="h-3.5 w-3.5" />
               ) : (
-                <>
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  Perluas
-                </>
+                <Maximize2 className="h-3.5 w-3.5" />
               )}
             </button>
           )}
         </div>
       </div>
 
-      {/* Clean Bright Studio Paper Sheet Canvas */}
+      {/* Stage Canvas */}
       <div
-        className={`relative flex w-full flex-col items-center justify-between overflow-hidden rounded-xl border border-[#D6D3CD] bg-[#F5F4EF] transition-all ${
-          expanded ? 'min-h-[470px] px-6 py-5' : 'min-h-[310px] px-3 py-3'
+        className={`relative flex flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-[#7C5332] bg-gradient-to-b from-[#FAF0D7] via-[#F2DFB8] to-[#DFC08A] px-3 py-4 ${
+          expanded ? 'min-h-[340px]' : 'min-h-[240px]'
         }`}
       >
-        {/* Subtle Editorial Corner Sheet Heading (Unboxed, Zero Pill Clutter) */}
-        <div className="z-10 flex w-full items-baseline justify-between gap-2 border-b border-[#E5E2DA] pb-2 text-[#1E293B]">
-          <div className="min-w-0">
-            <div className="truncate font-display text-sm font-bold tracking-tight text-[#0F172A]">
-              {showingIllustration
-                ? conceptGender === 'wanita'
-                  ? 'Konsep Kunoichi Modern — Berdiri 3/4'
-                  : 'Konsep Shinobi Modern — Berdiri 3/4'
-                : `${characterName} — Lembar Karakter 3/4`}
-            </div>
-            <div className="text-[11px] font-medium text-[#64748B]">
-              7.2 Kepala · Tiga Perempat Netral · Studio Cel Shading
-            </div>
-          </div>
-          <div className="shrink-0 text-right text-[11px] font-semibold text-[#64748B]">
-            {rankLabel}
-          </div>
-        </div>
-
-        {/* Center Full-Body Stage */}
-        <div
-          className={`relative flex w-full flex-1 items-center justify-center ${
-            expanded ? 'my-3' : 'my-2'
-          }`}
-        >
-          {/* Soft floor studio contact shadow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-1.5 h-4 w-44 rounded-full bg-[#0F172A]/12 blur-md"
+        {showingIllustration ? (
+          <img
+            src={activeConceptSrc}
+            alt={`Konsep Shinobi ${conceptGender}`}
+            onError={() =>
+              setImgError((prev) => ({
+                ...prev,
+                [conceptGender]: true,
+              }))
+            }
+            className={`w-auto rounded-lg object-contain ${
+              expanded ? 'max-h-[320px]' : 'max-h-[220px]'
+            }`}
           />
-
-          {showingIllustration ? (
-            <div className="relative flex w-full items-center justify-center">
-              <img
-                src={activeConceptSrc}
-                alt={
-                  conceptGender === 'wanita'
-                    ? 'Konsep Karakter Kunoichi Anime Modern Full-Body 3/4'
-                    : 'Konsep Karakter Shinobi Anime Modern Full-Body 3/4'
-                }
-                onError={() =>
-                  setImgError((prev) => ({
-                    ...prev,
-                    [conceptGender]: true,
-                  }))
-                }
-                className={`w-auto object-contain select-none transition-all duration-200 ${
-                  expanded ? 'max-h-[395px]' : 'max-h-[255px]'
-                } ${showSilhouette ? 'brightness-0 contrast-200 opacity-90' : ''}`}
-              />
-            </div>
-          ) : (
-            <div className="relative flex items-center justify-center py-1">
-              <ShinobiSprite
-                appearance={gearVisuals.appearance}
-                element={element}
-                facing={facing}
-                animState={studioPose}
-                rigOptions={{ replayKey }}
-                showRigGuides={showGuides}
-                silhouetteMode={showSilhouette}
-                forceRig
-                outfitPrimary={gearVisuals.outfitPrimary}
-                outfitAccent={gearVisuals.outfitAccent}
-                outfitAuraColor={gearVisuals.outfitAuraColor}
-                headgearPrimaryColor={gearVisuals.headgearPrimaryColor}
-                headgearAccentColor={gearVisuals.headgearAccentColor}
-                headgearAuraColor={gearVisuals.headgearAuraColor}
-                headgearTier={gearVisuals.headgearTier}
-                bodyTier={gearVisuals.bodyTier}
-                vambraceStyle={gearVisuals.vambraceStyle}
-                vambracePrimaryColor={gearVisuals.vambracePrimaryColor}
-                vambraceAccentColor={gearVisuals.vambraceAccentColor}
-                vambraceAuraColor={gearVisuals.vambraceAuraColor}
-                vambraceTier={gearVisuals.vambraceTier}
-                greavesStyle={gearVisuals.greavesStyle}
-                greavesPrimaryColor={gearVisuals.greavesPrimaryColor}
-                greavesAccentColor={gearVisuals.greavesAccentColor}
-                greavesAuraColor={gearVisuals.greavesAuraColor}
-                greavesTier={gearVisuals.greavesTier}
-                weaponStyle={gearVisuals.weaponStyle}
-                weaponPrimaryColor={gearVisuals.weaponPrimaryColor}
-                weaponAccentColor={gearVisuals.weaponAccentColor}
-                weaponAuraColor={gearVisuals.weaponAuraColor}
-                weaponTier={gearVisuals.weaponTier}
-                backStyle={gearVisuals.backStyle}
-                backPrimaryColor={gearVisuals.backPrimaryColor}
-                backAccentColor={gearVisuals.backAccentColor}
-                backAuraColor={gearVisuals.backAuraColor}
-                modularVisuals={gearVisuals.modularVisuals}
-                bloodlineColor={bloodlineColor}
-                reincarnationCount={reincarnationCount}
-                size={spriteSize}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Bottom Pose Controls (Live Sheet Mode) or Clean Sheet Caption (Illustration Mode) */}
-        {!showingIllustration ? (
-          <div className="z-10 flex w-full flex-wrap items-center justify-between gap-2 border-t border-[#E5E2DA] pt-2">
-            <div className="flex flex-wrap items-center gap-1">
-              {STUDIO_POSES.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => handleSelectPose(p.id)}
-                  className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    studioPose === p.id
-                      ? 'border-[#090D16] bg-[#090D16] text-[#FACC15]'
-                      : 'border-[#D6D3CD] bg-white text-[#475569] hover:border-[#090D16] hover:text-[#090D16]'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            {studioPose === 'attack' && (
-              <button
-                type="button"
-                onClick={() => {
-                  soundFx.playClick();
-                  setReplayKey((k) => k + 1);
-                }}
-                className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CD] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#334155] transition-colors hover:border-[#090D16] hover:text-[#090D16] cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <RotateCw className="h-3 w-3" />
-                Ulangi
-              </button>
-            )}
-          </div>
         ) : (
-          <div className="z-10 flex w-full items-center justify-between gap-2 border-t border-[#E5E2DA] pt-2 text-[11px] text-[#64748B]">
-            <span>Pose berdiri netral seluruh tubuh · latar kertas studio terang</span>
-            <button
-              type="button"
-              onClick={() => {
-                soundFx.playClick();
-                setDisplayMode('live_sheet');
-                setStudioPose('stand');
-              }}
-              className="font-semibold text-[#0F172A] underline decoration-[#94A3B8] underline-offset-2 transition-colors hover:text-[#B45309] cursor-pointer whitespace-nowrap shrink-0"
-            >
-              Lihat Rig Kustom →
-            </button>
+          <div className="flex flex-col items-center">
+            <ShinobiSprite
+              key={`concept_${studioAction}_${replayKey}`}
+              appearance={gearVisuals.appearance}
+              outfitPrimary={gearVisuals.outfitPrimary}
+              outfitAccent={gearVisuals.outfitAccent}
+              weaponId={gearVisuals.weaponId}
+              weaponStyle={gearVisuals.weaponStyle}
+              weaponPrimaryColor={gearVisuals.weaponPrimaryColor}
+              weaponAccentColor={gearVisuals.weaponAccentColor}
+              weaponAuraColor={gearVisuals.weaponAuraColor}
+              backStyle={gearVisuals.backStyle}
+              backPrimaryColor={gearVisuals.backPrimaryColor}
+              backAccentColor={gearVisuals.backAccentColor}
+              backAuraColor={gearVisuals.backAuraColor}
+              outfitAuraColor={gearVisuals.outfitAuraColor}
+              bloodlineColor={bloodlineColor}
+              element={element}
+              facing={facing}
+              animState={studioAction}
+              size={spriteSize}
+              silhouetteMode={showSilhouette}
+              reincarnationCount={reincarnationCount}
+            />
+            <div className="mt-1 text-center">
+              <div className="font-display text-sm font-black text-[#2B170B]">
+                {characterName}
+              </div>
+              <div className="text-[11px] font-bold text-[#6B4423]">
+                {rankLabel} · Kimetsu Offline {SHINOBI_ACTION_META[studioAction].label}
+              </div>
+            </div>
           </div>
         )}
       </div>
+
+      {/* 8-Action Seamless Offline Spritesheet Selector & Strip Preview */}
+      {!showingIllustration && (
+        <div className="mt-2.5 space-y-2">
+          <div className="grid grid-cols-4 gap-1">
+            {ALL_SHINOBI_SHEET_ACTIONS.map((act) => {
+              const meta = SHINOBI_ACTION_META[act];
+              const active = studioAction === act;
+              return (
+                <button
+                  key={act}
+                  type="button"
+                  onClick={() => handleSelectAction(act)}
+                  className={`rounded-md border px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'border-[#54341C] bg-[#54341C] text-[#FACC15]'
+                      : 'border-[#B8925C] bg-[#F5E6C8] text-[#4A2B13] hover:bg-[#EAD4A8]'
+                  }`}
+                >
+                  {meta.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <ShinobiSpritesheetStripPreview
+            action={studioAction}
+            onSelectAction={handleSelectAction}
+            spec={{
+              appearance: gearVisuals.appearance,
+              outfitPrimary: gearVisuals.outfitPrimary,
+              outfitAccent: gearVisuals.outfitAccent,
+              outfitAuraColor: gearVisuals.outfitAuraColor,
+              weaponId: gearVisuals.weaponId,
+              weaponStyle: gearVisuals.weaponStyle,
+              weaponPrimaryColor: gearVisuals.weaponPrimaryColor,
+              weaponAccentColor: gearVisuals.weaponAccentColor,
+              weaponAuraColor: gearVisuals.weaponAuraColor,
+              backStyle: gearVisuals.backStyle,
+              backPrimaryColor: gearVisuals.backPrimaryColor,
+              backAccentColor: gearVisuals.backAccentColor,
+              backAuraColor: gearVisuals.backAuraColor,
+              bloodlineColor,
+              element,
+              reincarnationCount,
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 };

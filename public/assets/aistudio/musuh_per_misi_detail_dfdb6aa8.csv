@@ -1,0 +1,576 @@
+﻿No misi,File,ID misi,Jenis misi,Konteks,Label (variabel/peta),Urutan,Kelas musuh,Nama (Inggris),Nama alternatif (bahasa lain),Grade,Jumlah,Posisi,Catatan
+1,mission_01.swf,,normal,Pertempuran cerita,data_1,1,Ene_01,Training Dummy,,,1,,
+1,mission_01.swf,,normal,Pertempuran cerita,data_2,2,Ene_01,Training Dummy,,,1,,
+2,mission_2.swf,msn2,normal,Pertempuran cerita,ryu_dialog_01,1,Ene_179,Clone of Shin,,,1,,
+3,mission_3.swf,msn3,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_04,,Ladrão Ninja (PT),,1,,
+4,mission_4.swf,msn4,map_mission,Pertempuran cerita,Mai_dialog_01,1,Ene_05,,Ladrão Ninja (PT),,1,,
+5,mission_5.swf,msn5,map_mission,Pertempuran cerita,Aiko_dialog_01,1,Ene_28,Fierce Cat,,,1,,
+6,mission_6.swf,msn6,map_mission,Pertempuran cerita,Ken_dialog_01,1,Ene_02,Undead Marionette,,,1,,
+7,mission_7.swf,msn7,engage,Engage (acak),kumpulan musuh,1,Ene_08,Ninja Ops,,,1,,acak 1-2 pertemuan; peluang 0.15
+8,mission_8.swf,msn8,engage,Engage (acak),kumpulan musuh,1,Ene_03,Ninja Spy,,,1,,acak 1-2 pertemuan; peluang 0.15
+9,mission_9.swf,msn9,engage,Engage (acak),kumpulan musuh,1,Ene_09,Ninja Assassin,,,1,,acak 1-2 pertemuan; peluang 0.15
+10,mission_10.swf,msn10,normal(?),Pertempuran cerita,Genzu_dialog_01,1,Ene_13,Evil Monk,,,1,,
+10,mission_10.swf,msn10,normal(?),Pertempuran cerita,Genzu_dialog_01,1,Ene_14,Wandering Monk,,,1,,
+10,mission_10.swf,msn10,normal(?),Pertempuran cerita,Genzu_dialog_01,1,Ene_15,Wandering Monk,,,1,,
+11,mission_11.swf,msn11,normal(?),Engage (acak),kumpulan musuh,1,Ene_26,Sailor Extortionist,,,1,,acak 3-5 pertemuan; peluang 0.33
+11,mission_11.swf,msn11,normal(?),Engage (acak),kumpulan musuh,1,Ene_27,Crew Extortionist,,,1,,acak 3-5 pertemuan; peluang 0.33
+11,mission_11.swf,msn11,normal(?),Pertempuran cerita,BlackOPS_dialog_02,1,Ene_25,Captain Sailor Extortionist,,,1,,
+11,mission_11.swf,msn11,normal(?),Pertempuran cerita,BlackOPS_dialog_02,1,Ene_26,Sailor Extortionist,,,1,,
+11,mission_11.swf,msn11,normal(?),Pertempuran cerita,BlackOPS_dialog_02,1,Ene_27,Crew Extortionist,,,1,,
+12,mission_12.swf,msn12,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_10,Captain Ninja Pirate,,,1,,
+12,mission_12.swf,msn12,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_11,Ninja Pirate,,,1,,
+12,mission_12.swf,msn12,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_12,Ninja Pirate,,,1,,
+13,mission_13.swf,msn13,engage,Engage (acak),kumpulan musuh,1,Ene_03,Ninja Spy,,,1,,acak 1-2 pertemuan; peluang 0.15
+14,mission_14.swf,msn14,map_mission,Pertempuran cerita,Shin_dialog_01,1,Ene_07,Samurai,,,1,,
+15,mission_15.swf,msn15,normal(?),Pertempuran cerita,BlackOps_dialog_01,1,Ene_08,Ninja Ops,,,2,,
+16,mission_16.swf,msn16,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_04,,Ladrão Ninja (PT),,2,,
+17,mission_17.swf,msn17,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_13,Evil Monk,,,1,,
+17,mission_17.swf,msn17,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_14,Wandering Monk,,,1,,
+18,mission_18.swf,msn18,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_19,Escaped Bandit Criminal,,,1,,
+18,mission_18.swf,msn18,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_20,Escaped Criminal,,,1,,
+18,mission_18.swf,msn18,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_21,Escaped Prisoner,,,1,,
+19,mission_19.swf,msn19,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_18,Desert Master Blader,,,1,,
+19,mission_19.swf,msn19,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_16,Desert Thief,,,1,,
+19,mission_19.swf,msn19,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_17,Desert Bandit,,,1,,
+20,mission_20.swf,msn20,engage,Engage (acak),kumpulan musuh,1,Ene_08,Ninja Ops,,,1,,acak 3-5 pertemuan; peluang 0.33
+21,mission_21.swf,msn21,normal(?),Engage (acak),kumpulan musuh,1,Ene_41,Red Bandit Ninja,,,1,,acak 3-5 pertemuan; peluang 0.33
+21,mission_21.swf,msn21,normal(?),Pertempuran cerita,Shin_dialog_02,1,Ene_38,Ninja Spy Captain,,,1,,
+21,mission_21.swf,msn21,normal(?),Pertempuran cerita,Shin_dialog_02,1,Ene_41,Red Bandit Ninja,,,2,,
+22,mission_22.swf,msn22,normal(?),Engage (acak),kumpulan musuh,1,Ene_41,Red Bandit Ninja,,,1,,acak 3-5 pertemuan; peluang 0.33
+23,mission_23.swf,msn23,normal(?),Engage (acak),kumpulan musuh,1,Ene_29,Water Ninja Genin,,,1,,acak 3-5 pertemuan; peluang 0.33
+23,mission_23.swf,msn23,normal(?),Engage (acak),kumpulan musuh,1,Ene_30,Water Ninja Genin,,,1,,acak 3-5 pertemuan; peluang 0.33
+24,mission_24.swf,msn24,normal(?),Engage (acak),kumpulan musuh,1,Ene_23,Blossom Genin,,,1,,acak 3-5 pertemuan; peluang 0.33
+24,mission_24.swf,msn24,normal(?),Engage (acak),kumpulan musuh,1,Ene_24,Blossom Genin,,,1,,acak 3-5 pertemuan; peluang 0.33
+24,mission_24.swf,msn24,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_02,Undead Marionette,,,1,,
+25,mission_25.swf,msn25,normal(?),Engage (acak),kumpulan musuh,1,Ene_16,Desert Thief,,,1,,acak 3-5 pertemuan; peluang 0.33
+25,mission_25.swf,msn25,normal(?),Engage (acak),kumpulan musuh,1,Ene_17,Desert Bandit,,,1,,acak 3-5 pertemuan; peluang 0.33
+26,mission_26.swf,msn26,normal(?),Engage (acak),kumpulan musuh,1,Ene_16,Desert Thief,,,1,,acak 3-5 pertemuan; peluang 0.33
+26,mission_26.swf,msn26,normal(?),Engage (acak),kumpulan musuh,1,Ene_17,Desert Bandit,,,1,,acak 3-5 pertemuan; peluang 0.33
+26,mission_26.swf,msn26,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_33,Earth Elite Ninja,,,1,,
+26,mission_26.swf,msn26,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_17,Desert Bandit,,,1,,
+26,mission_26.swf,msn26,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_16,Desert Thief,,,1,,
+27,mission_27.swf,msn27,normal(?),Engage (acak),kumpulan musuh,1,Ene_23,Blossom Genin,,,1,,acak 3-5 pertemuan; peluang 0.33
+27,mission_27.swf,msn27,normal(?),Engage (acak),kumpulan musuh,1,Ene_24,Blossom Genin,,,1,,acak 3-5 pertemuan; peluang 0.33
+27,mission_27.swf,msn27,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_22,Blossom Chunin,,,1,,
+27,mission_27.swf,msn27,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_23,Blossom Genin,,,1,,
+27,mission_27.swf,msn27,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_24,Blossom Genin,,,1,,
+28,mission_28.swf,msn28,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_04,,Ladrão Ninja (PT),,1,,
+28,mission_28.swf,msn28,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_05,,Ladrão Ninja (PT),,2,,
+29,mission_29.swf,msn29,map_mission,Engage (acak),kumpulan musuh,1,Ene_06,Striker,,,2,,acak 3-5 pertemuan; peluang 0.33
+29,mission_29.swf,msn29,map_mission,Pertempuran cerita,HokageYudai_dialog_01,1,Ene_47,Crazy Hooligan,,,1,,
+29,mission_29.swf,msn29,map_mission,Pertempuran cerita,HokageYudai_dialog_01,1,Ene_51,Fat Hooligan,,,1,,
+30,mission_30.swf,msn30,map_mission,Pertempuran cerita,HokageYudai_dialog_01,1,Ene_20,Escaped Criminal,,,1,,
+30,mission_30.swf,msn30,map_mission,Pertempuran cerita,HokageYudai_dialog_01,1,Ene_21,Escaped Prisoner,,,1,,
+31,mission_31.swf,msn31,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_07,Samurai,,,2,,
+32,mission_32.swf,msn32,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_48,Rebel ninja,,,1,,
+32,mission_32.swf,msn32,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_49,Rebel ninja,,,1,,
+33,mission_33.swf,msn33,normal(?),Engage (acak),kumpulan musuh,1,Ene_20,Escaped Criminal,,,1,,acak 3-5 pertemuan; peluang 0.33
+33,mission_33.swf,msn33,normal(?),Engage (acak),kumpulan musuh,1,Ene_21,Escaped Prisoner,,,1,,acak 3-5 pertemuan; peluang 0.33
+33,mission_33.swf,msn33,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_20,Escaped Criminal,,,1,,
+33,mission_33.swf,msn33,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_21,Escaped Prisoner,,,1,,
+33,mission_33.swf,msn33,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_19,Escaped Bandit Criminal,,,1,,
+34,mission_34.swf,msn34,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_38,Ninja Spy Captain,,,1,,
+34,mission_34.swf,msn34,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_03,Ninja Spy,,,2,,
+35,mission_35.swf,msn35,map_mission,Pertempuran cerita,Shin_dialog_01,1,Ene_43,Mist Stalker,,,1,,
+35,mission_35.swf,msn35,map_mission,Pertempuran cerita,Shin_dialog_02,2,Ene_43,Mist Stalker,,,1,,
+36,mission_36.swf,msn36,map_mission,Pertempuran cerita,Shin_dialog_01,1,Ene_34,Lightning Village Genin,,,1,,
+37,mission_37.swf,msn37,map_mission,Pertempuran cerita,Mai_dialog_01,1,Ene_07,Samurai,,,4,,
+37,mission_37.swf,msn37,map_mission,Pertempuran cerita,Mai_dialog_01,1,Ene_46,Evil Samurai,,,2,,
+38,mission_38.swf,msn38,map_mission,Pertempuran cerita,Shin_dialog_01,1,Ene_40,Possessed Marionette,,,1,,
+39,mission_39.swf,msn39,engage,Engage (acak),kumpulan musuh,1,Ene_05,,Ladrão Ninja (PT),,1,,acak 1-4 pertemuan; peluang 0.2
+40,mission_40.swf,msn40,map_mission,Pertempuran cerita,Shin_dialog_01,1,Ene_02,Undead Marionette,,,2,,
+41,mission_41.swf,msn41,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_06,Striker,,,1,,
+41,mission_41.swf,msn41,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_16,Desert Thief,,,1,,
+41,mission_41.swf,msn41,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_17,Desert Bandit,,,1,,
+42,mission_42.swf,msn42,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_36,Fierce Evil Cat,,,4,,
+43,mission_43.swf,msn43,normal(?),Engage (acak),kumpulan musuh,1,Ene_11,Ninja Pirate,,,1,,acak 3-5 pertemuan; peluang 0.33
+43,mission_43.swf,msn43,normal(?),Engage (acak),kumpulan musuh,1,Ene_12,Ninja Pirate,,,1,,acak 3-5 pertemuan; peluang 0.33
+43,mission_43.swf,msn43,normal(?),Engage (acak),kumpulan musuh,1,Ene_26,Sailor Extortionist,,,1,,acak 3-5 pertemuan; peluang 0.33
+43,mission_43.swf,msn43,normal(?),Engage (acak),kumpulan musuh,1,Ene_27,Crew Extortionist,,,1,,acak 3-5 pertemuan; peluang 0.33
+43,mission_43.swf,msn43,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_27,Crew Extortionist,,,1,,
+43,mission_43.swf,msn43,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_26,Sailor Extortionist,,,1,,
+43,mission_43.swf,msn43,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_25,Captain Sailor Extortionist,,,1,,
+44,mission_44.swf,msn44,map_mission,Engage (acak),kumpulan musuh,1,Ene_06,Striker,,,2,,acak 3-5 pertemuan; peluang 0.33
+44,mission_44.swf,msn44,map_mission,Pertempuran cerita,HokageYudai_dialog_01,1,Ene_47,Crazy Hooligan,,,1,,
+44,mission_44.swf,msn44,map_mission,Pertempuran cerita,HokageYudai_dialog_01,1,Ene_51,Fat Hooligan,,,1,,
+44,mission_44.swf,msn44,map_mission,Pertempuran cerita,HokageYudai_dialog_01,1,Ene_56,Violent Hooligan,,,2,,
+45,mission_45.swf,msn45,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_18,Desert Master Blader,,,1,,
+45,mission_45.swf,msn45,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_16,Desert Thief,,,1,,
+45,mission_45.swf,msn45,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_17,Desert Bandit,,,1,,
+46,mission_46.swf,msn46,normal,Pertempuran cerita,dialog_01,1,Ene_179,Clone of Shin,,,1,,
+46,mission_46.swf,msn46,normal,Pertempuran cerita,dialog_01,1,Ene_37,,Boneco de Protecção (PT),,2,,
+47,mission_47.swf,msn47,engage,Engage (acak),kumpulan musuh,1,Ene_04,,Ladrão Ninja (PT),,1,,acak 1-4 pertemuan; peluang 0.2
+47,mission_47.swf,msn47,engage,Engage (acak),kumpulan musuh,1,Ene_05,,Ladrão Ninja (PT),,1,,acak 1-4 pertemuan; peluang 0.2
+48,mission_48.swf,msn48,map_mission,Pertempuran cerita,HokageYudai_dialog_01,1,Ene_29,Water Ninja Genin,,,2,,
+48,mission_48.swf,msn48,map_mission,Pertempuran cerita,HokageYudai_dialog_01,1,Ene_30,Water Ninja Genin,,,1,,
+49,mission_49.swf,msn49,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_54,Soil village Genin,,,1,,
+49,mission_49.swf,msn49,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_52,Soil village Chunin,,,1,,
+49,mission_49.swf,msn49,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_53,Soil Ninja Jounin,,,1,,
+50,mission_50.swf,msn50,map_mission,Pertempuran cerita,Mai_dialog_01,1,Ene_47,Crazy Hooligan,,,3,,
+50,mission_50.swf,msn50,map_mission,Pertempuran cerita,Mai_dialog_01,1,Ene_51,Fat Hooligan,,,3,,
+50,mission_50.swf,msn50,map_mission,Pertempuran cerita,Mai_dialog_01,1,Ene_56,Violent Hooligan,,,2,,
+50,mission_50.swf,msn50,map_mission,Pertempuran cerita,Mai_dialog_01,1,Ene_60,Iron Arm Hooligan,,,1,,
+51,mission_51.swf,msn51,normal(?),Engage (acak),kumpulan musuh,1,Ene_16,Desert Thief,,,1,,acak 3-5 pertemuan; peluang 0.33
+51,mission_51.swf,msn51,normal(?),Engage (acak),kumpulan musuh,1,Ene_17,Desert Bandit,,,1,,acak 3-5 pertemuan; peluang 0.33
+51,mission_51.swf,msn51,normal(?),Engage (acak),kumpulan musuh,1,Ene_20,Escaped Criminal,,,1,,acak 3-5 pertemuan; peluang 0.33
+51,mission_51.swf,msn51,normal(?),Engage (acak),kumpulan musuh,1,Ene_21,Escaped Prisoner,,,1,,acak 3-5 pertemuan; peluang 0.33
+51,mission_51.swf,msn51,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_19,Escaped Bandit Criminal,,,1,,
+51,mission_51.swf,msn51,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_18,Desert Master Blader,,,1,,
+51,mission_51.swf,msn51,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_33,Earth Elite Ninja,,,1,,
+52,mission_52.swf,msn52,map_mission,Pertempuran cerita,Shin_dialog_01,1,Ene_57,Synthetic Marionette,,,1,,
+53,mission_53.swf,msn53,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_55,Assassin Leader,,,1,,
+54,mission_54.swf,msn54,map_mission,Pertempuran cerita,Shin_dialog_01,1,Ene_41,Red Bandit Ninja,,,1,,
+54,mission_54.swf,msn54,map_mission,Pertempuran cerita,Shin_dialog_01,1,Ene_31,Toxic Village Bandit,,,1,,
+54,mission_54.swf,msn54,map_mission,Pertempuran cerita,Shin_dialog_01,1,Ene_29,Water Ninja Genin,,,1,,
+56,mission_56.swf,msn56,map_mission,Peta,peta 5,1,Ene_36,Fierce Evil Cat,,,3,x=700 y=280,
+56,mission_56.swf,msn56,map_mission,Peta,peta 9,1,Ene_32,Toxic Village Genin,,,1,x=700 y=280,
+56,mission_56.swf,msn56,map_mission,Peta,peta 9,1,Ene_31,Toxic Village Bandit,,,2,x=700 y=280,
+57,mission_57.swf,msn2,normal,Pertempuran cerita,npc_dialog_01,1,Ene_65,,Lok Li (PT),,1,,
+57,mission_57.swf,msn2,normal,Pertempuran cerita,npc_dialog_02,2,Ene_63,,Shira (PT),,1,,
+57,mission_57.swf,msn2,normal,Pertempuran cerita,npc_dialog_03,3,Ene_64,,Zuka (PT),,1,,
+58,mission_58.swf,msn2,normal,Pertempuran cerita,npc_dialog_01,1,Ene_68,Kara,,,1,,
+58,mission_58.swf,msn2,normal,Pertempuran cerita,npc_dialog_01,1,Ene_67,,Kanfu (PT),,1,,
+58,mission_58.swf,msn2,normal,Pertempuran cerita,npc_dialog_01,1,Ene_66,,Sukuri (PT),,1,,
+59,mission_59.swf,msn59,normal,Pertempuran cerita,npc_dialog_01,1,Ene_45,Kojima,,,1,,
+59,mission_59.swf,msn59,normal,Pertempuran cerita,npc_dialog_01,1,Ene_59,Kabuto,,,1,,
+60,mission_60.swf,msn60,normal(?),Engage (acak),kumpulan musuh,1,Ene_51,Fat Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+60,mission_60.swf,msn60,normal(?),Engage (acak),kumpulan musuh,1,Ene_56,Violent Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+60,mission_60.swf,msn60,normal(?),Peta,peta 1,1,Ene_51,Fat Hooligan,,,1,x=500 y=280,
+60,mission_60.swf,msn60,normal(?),Peta,peta 1,1,Ene_56,Violent Hooligan,,,1,x=500 y=280,
+60,mission_60.swf,msn60,normal(?),Peta,peta 1,1,Ene_47,Crazy Hooligan,,,1,x=500 y=280,
+60,mission_60.swf,msn60,normal(?),Peta,peta 2,1,Ene_56,Violent Hooligan,,,2,x=700 y=280,
+60,mission_60.swf,msn60,normal(?),Peta,peta 2,1,Ene_60,Iron Arm Hooligan,,,1,x=700 y=280,
+61,mission_61.swf,msn61,normal(?),Engage (acak),kumpulan musuh,1,Ene_48,Rebel ninja,,,1,,acak 3-5 pertemuan; peluang 0.33
+61,mission_61.swf,msn61,normal(?),Engage (acak),kumpulan musuh,1,Ene_49,Rebel ninja,,,1,,acak 3-5 pertemuan; peluang 0.33
+61,mission_61.swf,msn61,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_49,Rebel ninja,,,4,,
+61,mission_61.swf,msn61,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_50,Rebel Ninja Leader,,,1,,
+62,mission_62.swf,msn62,map_mission,Peta,peta 2,1,Ene_69,Battle Dog,,,2,x=500 y=300,
+62,mission_62.swf,msn62,map_mission,Peta,peta 3,1,Ene_69,Battle Dog,,,2,x=500 y=280,
+62,mission_62.swf,msn62,map_mission,Peta,peta 4,1,Ene_69,Battle Dog,,,2,x=500 y=300,
+62,mission_62.swf,msn62,map_mission,Peta,peta 2,1,Ene_69,Battle Dog,,,2,x=500 y=300,
+62,mission_62.swf,msn62,map_mission,Peta,peta 3,1,Ene_69,Battle Dog,,,2,x=500 y=280,
+62,mission_62.swf,msn62,map_mission,Peta,peta 4,1,Ene_69,Battle Dog,,,2,x=500 y=300,
+63,mission_63.swf,msn63,normal(?),Engage (acak),kumpulan musuh,1,Ene_39,Masked Ninja,,,1,,acak 3-5 pertemuan; peluang 0.33
+63,mission_63.swf,msn63,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_39,Masked Ninja,,,1,,
+64,mission_64.swf,msn64,normal(?),Engage (acak),kumpulan musuh,1,Ene_36,Fierce Evil Cat,,,1,,acak 3-5 pertemuan; peluang 0.33
+64,mission_64.swf,msn64,normal(?),Pertempuran cerita,Array,1,Ene_55,Assassin Leader,,,1,,
+64,mission_64.swf,msn64,normal(?),Pertempuran cerita,Array,2,Ene_44,Rain Village Chunin,,,3,,
+64,mission_64.swf,msn64,normal(?),Pertempuran cerita,Array,3,Ene_44,Rain Village Chunin,,,3,,
+65,mission_65.swf,msn65,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_46,Evil Samurai,,,3,,
+65,mission_65.swf,msn65,normal(?),Pertempuran cerita,HokageYudai_dialog_02,2,Ene_46,Evil Samurai,,,3,,
+65,mission_65.swf,msn65,normal(?),Pertempuran cerita,HokageYudai_dialog_03,3,Ene_46,Evil Samurai,,,3,,
+65,mission_65.swf,msn65,normal(?),Pertempuran cerita,HokageYudai_dialog_04,4,Ene_46,Evil Samurai,,,3,,
+66,mission_66.swf,msn66,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_51,Fat Hooligan,,,1,,
+66,mission_66.swf,msn66,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_47,Crazy Hooligan,,,1,,
+67,mission_67.swf,msn67,map_mission,Pertempuran cerita,Shin_dialog_01,1,Ene_31,Toxic Village Bandit,,,4,,
+67,mission_67.swf,msn67,map_mission,Pertempuran cerita,Shin_dialog_01,1,Ene_32,Toxic Village Genin,,,2,,
+68,mission_68.swf,msn68,normal(?),Engage (acak),kumpulan musuh,1,Ene_03,Ninja Spy,,,1,,acak 3-5 pertemuan; peluang 0.33
+68,mission_68.swf,msn68,normal(?),Engage (acak),kumpulan musuh,1,Ene_09,Ninja Assassin,,,1,,acak 3-5 pertemuan; peluang 0.33
+68,mission_68.swf,msn68,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_55,Assassin Leader,,,1,,
+68,mission_68.swf,msn68,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_38,Ninja Spy Captain,,,1,,
+68,mission_68.swf,msn68,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_41,Red Bandit Ninja,,,1,,
+69,mission_69.swf,msn69,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_02,Undead Marionette,,,1,,
+69,mission_69.swf,msn69,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_57,Synthetic Marionette,,,1,,
+69,mission_69.swf,msn69,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_40,Possessed Marionette,,,1,,
+70,mission_70.swf,msn70,map_mission,Referensi lain (kode),,0,Ene_70,Reindeer,,,1,,perlu dicek manual
+71,mission_71.swf,msn71,map_mission,Pertempuran cerita,Array,1,Ene_71,Xmas Thief,,,2,,
+72,mission_72.swf,msn72,normal(?),Engage (acak),kumpulan musuh,1,Ene_62,,Genin da Aldeia do Vento (PT),,1,,acak 3-5 pertemuan; peluang 0.33
+72,mission_72.swf,msn72,normal(?),Engage (acak),kumpulan musuh,1,Ene_72,Wind Village Genin,,,1,,acak 3-5 pertemuan; peluang 0.33
+72,mission_72.swf,msn72,normal(?),Pertempuran cerita,Kenta_dialog_02,1,Ene_62,,Genin da Aldeia do Vento (PT),,2,,
+72,mission_72.swf,msn72,normal(?),Pertempuran cerita,Kenta_dialog_02,1,Ene_72,Wind Village Genin,,,2,,
+73,mission_73.swf,msn73,normal(?),Engage (acak),kumpulan musuh,1,Ene_16,Desert Thief,,,1,,acak 3-5 pertemuan; peluang 0.33
+73,mission_73.swf,msn73,normal(?),Engage (acak),kumpulan musuh,1,Ene_17,Desert Bandit,,,1,,acak 3-5 pertemuan; peluang 0.33
+73,mission_73.swf,msn73,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_18,Desert Master Blader,,,1,,
+73,mission_73.swf,msn73,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_33,Earth Elite Ninja,,,1,,
+73,mission_73.swf,msn73,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_16,Desert Thief,,,1,,
+73,mission_73.swf,msn73,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_17,Desert Bandit,,,1,,
+74,mission_74.swf,msn74,normal(?),Engage (acak),kumpulan musuh,1,Ene_36,Fierce Evil Cat,,,1,,acak 3-5 pertemuan; peluang 0.33
+74,mission_74.swf,msn74,normal(?),Pertempuran cerita,Kenta_dialog_02,1,Ene_64,,Zuka (PT),,1,,
+75,mission_75.swf,msn75,normal(?),Engage (acak),kumpulan musuh,1,Ene_36,Fierce Evil Cat,,,1,,acak 3-5 pertemuan; peluang 0.33
+75,mission_75.swf,msn75,normal(?),Pertempuran cerita,Kenta_dialog_02,1,Ene_58,Lightning Village Genin,,,2,,
+75,mission_75.swf,msn75,normal(?),Pertempuran cerita,Kenta_dialog_02,1,Ene_72,Wind Village Genin,,,2,,
+76,mission_76.swf,msn76,normal(?),Engage (acak),kumpulan musuh,1,Ene_05,,Ladrão Ninja (PT),,2,,acak 3-5 pertemuan; peluang 0.33
+76,mission_76.swf,msn76,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_26,Sailor Extortionist,,,1,,
+76,mission_76.swf,msn76,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_27,Crew Extortionist,,,1,,
+76,mission_76.swf,msn76,normal(?),Pertempuran cerita,HokageYudai_dialog_03,2,Ene_12,Ninja Pirate,,,2,,
+76,mission_76.swf,msn76,normal(?),Pertempuran cerita,HokageYudai_dialog_03,2,Ene_11,Ninja Pirate,,,1,,
+77,mission_77.swf,msn77,normal(?),Engage (acak),kumpulan musuh,1,Ene_73,Undead Skeleton,,,1,,acak 3-5 pertemuan; peluang 0.33
+77,mission_77.swf,msn77,normal(?),Engage (acak),kumpulan musuh,1,Ene_74,Undead Skeleton,,,1,,acak 3-5 pertemuan; peluang 0.33
+78,mission_78.swf,msn78,normal(?),Engage (acak),kumpulan musuh,1,Ene_20,Escaped Criminal,,,1,,acak 3-5 pertemuan; peluang 0.33
+78,mission_78.swf,msn78,normal(?),Engage (acak),kumpulan musuh,1,Ene_21,Escaped Prisoner,,,1,,acak 3-5 pertemuan; peluang 0.33
+78,mission_78.swf,msn78,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_75,Hanjiro,,,1,,
+78,mission_78.swf,msn78,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_21,Escaped Prisoner,,,2,,
+78,mission_78.swf,msn78,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_20,Escaped Criminal,,,2,,
+79,mission_79.swf,msn79,normal(?),Engage (acak),kumpulan musuh,1,Ene_09,Ninja Assassin,,,2,,acak 3-5 pertemuan; peluang 0.33
+79,mission_79.swf,msn79,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_43,Mist Stalker,,,1,,
+79,mission_79.swf,msn79,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_44,Rain Village Chunin,,,5,,
+80,mission_80.swf,msn80,normal(?),Engage (acak),kumpulan musuh,1,Ene_05,,Ladrão Ninja (PT),,2,,acak 3-5 pertemuan; peluang 0.33
+80,mission_80.swf,msn80,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_56,Violent Hooligan,,,6,,
+80,mission_80.swf,msn80,normal(?),Pertempuran cerita,HokageYudai_dialog_02,2,Ene_76,Violent Hooligan Leader,,,1,,
+80,mission_80.swf,msn80,normal(?),Pertempuran cerita,HokageYudai_dialog_02,2,Ene_56,Violent Hooligan,,,2,,
+81,mission_81.swf,msn81,normal(?),Engage (acak),kumpulan musuh,1,Ene_08,Ninja Ops,,,3,,acak 3-5 pertemuan; peluang 0.33
+82,mission_82.swf,msn82,normal(?),Engage (acak),kumpulan musuh,1,Ene_77,,,,1,,acak 3-5 pertemuan; peluang 0.33
+82,mission_82.swf,msn82,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_77,,,,1,,
+83,mission_83.swf,msn83,normal(?),Engage (acak),kumpulan musuh,1,Ene_79,,,,2,,acak 3-5 pertemuan; peluang 0.33
+83,mission_83.swf,msn83,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_78,,,,1,,
+83,mission_83.swf,msn83,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_79,,,,8,,
+84,mission_84.swf,msn84,map_mission,Peta,peta 1,1,Ene_73,Undead Skeleton,,,2,x=700 y=350,
+84,mission_84.swf,msn84,map_mission,Peta,peta 1,1,Ene_74,Undead Skeleton,,,1,x=700 y=350,
+84,mission_84.swf,msn84,map_mission,Peta,peta 2,1,Ene_73,Undead Skeleton,,,1,x=700 y=350,
+84,mission_84.swf,msn84,map_mission,Peta,peta 2,1,Ene_74,Undead Skeleton,,,1,x=700 y=350,
+84,mission_84.swf,msn84,map_mission,Peta,peta 3,1,Ene_80,,,,1,x=700 y=350,
+84,mission_84.swf,msn84,map_mission,Peta,peta 3,1,Ene_74,Undead Skeleton,,,2,x=700 y=350,
+85,mission_85.swf,msn85,normal(?),Engage (acak),kumpulan musuh,1,Ene_47,Crazy Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+85,mission_85.swf,msn85,normal(?),Engage (acak),kumpulan musuh,1,Ene_51,Fat Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+85,mission_85.swf,msn85,normal(?),Engage (acak),kumpulan musuh,1,Ene_56,Violent Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+85,mission_85.swf,msn85,normal(?),Engage (acak),kumpulan musuh,1,Ene_60,Iron Arm Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+85,mission_85.swf,msn85,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_75,Hanjiro,,,3,,
+86,mission_86.swf,msn86,normal(?),Engage (acak),kumpulan musuh,1,Ene_47,Crazy Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+86,mission_86.swf,msn86,normal(?),Engage (acak),kumpulan musuh,1,Ene_51,Fat Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+86,mission_86.swf,msn86,normal(?),Engage (acak),kumpulan musuh,1,Ene_56,Violent Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+86,mission_86.swf,msn86,normal(?),Engage (acak),kumpulan musuh,1,Ene_60,Iron Arm Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+86,mission_86.swf,msn86,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_13,Evil Monk,,,2,,
+86,mission_86.swf,msn86,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_14,Wandering Monk,,,2,,
+86,mission_86.swf,msn86,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_15,Wandering Monk,,,1,,
+86,mission_86.swf,msn86,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_51,Fat Hooligan,,,1,,
+86,mission_86.swf,msn86,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_60,Iron Arm Hooligan,,,1,,
+87,mission_87.swf,msn87,normal(?),Engage (acak),kumpulan musuh,1,Ene_14,Wandering Monk,,,1,,acak 3-5 pertemuan; peluang 0.33
+87,mission_87.swf,msn87,normal(?),Engage (acak),kumpulan musuh,1,Ene_48,Rebel ninja,,,1,,acak 3-5 pertemuan; peluang 0.33
+87,mission_87.swf,msn87,normal(?),Engage (acak),kumpulan musuh,1,Ene_49,Rebel ninja,,,1,,acak 3-5 pertemuan; peluang 0.33
+87,mission_87.swf,msn87,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_13,Evil Monk,,,1,,
+87,mission_87.swf,msn87,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_15,Wandering Monk,,,1,,
+87,mission_87.swf,msn87,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_14,Wandering Monk,,,1,,
+87,mission_87.swf,msn87,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_50,Rebel Ninja Leader,,,1,,
+87,mission_87.swf,msn87,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_48,Rebel ninja,,,1,,
+87,mission_87.swf,msn87,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_49,Rebel ninja,,,1,,
+88,mission_88.swf,msn88,normal(?),Engage (acak),kumpulan musuh,1,Ene_03,Ninja Spy,,,1,,acak 3-5 pertemuan; peluang 0.33
+88,mission_88.swf,msn88,normal(?),Engage (acak),kumpulan musuh,1,Ene_04,,Ladrão Ninja (PT),,1,,acak 3-5 pertemuan; peluang 0.33
+88,mission_88.swf,msn88,normal(?),Engage (acak),kumpulan musuh,1,Ene_05,,Ladrão Ninja (PT),,1,,acak 3-5 pertemuan; peluang 0.33
+88,mission_88.swf,msn88,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_75,Hanjiro,,,1,,
+88,mission_88.swf,msn88,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_76,Violent Hooligan Leader,,,2,,
+89,mission_89.swf,msn89,map_mission,Pertempuran cerita,Array,1,Ene_51,Fat Hooligan,,,1,,
+90,mission_90.swf,msn90,normal(?),Engage (acak),kumpulan musuh,1,Ene_16,Desert Thief,,,1,,acak 3-5 pertemuan; peluang 0.33
+90,mission_90.swf,msn90,normal(?),Engage (acak),kumpulan musuh,1,Ene_17,Desert Bandit,,,1,,acak 3-5 pertemuan; peluang 0.33
+90,mission_90.swf,msn90,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_18,Desert Master Blader,,,1,,
+91,mission_91.swf,msn91,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_07,Samurai,,,3,,
+92,mission_92.swf,msn92,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_46,Evil Samurai,,,3,,
+93,mission_93.swf,msn93,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_81,,,,1,,
+94,mission_94.swf,msn94,normal(?),Engage (acak),kumpulan musuh,1,Ene_41,Red Bandit Ninja,,,2,,acak 3-5 pertemuan; peluang 0.33
+94,mission_94.swf,msn94,normal(?),Pertempuran cerita,HokageYudai_dialog_02,1,Ene_38,Ninja Spy Captain,,,1,,
+95,mission_95.swf,msn95,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_28,Fierce Cat,,,1,,
+95,mission_95.swf,msn95,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_36,Fierce Evil Cat,,,2,,
+96,mission_96.swf,msn96,map_mission,Pertempuran cerita,Array,1,Ene_82,,,,3,,
+97,mission_97.swf,msn97,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_29,Water Ninja Genin,,,4,,
+97,mission_97.swf,msn97,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_48,Rebel ninja,,,4,,
+97,mission_97.swf,msn97,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_49,Rebel ninja,,,4,,
+98,mission_98.swf,msn98,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_65,,Lok Li (PT),,1,,
+99,mission_99.swf,msn99,normal(?),Pertempuran cerita,HokageYudai_dialog_01,1,Ene_36,Fierce Evil Cat,,,2,,
+99,mission_99.swf,msn99,normal(?),Pertempuran cerita,HokageYudai_dialog_02,2,Ene_69,Battle Dog,,,2,,
+99,mission_99.swf,msn99,normal(?),Pertempuran cerita,HokageYudai_dialog_03,3,Ene_28,Fierce Cat,,,1,,
+99,mission_99.swf,msn99,normal(?),Pertempuran cerita,HokageYudai_dialog_03,3,Ene_69,Battle Dog,,,2,,
+104,mission_104.swf,msn104,map_mission,Pertempuran cerita,Other_dialog_01,1,Ene_39,Masked Ninja,,,3,,
+105,mission_105.swf,msn105,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_69,Battle Dog,,,1,,
+106,mission_106.swf,msn106,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_04,,Ladrão Ninja (PT),,1,,
+107,mission_107.swf,msn107,map_mission,Pertempuran cerita,santa_dialog_01,1,Ene_01,Training Dummy,,,3,,
+108,mission_108.swf,msn108,map_mission,Pertempuran cerita,santa_dialog_01,1,Ene_81,,,,1,,
+109,mission_109.swf,msn109,normal(?),Engage (acak),kumpulan musuh,1,Ene_09,Ninja Assassin,,,1,,acak 3-5 pertemuan; peluang 0.33
+109,mission_109.swf,msn109,normal(?),Pertempuran cerita,Kenta_dialog_02,1,Ene_55,Assassin Leader,,,1,,
+109,mission_109.swf,msn109,normal(?),Pertempuran cerita,Kenta_dialog_03,2,Ene_44,Rain Village Chunin,,,1,,
+109,mission_109.swf,msn109,normal(?),Pertempuran cerita,Kenta_dialog_03,2,Ene_84,,,,1,,
+110,mission_110.swf,msn110,normal(?),Engage (acak),kumpulan musuh,1,Ene_55,Assassin Leader,,,1,,acak 3-3 pertemuan; peluang 0.33
+110,mission_110.swf,msn110,normal(?),Pertempuran cerita,Kenta_dialog_02,1,Ene_43,Mist Stalker,,,1,,
+110,mission_110.swf,msn110,normal(?),Pertempuran cerita,Kenta_dialog_02,1,Ene_44,Rain Village Chunin,,,1,,
+110,mission_110.swf,msn110,normal(?),Pertempuran cerita,Kenta_dialog_02,1,Ene_84,,,,1,,
+111,mission_111.swf,msn111,normal,Pertempuran cerita,npc_dialog_01,1,Ene_01,Training Dummy,,,3,,
+111,mission_111.swf,msn111,normal,Pertempuran cerita,npc_dialog_02,2,Ene_72,Wind Village Genin,,,1,,
+112,mission_112.swf,msn112,normal(?),Engage (acak),kumpulan musuh,1,Ene_08,Ninja Ops,,,1,,acak 3-5 pertemuan; peluang 0.33
+112,mission_112.swf,msn112,normal(?),Pertempuran cerita,Other_dialog_01,1,Ene_39,Masked Ninja,,,1,,
+113,mission_113.swf,msn113,normal(?),Engage (acak),kumpulan musuh,1,Ene_05,,Ladrão Ninja (PT),,1,,acak 3-3 pertemuan; peluang 0.33
+113,mission_113.swf,msn113,normal(?),Pertempuran cerita,Kenta_dialog_02,1,Ene_28,Fierce Cat,,,1,,
+113,mission_113.swf,msn113,normal(?),Pertempuran cerita,Kenta_dialog_02,1,Ene_36,Fierce Evil Cat,,,1,,
+114,mission_114.swf,msn114,normal(?),Engage (acak),kumpulan musuh,1,Ene_17,Desert Bandit,,,1,,acak 3-3 pertemuan; peluang 0.33
+114,mission_114.swf,msn114,normal(?),Pertempuran cerita,Array,1,Ene_79,,,,2,,
+115,mission_115.swf,msn115,map_mission,Pertempuran cerita,Array,1,Ene_16,Desert Thief,,,2,,
+115,mission_115.swf,msn115,map_mission,Pertempuran cerita,Array,1,Ene_17,Desert Bandit,,,2,,
+116,mission_116.swf,msn116,map_mission,Pertempuran cerita,Array,1,Ene_85,,,,1,,
+116,mission_116.swf,msn116,map_mission,Pertempuran cerita,Array,1,Ene_86,,,,1,,
+117,mission_117.swf,msn117,normal(?),Engage (acak),kumpulan musuh,1,Ene_44,Rain Village Chunin,,,1,,acak 3-3 pertemuan; peluang 0.33
+117,mission_117.swf,msn117,normal(?),Engage (acak),kumpulan musuh,1,Ene_84,,,,1,,acak 3-3 pertemuan; peluang 0.33
+117,mission_117.swf,msn117,normal(?),Pertempuran cerita,Array,1,Ene_87,,,,1,,
+117,mission_117.swf,msn117,normal(?),Pertempuran cerita,Array,1,Ene_44,Rain Village Chunin,,,1,,
+117,mission_117.swf,msn117,normal(?),Pertempuran cerita,Array,1,Ene_84,,,,1,,
+118,mission_118.swf,msn118,normal(?),Engage (acak),kumpulan musuh,1,Ene_44,Rain Village Chunin,,,1,,acak 3-3 pertemuan; peluang 0.33
+118,mission_118.swf,msn118,normal(?),Engage (acak),kumpulan musuh,1,Ene_84,,,,1,,acak 3-3 pertemuan; peluang 0.33
+118,mission_118.swf,msn118,normal(?),Pertempuran cerita,Array,1,Ene_87,,,,1,,
+118,mission_118.swf,msn118,normal(?),Pertempuran cerita,Array,1,Ene_44,Rain Village Chunin,,,2,,
+119,mission_119.swf,msn119,engage,Engage (acak),kumpulan musuh,1,Ene_08,Ninja Ops,,,1,,acak 3-5 pertemuan; peluang 0.33
+119,mission_119.swf,msn119,engage,Engage (acak),kumpulan musuh,1,Ene_09,Ninja Assassin,,,1,,acak 3-5 pertemuan; peluang 0.33
+120,mission_120.swf,msn120,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_55,Assassin Leader,,,1,,
+120,mission_120.swf,msn120,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_77,,,,1,,
+121,mission_121.swf,msn121,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_70,Reindeer,,,2,,
+122,mission_122.swf,msn122,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_04,,Ladrão Ninja (PT),,1,,
+122,mission_122.swf,msn122,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_05,,Ladrão Ninja (PT),,1,,
+123,mission_123.swf,msn123,map_mission,Pertempuran cerita,Array,1,Ene_74,Undead Skeleton,,,2,,
+124,mission_124.swf,msn124,map_mission,Pertempuran cerita,santa_dialog_01,1,Ene_01,Training Dummy,,,2,,
+125,mission_125.swf,msn125,engage,Engage (acak),kumpulan musuh,1,Ene_05,,Ladrão Ninja (PT),,1,,acak 3-5 pertemuan; peluang 0.33
+126,mission_126.swf,msn126,map_mission,Pertempuran cerita,santa_dialog_01,1,Ene_62,,Genin da Aldeia do Vento (PT),,1,,
+127,mission_127.swf,msn127,map_mission,Pertempuran cerita,santa_dialog_01,1,Ene_29,Water Ninja Genin,,,1,,
+128,mission_128.swf,msn128,map_mission,Pertempuran cerita,santa_dialog_01,1,Ene_54,Soil village Genin,,,1,,
+129,mission_129.swf,msn129,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_47,Crazy Hooligan,,,1,,
+129,mission_129.swf,msn129,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_51,Fat Hooligan,,,1,,
+130,mission_130.swf,msn130,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_56,Violent Hooligan,,,2,,
+130,mission_130.swf,msn130,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_51,Fat Hooligan,,,1,,
+131,mission_131.swf,msn131,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_47,Crazy Hooligan,,,2,,
+131,mission_131.swf,msn131,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_60,Iron Arm Hooligan,,,1,,
+131,mission_131.swf,msn131,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_56,Violent Hooligan,,,2,,
+131,mission_131.swf,msn131,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_51,Fat Hooligan,,,1,,
+133,mission_133.swf,msn133,map_mission,Peta,peta 2,1,Ene_96,Kiyoshi,,,1,x=700 y=350,
+133,mission_133.swf,msn133,map_mission,Peta,peta 3,1,Ene_95,Sen Ryo,,,1,x=700 y=350,
+133,mission_133.swf,msn133,map_mission,Peta,peta 4,1,Ene_97,Takeshi,,,1,x=700 y=350,
+135,mission_135.swf,msn135,normal,Pertempuran cerita,npc_dialog_01,1,Ene_98,Elementman,,,3,,
+136,mission_136.swf,msn136,normal(?),Pertempuran cerita,NPC_dialog_01,1,Ene_101,,,,1,,
+136,mission_136.swf,msn136,normal(?),Pertempuran cerita,NPC_dialog_01,1,Ene_99,,,,1,,
+136,mission_136.swf,msn136,normal(?),Pertempuran cerita,NPC_dialog_01,1,Ene_100,,,,1,,
+136,mission_136.swf,msn136,normal(?),Peta,peta 1,1,Ene_101,,,,1,x=600 y=280,
+137,mission_137.swf,msn137,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_76,Violent Hooligan Leader,,,1,,
+137,mission_137.swf,msn137,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_47,Crazy Hooligan,,,1,,
+137,mission_137.swf,msn137,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_51,Fat Hooligan,,,1,,
+138,mission_138.swf,msn138,normal(?),Engage (acak),kumpulan musuh,1,Ene_23,Blossom Genin,,,1,,acak 3-5 pertemuan; peluang 0.33
+138,mission_138.swf,msn138,normal(?),Engage (acak),kumpulan musuh,1,Ene_24,Blossom Genin,,,1,,acak 3-5 pertemuan; peluang 0.33
+138,mission_138.swf,msn138,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_05,,Ladrão Ninja (PT),,2,,
+138,mission_138.swf,msn138,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_22,Blossom Chunin,,,1,,
+138,mission_138.swf,msn138,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_77,,,,2,,
+138,mission_138.swf,msn138,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_38,Ninja Spy Captain,,,1,,
+139,mission_139.swf,msn139,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_32,Toxic Village Genin,,,2,,
+139,mission_139.swf,msn139,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_54,Soil village Genin,,,1,,
+139,mission_139.swf,msn139,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_52,Soil village Chunin,,,2,,
+139,mission_139.swf,msn139,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_31,Toxic Village Bandit,,,1,,
+139,mission_139.swf,msn139,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_53,Soil Ninja Jounin,,,1,,
+140,mission_140.swf,msn140,normal(?),Engage (acak),kumpulan musuh,1,Ene_48,Rebel ninja,,,1,,acak 3-5 pertemuan; peluang 0.33
+140,mission_140.swf,msn140,normal(?),Engage (acak),kumpulan musuh,1,Ene_49,Rebel ninja,,,1,,acak 3-5 pertemuan; peluang 0.33
+140,mission_140.swf,msn140,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_50,Rebel Ninja Leader,,,1,,
+140,mission_140.swf,msn140,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_48,Rebel ninja,,,1,,
+140,mission_140.swf,msn140,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_49,Rebel ninja,,,1,,
+141,mission_141.swf,msn141,normal(?),Engage (acak),kumpulan musuh,1,Ene_79,,,,2,,acak 3-5 pertemuan; peluang 0.33
+141,mission_141.swf,msn141,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_78,,,,2,,
+141,mission_141.swf,msn141,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_92,,,,1,,
+142,mission_142.swf,msn142,map_mission,Peta,peta 1,1,Ene_84,,,,1,x=550 y=450,
+142,mission_142.swf,msn142,map_mission,Peta,peta 2,1,Ene_44,Rain Village Chunin,,,1,x=750 y=350,
+142,mission_142.swf,msn142,map_mission,Peta,peta 2,1,Ene_29,Water Ninja Genin,,,1,x=750 y=350,
+142,mission_142.swf,msn142,map_mission,Peta,peta 3,1,Ene_84,,,,1,x=550 y=450,
+142,mission_142.swf,msn142,map_mission,Peta,peta 3,1,Ene_30,Water Ninja Genin,,,1,x=550 y=450,
+142,mission_142.swf,msn142,map_mission,Peta,peta 1,2,Ene_30,Water Ninja Genin,,,1,x=750 y=350,
+142,mission_142.swf,msn142,map_mission,Peta,peta 3,2,Ene_43,Mist Stalker,,,1,x=750 y=350,
+142,mission_142.swf,msn142,map_mission,Peta,peta 3,2,Ene_29,Water Ninja Genin,,,1,x=750 y=350,
+142,mission_142.swf,msn142,map_mission,Peta,peta 3,2,Ene_30,Water Ninja Genin,,,1,x=750 y=350,
+143,mission_143.swf,msn143,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_69,Battle Dog,,,2,,
+143,mission_143.swf,msn143,normal(?),Pertempuran cerita,npc_dialog_03,2,Ene_69,Battle Dog,,,2,,
+143,mission_143.swf,msn143,normal(?),Pertempuran cerita,npc_dialog_04,3,Ene_69,Battle Dog,,,3,,
+143,mission_143.swf,msn143,normal(?),Peta,peta 1,1,Ene_69,Battle Dog,,,1,x=600 y=280,
+144,mission_144.swf,msn144,normal(?),Engage (acak),kumpulan musuh,1,Ene_09,Ninja Assassin,,,2,,acak 3-5 pertemuan; peluang 0.33
+144,mission_144.swf,msn144,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_55,Assassin Leader,,,1,,
+144,mission_144.swf,msn144,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_77,,,,2,,
+145,mission_145.swf,msn145,normal(?),Engage (acak),kumpulan musuh,1,Ene_16,Desert Thief,,,1,,acak 3-5 pertemuan; peluang 0.33
+145,mission_145.swf,msn145,normal(?),Engage (acak),kumpulan musuh,1,Ene_17,Desert Bandit,,,1,,acak 3-5 pertemuan; peluang 0.33
+145,mission_145.swf,msn145,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_85,,,,1,,
+145,mission_145.swf,msn145,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_86,,,,1,,
+146,mission_146.swf,msn149,engage,Engage (acak),kumpulan musuh,1,Ene_47,Crazy Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+147,mission_147.swf,msn147,normal(?),Engage (acak),kumpulan musuh,1,Ene_73,Undead Skeleton,,,1,,acak 3-5 pertemuan; peluang 0.33
+147,mission_147.swf,msn147,normal(?),Engage (acak),kumpulan musuh,1,Ene_74,Undead Skeleton,,,1,,acak 3-5 pertemuan; peluang 0.33
+147,mission_147.swf,msn147,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_39,Masked Ninja,,,1,,
+147,mission_147.swf,msn147,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_80,,,,1,,
+147,mission_147.swf,msn147,normal(?),Pertempuran cerita,npc_dialog_02,1,Ene_57,Synthetic Marionette,,,1,,
+148,mission_148.swf,msn148,normal(?),Engage (acak),kumpulan musuh,1,Ene_20,Escaped Criminal,,,1,,acak 3-5 pertemuan; peluang 0.33
+148,mission_148.swf,msn148,normal(?),Engage (acak),kumpulan musuh,1,Ene_21,Escaped Prisoner,,,1,,acak 3-5 pertemuan; peluang 0.33
+148,mission_148.swf,msn148,normal(?),Pertempuran cerita,Ryu_dialog_02,1,Ene_06,Striker,,,1,,
+148,mission_148.swf,msn148,normal(?),Pertempuran cerita,Ryu_dialog_02,1,Ene_16,Desert Thief,,,1,,
+148,mission_148.swf,msn148,normal(?),Pertempuran cerita,Ryu_dialog_02,1,Ene_17,Desert Bandit,,,1,,
+148,mission_148.swf,msn148,normal(?),Pertempuran cerita,Ryu_dialog_02,1,Ene_19,Escaped Bandit Criminal,,,1,,
+148,mission_148.swf,msn148,normal(?),Pertempuran cerita,Ryu_dialog_02,1,Ene_20,Escaped Criminal,,,1,,
+148,mission_148.swf,msn148,normal(?),Pertempuran cerita,Ryu_dialog_02,1,Ene_21,Escaped Prisoner,,,1,,
+149,mission_149.swf,msn149,engage,Engage (acak),kumpulan musuh,1,Ene_47,Crazy Hooligan,,,1,,acak 3-5 pertemuan; peluang 0.33
+150,mission_150.swf,msn150,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_28,Fierce Cat,,,1,,
+151,mission_151.swf,msn151,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_79,,,,2,,
+152,mission_152.swf,msn152,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_26,Sailor Extortionist,,,1,,
+152,mission_152.swf,msn152,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_27,Crew Extortionist,,,1,,
+153,mission_153.swf,msn153,engage,Engage (acak),kumpulan musuh,1,Ene_78,,,,1,,acak 3-5 pertemuan; peluang 0.33
+153,mission_153.swf,msn153,engage,Engage (acak),kumpulan musuh,1,Ene_38,Ninja Spy Captain,,,1,,acak 3-5 pertemuan; peluang 0.33
+153,mission_153.swf,msn153,engage,Engage (acak),kumpulan musuh,1,Ene_43,Mist Stalker,,,1,,acak 3-5 pertemuan; peluang 0.33
+153,mission_153.swf,msn153,engage,Engage (acak),kumpulan musuh,1,Ene_80,,,,1,,acak 3-5 pertemuan; peluang 0.33
+154,mission_154.swf,msn154,map_mission,Engage (acak),kumpulan musuh,1,Ene_53,Soil Ninja Jounin,,,1,,acak 3-5 pertemuan; peluang 0.33
+154,mission_154.swf,msn154,map_mission,Engage (acak),kumpulan musuh,1,Ene_10,Captain Ninja Pirate,,,1,,acak 3-5 pertemuan; peluang 0.33
+154,mission_154.swf,msn154,map_mission,Engage (acak),kumpulan musuh,1,Ene_25,Captain Sailor Extortionist,,,1,,acak 3-5 pertemuan; peluang 0.33
+154,mission_154.swf,msn154,map_mission,Engage (acak),kumpulan musuh,1,Ene_19,Escaped Bandit Criminal,,,1,,acak 3-5 pertemuan; peluang 0.33
+162,mission_162.swf,msn162,normal,Pertempuran cerita,npc_dialog_01,1,Ene_93,,,,1,,
+163,mission_163.swf,msn163,normal,Pertempuran cerita,npc_dialog_01,1,Ene_86,,,,1,,
+164,mission_164.swf,msn164,normal,Pertempuran cerita,npc_dialog_01,1,Ene_80,,,,1,,
+165,mission_165.swf,msn165,normal,Pertempuran cerita,npc_dialog_01,1,Ene_60,Iron Arm Hooligan,,,1,,
+165,mission_165.swf,msn165,normal,Pertempuran cerita,npc_dialog_01,1,Ene_56,Violent Hooligan,,,1,,
+166,mission_166.swf,msn166,normal,Pertempuran cerita,npc_dialog_01,1,Ene_46,Evil Samurai,,,2,,
+167,mission_167.swf,msn167,engage,Engage (acak),kumpulan musuh,1,Ene_16,Desert Thief,,,1,,acak 3-5 pertemuan; peluang 0.33
+167,mission_167.swf,msn167,engage,Engage (acak),kumpulan musuh,1,Ene_17,Desert Bandit,,,1,,acak 3-5 pertemuan; peluang 0.33
+168,mission_168.swf,msn168,normal,Pertempuran cerita,npc_dialog_01,1,Ene_93,,,,1,,
+168,mission_168.swf,msn168,normal,Pertempuran cerita,npc_dialog_01,1,Ene_34,Lightning Village Genin,,,1,,
+175,mission_175.swf,msn175,map_mission,Referensi lain (kode),,0,Ene_118,,,,1,,perlu dicek manual
+175,mission_175.swf,msn175,map_mission,Referensi lain (kode),,0,Ene_117,,,,1,,perlu dicek manual
+176,mission_176.swf,msn176,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_119,,,,3,,
+182,mission_182.swf,msn182,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_144,Undead Puppet,,,2,,
+182,mission_182.swf,msn182,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_145,Undead Puppet,,,2,,
+183,mission_183.swf,msn183,map_mission,Pertempuran cerita,npc_dialog_02,1,Ene_144,Undead Puppet,,,1,,
+183,mission_183.swf,msn183,map_mission,Pertempuran cerita,npc_dialog_02,1,Ene_145,Undead Puppet,,,2,,
+184,mission_184.swf,msn184,normal,Pertempuran cerita,npc_dialog_01,1,Ene_45,Kojima,,,1,,
+184,mission_184.swf,msn184,normal,Pertempuran cerita,npc_dialog_01,1,Ene_146,,,,1,,
+184,mission_184.swf,msn184,normal,Pertempuran cerita,npc_dialog_01,1,Ene_147,,,,1,,
+193,mission_193.swf,msn193,map_mission,Pertempuran cerita,npc_dialog_01,1,Ene_151,Naughty Elf,,,3,,
+195,mission_195.swf,msn195,map_mission,Peta,peta 1,1,Ene_71,Xmas Thief,,,1,x=430 y=240,
+195,mission_195.swf,msn195,map_mission,Peta,peta 1,1,Ene_150,Xmas Thief,,,1,x=430 y=240,
+195,mission_195.swf,msn195,map_mission,Peta,peta 1,2,Ene_150,Xmas Thief,,,1,x=380 y=390,
+195,mission_195.swf,msn195,map_mission,Peta,peta 1,2,Ene_71,Xmas Thief,,,1,x=380 y=390,
+196,mission_196.swf,msn196,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_47,Crazy Hooligan,,,1,,
+196,mission_196.swf,msn196,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_51,Fat Hooligan,,,1,,
+196,mission_196.swf,msn196,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_56,Violent Hooligan,,,1,,
+205,mission_205.swf,msn205,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_184,,,,1,,
+205,mission_205.swf,msn205,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_186,,,,1,,
+205,mission_205.swf,msn205,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_187,,,,1,,
+205,mission_205.swf,msn205,normal(?),Peta,peta 1,1,Ene_145,Undead Puppet,,,1,x=600 y=250,
+205,mission_205.swf,msn205,normal(?),Peta,peta 2,1,Ene_144,Undead Puppet,,,1,x=200 y=400,
+205,mission_205.swf,msn205,normal(?),Peta,peta 2,1,Ene_145,Undead Puppet,,,1,x=200 y=400,
+206,mission_206.swf,msn206,normal(?),Pertempuran cerita,npcDialog_4,1,Ene_183,,,,1,,
+206,mission_206.swf,msn206,normal(?),Pertempuran cerita,npcDialog_4,1,Ene_145,Undead Puppet,,,1,,
+206,mission_206.swf,msn206,normal(?),Pertempuran cerita,npcDialog_4,1,Ene_144,Undead Puppet,,,1,,
+206,mission_206.swf,msn206,normal(?),Peta,peta 1,1,Ene_144,Undead Puppet,,,1,x=200 y=400,
+206,mission_206.swf,msn206,normal(?),Peta,peta 1,1,Ene_145,Undead Puppet,,,1,x=200 y=400,
+206,mission_206.swf,msn206,normal(?),Peta,peta 1,2,Ene_145,Undead Puppet,,,1,x=600 y=370,
+206,mission_206.swf,msn206,normal(?),Peta,peta 1,2,Ene_144,Undead Puppet,,,1,x=600 y=370,
+207,mission_207.swf,msn207,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_185,,,,1,,
+207,mission_207.swf,msn207,normal(?),Peta,peta 1,1,Ene_144,Undead Puppet,,,2,x=700 y=350,
+207,mission_207.swf,msn207,normal(?),Peta,peta 1,1,Ene_145,Undead Puppet,,,1,x=700 y=350,
+208,mission_208.swf,msn208,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_181,,,,1,,
+209,mission_209.swf,msn209,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_182,,,,1,,
+210,mission_210.swf,msn210,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_180,,,,1,,
+211,mission_211.swf,msn211,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_188,,,,1,,
+212,mission_212.swf,msn212,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_189,,,s,1,,
+214,mission_214.swf,msn214,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_36,Fierce Evil Cat,,,1,,
+214,mission_214.swf,msn214,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_28,Fierce Cat,,,2,,
+215,mission_215.swf,msn215,map_mission,Peta,peta 1,1,Ene_49,Rebel ninja,,,1,x=800 y=280,
+215,mission_215.swf,msn215,map_mission,Peta,peta 2,1,Ene_48,Rebel ninja,,,1,x=800 y=280,
+215,mission_215.swf,msn215,map_mission,Peta,peta 2,1,Ene_50,Rebel Ninja Leader,,,1,x=800 y=280,
+215,mission_215.swf,msn215,map_mission,Peta,peta 2,1,Ene_49,Rebel ninja,,,1,x=800 y=280,
+215,mission_215.swf,msn215,map_mission,Peta,peta 1,2,Ene_48,Rebel ninja,,,1,x=920 y=350,
+216,mission_216.swf,msn216,map_mission,Peta,peta 1,1,Ene_108,Desert Swords Master,,,1,x=840 y=480,
+216,mission_216.swf,msn216,map_mission,Peta,peta 1,1,Ene_107,Desert Fanatics,,,1,x=840 y=480,
+216,mission_216.swf,msn216,map_mission,Peta,peta 1,1,Ene_109,Desert Killer,,,1,x=840 y=480,
+216,mission_216.swf,msn216,map_mission,Peta,peta 2,1,Ene_107,Desert Fanatics,,,2,x=800 y=280,
+216,mission_216.swf,msn216,map_mission,Peta,peta 2,1,Ene_109,Desert Killer,,,1,x=800 y=280,
+217,mission_217.swf,msn217,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_52,Soil village Chunin,,,1,,
+217,mission_217.swf,msn217,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_110,,,,2,,
+217,mission_217.swf,msn217,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_51,Fat Hooligan,,,1,,
+217,mission_217.swf,msn217,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_112,,,,1,,
+217,mission_217.swf,msn217,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_111,,,,1,,
+217,mission_217.swf,msn217,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_53,Soil Ninja Jounin,,,1,,
+218,mission_218.swf,msn218,map_mission,Pertempuran cerita,Habo_dialog_01,1,Ene_107,Desert Fanatics,,,1,,
+218,mission_218.swf,msn218,map_mission,Pertempuran cerita,Habo_dialog_01,1,Ene_17,Desert Bandit,,,1,,
+218,mission_218.swf,msn218,map_mission,Pertempuran cerita,Habo_dialog_01,1,Ene_109,Desert Killer,,,1,,
+218,mission_218.swf,msn218,map_mission,Pertempuran cerita,Habo_dialog_01,1,Ene_16,Desert Thief,,,1,,
+218,mission_218.swf,msn218,map_mission,Pertempuran cerita,Habo_dialog_01,1,Ene_18,Desert Master Blader,,,1,,
+218,mission_218.swf,msn218,map_mission,Pertempuran cerita,Habo_dialog_01,1,Ene_108,Desert Swords Master,,,1,,
+219,mission_219.swf,msn219,map_mission,Peta,peta 1,1,Ene_14,Wandering Monk,,,1,x=500 y=300,
+219,mission_219.swf,msn219,map_mission,Peta,peta 1,1,Ene_15,Wandering Monk,,,2,x=500 y=300,
+219,mission_219.swf,msn219,map_mission,Peta,peta 2,1,Ene_148,,,,1,x=750 y=500,
+219,mission_219.swf,msn219,map_mission,Peta,peta 2,1,Ene_14,Wandering Monk,,,1,x=750 y=500,
+219,mission_219.swf,msn219,map_mission,Peta,peta 2,1,Ene_15,Wandering Monk,,,1,x=750 y=500,
+219,mission_219.swf,msn219,map_mission,Peta,peta 2,2,Ene_13,Evil Monk,,,1,x=800 y=250,
+219,mission_219.swf,msn219,map_mission,Peta,peta 2,2,Ene_149,,,,1,x=800 y=250,
+219,mission_219.swf,msn219,map_mission,Peta,peta 2,2,Ene_14,Wandering Monk,,,1,x=800 y=250,
+220,mission_220.swf,msn220,map_mission,Peta,peta 1,1,Ene_78,,,,1,x=400 y=270,
+220,mission_220.swf,msn220,map_mission,Peta,peta 1,1,Ene_79,,,,1,x=400 y=270,
+220,mission_220.swf,msn220,map_mission,Peta,peta 2,1,Ene_79,,,,1,x=550 y=300,
+220,mission_220.swf,msn220,map_mission,Peta,peta 2,1,Ene_78,,,,1,x=550 y=300,
+220,mission_220.swf,msn220,map_mission,Peta,peta 2,2,Ene_115,,,,1,x=800 y=500,
+220,mission_220.swf,msn220,map_mission,Peta,peta 2,2,Ene_78,,,,1,x=800 y=500,
+220,mission_220.swf,msn220,map_mission,Peta,peta 2,2,Ene_79,,,,1,x=800 y=500,
+221,mission_221.swf,msn221,map_mission,Pertempuran cerita,Kusuma_dialog_01,1,Ene_115,,,,2,,
+221,mission_221.swf,msn221,map_mission,Pertempuran cerita,Kusuma_dialog_01,1,Ene_78,,,,1,,
+221,mission_221.swf,msn221,map_mission,Pertempuran cerita,Kusuma_dialog_01,1,Ene_79,,,,1,,
+221,mission_221.swf,msn221,map_mission,Pertempuran cerita,Kusuma_dialog_01,1,Ene_114,,,,1,,
+221,mission_221.swf,msn221,map_mission,Pertempuran cerita,Kusuma_dialog_01,1,Ene_113,,,,1,,
+222,mission_222.swf,msn222,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_138,,,,1,,
+222,mission_222.swf,msn222,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_139,,,,2,,
+222,mission_222.swf,msn222,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_112,,,,2,,
+222,mission_222.swf,msn222,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_110,,,,1,,
+222,mission_222.swf,msn222,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_137,,,,1,,
+222,mission_222.swf,msn222,map_mission,Pertempuran cerita,Yudai_dialog_01,1,Ene_111,,,,1,,
+223,mission_223.swf,msn223,map_mission,Peta,peta 1,1,Ene_133,,,,1,x=500 y=320,
+223,mission_223.swf,msn223,map_mission,Peta,peta 1,1,Ene_32,Toxic Village Genin,,,1,x=500 y=320,
+223,mission_223.swf,msn223,map_mission,Peta,peta 2,1,Ene_132,,,,1,x=640 y=450,
+223,mission_223.swf,msn223,map_mission,Peta,peta 2,1,Ene_31,Toxic Village Bandit,,,1,x=640 y=450,
+223,mission_223.swf,msn223,map_mission,Peta,peta 2,2,Ene_131,,,,1,x=800 y=300,
+223,mission_223.swf,msn223,map_mission,Peta,peta 2,2,Ene_132,,,,1,x=800 y=300,
+223,mission_223.swf,msn223,map_mission,Peta,peta 2,2,Ene_133,,,,1,x=800 y=300,
+227,mission_227.swf,msn227,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_184,,,,1,,
+227,mission_227.swf,msn227,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_186,,,,1,,
+227,mission_227.swf,msn227,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_187,,,,1,,
+229,mission_229.swf,msn229,normal(?),Pertempuran cerita,npcDialog_4,1,Ene_183,,,,1,,
+231,mission_231.swf,msn231,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_185,,,,1,,
+233,mission_233.swf,msn233,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_181,,,,1,,
+235,mission_235.swf,msn235,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_182,,,,1,,
+236,mission_236.swf,msn236,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_180,,,,1,,
+237,mission_237.swf,msn237,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_188,,,,1,,
+238,mission_238.swf,msn238,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_189,,,s,1,,
+239,mission_239.swf,msn239,map_mission,Pertempuran cerita,Kenta_dialog_01,1,Ene_60,Iron Arm Hooligan,,,1,,
+252,mission_252.swf,msn252,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_184,,,,1,,
+252,mission_252.swf,msn252,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_186,,,,1,,
+252,mission_252.swf,msn252,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_187,,,,1,,
+252,mission_252.swf,msn252,normal(?),Peta,peta 1,1,Ene_350,,,s,1,x=850 y=325,
+252,mission_252.swf,msn252,normal(?),Peta,peta 2,1,Ene_356,,,s,1,x=650 y=350,
+252,mission_252.swf,msn252,normal(?),Peta,peta 2,1,Ene_347,,,s,1,x=650 y=350,
+252,mission_252.swf,msn252,normal(?),Peta,peta 2,1,Ene_346,,,s,1,x=650 y=350,
+252,mission_252.swf,msn252,normal(?),Peta,peta 1,2,Ene_348,,,s,1,x=600 y=300,
+252,mission_252.swf,msn252,normal(?),Peta,peta 1,3,Ene_349,,,s,1,x=725 y=400,
+253,mission_253.swf,msn253,normal(?),Pertempuran cerita,bossBattleDialog,1,Ene_358,,,s,1,,
+253,mission_253.swf,msn253,normal(?),Pertempuran cerita,bossBattleDialog,1,Ene_345,,,s,2,,
+253,mission_253.swf,msn253,normal(?),Peta,peta 1,1,Ene_357,,,s,1,x=850 y=325,
+253,mission_253.swf,msn253,normal(?),Peta,peta 1,1,Ene_345,,,s,2,x=850 y=325,
+254,mission_254.swf,msn254,normal(?),Peta,peta 1,1,Ene_359,,,s,1,x=850 y=325,
+254,mission_254.swf,msn254,normal(?),Peta,peta 1,1,Ene_345,,,s,2,x=850 y=325,
+255,mission_255.swf,msn255,normal(?),Peta,peta 1,1,Ene_360,,,s,1,x=850 y=325,
+255,mission_255.swf,msn255,normal(?),Peta,peta 1,1,Ene_345,,,s,2,x=850 y=325,
+256,mission_256.swf,msn256,normal(?),Peta,peta 1,1,Ene_361,,,s,1,x=850 y=325,
+256,mission_256.swf,msn256,normal(?),Peta,peta 1,1,Ene_345,,,s,2,x=850 y=325,
+257,mission_257.swf,msn257,normal(?),Peta,peta 1,1,Ene_352,,,s,3,x=850 y=325,
+257,mission_257.swf,msn257,normal(?),Peta,peta 2,1,Ene_354,,,s,3,x=900 y=325,
+257,mission_257.swf,msn257,normal(?),Peta,peta 3,1,Ene_353,,,s,3,x=900 y=325,
+257,mission_257.swf,msn257,normal(?),Peta,peta 4,1,Ene_351,,,s,3,x=900 y=325,
+257,mission_257.swf,msn257,normal(?),Peta,peta 5,1,Ene_355,,,s,3,x=900 y=325,
+258,mission_258.swf,msn258,normal(?),Pertempuran cerita,bossBattleDialog,1,Ene_363,,,s,1,,
+258,mission_258.swf,msn258,normal(?),Pertempuran cerita,bossBattleDialog,1,Ene_362,,,s,1,,
+258,mission_258.swf,msn258,normal(?),Peta,peta 1,1,Ene_362,,,s,1,x=850 y=325,
+258,mission_258.swf,msn258,normal(?),Peta,peta 1,1,Ene_345,,,s,2,x=850 y=325,
+259,mission_259.swf,msn259,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_184,,,,1,,
+259,mission_259.swf,msn259,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_186,,,,1,,
+259,mission_259.swf,msn259,normal(?),Pertempuran cerita,npcDialog_2,1,Ene_187,,,,1,,
+259,mission_259.swf,msn259,normal(?),Peta,peta 1,1,Ene_350,,,s,1,x=850 y=325,
+259,mission_259.swf,msn259,normal(?),Peta,peta 2,1,Ene_356,,,s,1,x=650 y=350,
+259,mission_259.swf,msn259,normal(?),Peta,peta 2,1,Ene_347,,,s,1,x=650 y=350,
+259,mission_259.swf,msn259,normal(?),Peta,peta 2,1,Ene_346,,,s,1,x=650 y=350,
+259,mission_259.swf,msn259,normal(?),Peta,peta 1,2,Ene_348,,,s,1,x=600 y=300,
+259,mission_259.swf,msn259,normal(?),Peta,peta 1,3,Ene_349,,,s,1,x=725 y=400,
+260,mission_260.swf,msn260,normal(?),Pertempuran cerita,bossBattleDialog,1,Ene_358,,,s,1,,
+260,mission_260.swf,msn260,normal(?),Pertempuran cerita,bossBattleDialog,1,Ene_345,,,s,2,,
+260,mission_260.swf,msn260,normal(?),Peta,peta 1,1,Ene_357,,,s,1,x=850 y=325,
+260,mission_260.swf,msn260,normal(?),Peta,peta 1,1,Ene_345,,,s,2,x=850 y=325,
+261,mission_261.swf,msn261,normal(?),Peta,peta 1,1,Ene_359,,,s,1,x=850 y=325,
+261,mission_261.swf,msn261,normal(?),Peta,peta 1,1,Ene_345,,,s,2,x=850 y=325,
+262,mission_262.swf,msn262,normal(?),Peta,peta 1,1,Ene_360,,,s,1,x=850 y=325,
+262,mission_262.swf,msn262,normal(?),Peta,peta 1,1,Ene_345,,,s,2,x=850 y=325,
+263,mission_263.swf,msn263,normal(?),Peta,peta 1,1,Ene_361,,,s,1,x=850 y=325,
+263,mission_263.swf,msn263,normal(?),Peta,peta 1,1,Ene_345,,,s,2,x=850 y=325,
+264,mission_264.swf,msn264,normal(?),Peta,peta 1,1,Ene_352,,,s,3,x=850 y=325,
+264,mission_264.swf,msn264,normal(?),Peta,peta 2,1,Ene_354,,,s,3,x=900 y=325,
+264,mission_264.swf,msn264,normal(?),Peta,peta 3,1,Ene_353,,,s,3,x=900 y=325,
+264,mission_264.swf,msn264,normal(?),Peta,peta 4,1,Ene_351,,,s,3,x=900 y=325,
+264,mission_264.swf,msn264,normal(?),Peta,peta 5,1,Ene_355,,,s,3,x=900 y=325,
+265,mission_265.swf,msn265,normal(?),Pertempuran cerita,bossBattleDialog,1,Ene_363,,,s,1,,
+265,mission_265.swf,msn265,normal(?),Pertempuran cerita,bossBattleDialog,1,Ene_362,,,s,1,,
+265,mission_265.swf,msn265,normal(?),Peta,peta 1,1,Ene_362,,,s,1,x=850 y=325,
+265,mission_265.swf,msn265,normal(?),Peta,peta 1,1,Ene_345,,,s,2,x=850 y=325,

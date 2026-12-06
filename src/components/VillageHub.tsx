@@ -9,6 +9,7 @@ import {
   EyeOff,
   Flame,
   GraduationCap,
+  Hammer,
   Home,
   Menu,
   PawPrint,
@@ -21,13 +22,14 @@ import {
   TowerControl,
   User,
   Users,
+  NsGoldIcon,
+  NsTokenIcon,
   Volume2,
   VolumeX,
-} from 'lucide-react';
+} from './sprites/NinjaSagaIcons';
 import {
   ASSET_IMAGES,
   BLOODLINE_BY_ID,
-  ELEMENT_INFO,
   MATERIAL_BY_ID,
 } from '../game/catalog';
 import { countClaimableDailyItems, incrementDailyProgress } from '../game/dailySystem';
@@ -40,22 +42,20 @@ import {
   xpForNextLevel,
 } from '../game/engine';
 import { normalizeHuntingProgress } from '../game/huntingSystem';
-import {
-  canExecuteKagePrestige,
-  getReincarnationTitle,
-} from '../game/reincarnationSystem';
+import { canExecuteKagePrestige } from '../game/reincarnationSystem';
 import { soundFx } from '../game/sound';
 import { STORY_CHAPTERS, normalizeStoryProgress } from '../game/storySystem';
 import type { BattleConfig, NinjaProfile, VillageBuildingId } from '../game/types';
 import { AcademyModal } from './modals/AcademyModal';
 import { ArenaModal } from './modals/ArenaModal';
+import { BlacksmithModal } from './modals/BlacksmithModal';
 import { DailyModal } from './modals/DailyModal';
 import { EncyclopediaModal } from './modals/EncyclopediaModal';
 import { EndlessTowerModal } from './modals/EndlessTowerModal';
 import { ExamModal } from './modals/ExamModal';
 import { HuntingHouseModal } from './modals/HuntingHouseModal';
 import { IdleDojoModal } from './modals/IdleDojoModal';
-import { MissionModal } from './modals/MissionModal';
+import { BalaiMisi } from './modals/BalaiMisi';
 import { PetShopModal } from './modals/PetShopModal';
 import { ProfileModal } from './modals/ProfileModal';
 import { RecruitModal } from './modals/RecruitModal';
@@ -75,6 +75,11 @@ import {
   useVfx,
 } from './vfx';
 import { SakugaGalleryModal } from './vfx/SakugaGalleryModal';
+import {
+  NinjaMedallionButton,
+  ParchmentSwirlWatermark,
+  RivetedCornerBrackets,
+} from './ui/NinjaSagaChrome';
 
 interface VillageHubProps {
   profile: NinjaProfile;
@@ -92,105 +97,115 @@ interface CoreLandmark {
   xPct: number;
   yPct: number;
   accent: string;
-  /** SVG 1600x900 building silhouette polygon mapped directly to the illustrated Desa Pemburu map */
+  /** SVG 1600x900 building silhouette polygon mapped directly to the bright Ninja Saga village artwork */
   buildingPolygon: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
 /**
- * Desa Pemburu — 8 iconic core landmarks aligned directly to the illustrated village buildings.
- * Hovering or focusing either the building structure or its signpost illuminates the building contour.
+ * Desa Shinobi — 10 iconic core landmarks aligned directly to the bright Ninja Saga-style village map,
+ * with Toko (Shop) and Bengkel (Blacksmith) clearly separated.
  */
 const CORE_MAP_LANDMARKS: CoreLandmark[] = [
+  {
+    id: 'kisah',
+    shortLabel: 'Menara Kage',
+    description: 'Jalani alur cerita Shinobi Desa hingga penobatan gelar Kage.',
+    xPct: 50,
+    yPct: 24,
+    accent: '#D97706',
+    buildingPolygon: '628,45 800,14 972,45 992,228 965,305 638,305 612,228',
+    icon: Crown,
+  },
   {
     id: 'perburuan',
     shortLabel: 'Balai Perburuan',
     description: 'Buru Small & Large Monster, pecahkan bagian tubuh Boss, dan kumpulkan bahan tempa.',
-    xPct: 18.5,
-    yPct: 35.5,
+    xPct: 25.5,
+    yPct: 27,
     accent: '#DC2626',
-    buildingPolygon: '125,310 140,220 245,162 390,185 458,265 445,355 292,398 138,348',
+    buildingPolygon: '295,135 452,148 532,258 492,348 312,348 292,255',
     icon: Target,
-  },
-  {
-    id: 'kisah',
-    shortLabel: 'Menara Kage',
-    description: 'Jalani alur cerita Shinobi Desa Pemburu hingga penobatan gelar Kage.',
-    xPct: 50,
-    yPct: 33.5,
-    accent: '#D97706',
-    buildingPolygon: '745,75 802,12 855,75 896,240 890,322 798,350 706,320 712,235',
-    icon: Crown,
   },
   {
     id: 'reinkarnasi',
     shortLabel: 'Kuil Prestige',
-    description: 'Reset progres setelah menjadi Kage sambil menyimpan permanen Kinjutsu, armor kustom & Pet.',
-    xPct: 88,
-    yPct: 29.5,
+    description: 'Reset progres setelah menjadi Kage sambil menyimpan permanen Kinjutsu, gear & Pet.',
+    xPct: 76,
+    yPct: 29,
     accent: '#9333EA',
-    buildingPolygon: '1298,215 1385,180 1425,112 1515,116 1538,215 1445,275 1315,278',
+    buildingPolygon: '1122,165 1278,162 1308,248 1280,335 1118,335 1112,252',
     icon: Sparkles,
   },
   {
     id: 'akademi',
     shortLabel: 'Akademi Jurus',
     description: 'Pelajari jurus elemen, Taijutsu, Genjutsu, dan Kinjutsu rahasia desa.',
-    xPct: 18.5,
-    yPct: 62,
+    xPct: 14.5,
+    yPct: 54,
     accent: '#2563EB',
-    buildingPolygon: '88,522 252,418 468,468 538,538 430,618 265,698 78,615',
+    buildingPolygon: '18,458 232,336 420,445 480,520 265,672 18,555',
     icon: GraduationCap,
+  },
+  {
+    id: 'rumah',
+    shortLabel: 'Rumah',
+    description: 'Lemari Baju & Senjata dimiliki, ganti rambut klasik gratis, dan uji pose karakter.',
+    xPct: 35.5,
+    yPct: 48.5,
+    accent: '#B45309',
+    buildingPolygon: '482,368 595,352 662,425 650,508 495,512 480,432',
+    icon: Home,
   },
   {
     id: 'misi',
     shortLabel: 'Balai Misi',
     description: 'Ambil kontrak misi Shinobi Rank D hingga Rank S untuk XP, Gold, dan TP.',
-    xPct: 50.2,
-    yPct: 56,
+    xPct: 61,
+    yPct: 51.5,
     accent: '#EA580C',
-    buildingPolygon: '692,450 740,402 868,402 910,455 895,546 710,546',
+    buildingPolygon: '888,376 1056,374 1082,475 1045,546 892,542 884,458',
     icon: ScrollText,
   },
   {
     id: 'ujian',
     shortLabel: 'Ruang Ujian',
     description: 'Ikuti Ujian Chunin (Lv.20) dan Ujian Jounin (Lv.40) lengkap dengan segel tangan.',
-    xPct: 89.5,
-    yPct: 59.5,
+    xPct: 75,
+    yPct: 48.5,
     accent: '#CA8A04',
-    buildingPolygon: '1362,518 1432,468 1528,500 1516,582 1435,610 1365,568',
+    buildingPolygon: '1112,395 1236,360 1300,418 1280,502 1148,512 1112,462',
     icon: ShieldAlert,
   },
   {
     id: 'arena',
     shortLabel: 'Arena Duel',
-    description: 'Uji build 5-slot milikmu melawan rival shinobi demi Trofi & perlengkapan Arena.',
-    xPct: 79.5,
-    yPct: 71.5,
+    description: 'Uji build Shinobi milikmu melawan rival desa demi Trofi & senjata Arena.',
+    xPct: 83.5,
+    yPct: 62.5,
     accent: '#E11D48',
-    buildingPolygon: '1152,580 1235,530 1358,530 1432,598 1418,682 1320,716 1200,695 1142,638',
+    buildingPolygon: '1202,520 1352,478 1482,535 1475,622 1348,668 1205,625',
     icon: Swords,
   },
   {
     id: 'toko',
-    shortLabel: 'Toko & Bengkel',
-    description: 'Beli gear 5-slot dengan Preview Equip, tempa Set Monster, desain kustom, & tempa +∞.',
-    xPct: 37.5,
-    yPct: 83.5,
-    accent: '#D97706',
-    buildingPolygon: '418,722 528,668 625,728 745,745 765,838 565,848 415,792',
+    shortLabel: 'Toko',
+    description: 'Beli 18 Baju Ninja Saga, Senjata (Lv.1–70), Topeng & Headgear Animasi 6F dengan live preview.',
+    xPct: 36.5,
+    yPct: 79.5,
+    accent: '#C2410C',
+    buildingPolygon: '476,658 632,598 708,688 688,818 552,845 478,762',
     icon: Store,
   },
   {
-    id: 'rumah',
-    shortLabel: 'Rumah',
-    description: 'Rumah pribadi Shinobi — Studio Kustomisasi Modular 10-slot, dye independen, material & preset.',
-    xPct: 33.8,
-    yPct: 47.5,
-    accent: '#B45309',
-    buildingPolygon: '442,380 520,332 602,380 594,464 450,464',
-    icon: Home,
+    id: 'bengkel',
+    shortLabel: 'Bengkel',
+    description: 'Tempa Set Zirah Monster, rancang senjata/baju di Atelier Kustom, dan tempa +∞.',
+    xPct: 64.5,
+    yPct: 79.5,
+    accent: '#9A3412',
+    buildingPolygon: '902,658 1068,612 1152,695 1138,835 975,848 906,765',
+    icon: Hammer,
   },
 ];
 
@@ -215,6 +230,12 @@ export const VillageHub: React.FC<VillageHubProps> = ({
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [muted, setMuted] = useState(soundFx.isMuted());
+
+  useEffect(() => {
+    return soundFx.subscribe(() => {
+      setMuted(soundFx.isMuted());
+    });
+  }, []);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const noMotion = effectiveQuality === 'nonaktif';
 
@@ -238,8 +259,10 @@ export const VillageHub: React.FC<VillageHubProps> = ({
   const hunting = normalizeHuntingProgress(profile);
   const hoveredLandmark = CORE_MAP_LANDMARKS.find((l) => l.id === hoveredLandmarkId) ?? null;
 
-  const openBuilding = (id: VillageBuildingId) => {
-    soundFx.playClick();
+  const openBuilding = (id: VillageBuildingId, fromMedallion = false) => {
+    if (!fromMedallion) {
+      soundFx.playMedallion();
+    }
     setMenuOpen(false);
     setActiveModal(id);
   };
@@ -280,19 +303,21 @@ export const VillageHub: React.FC<VillageHubProps> = ({
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#18100A] p-2 sm:p-4">
-      <div className="flex w-full max-w-6xl flex-col overflow-hidden rounded-2xl border-2 border-[#1A120B] bg-[#2C1A10] shadow-[0_24px_64px_rgba(0,0,0,0.75)]">
+    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#1C1008] p-2 sm:p-4">
+      <div className="ns-wood-frame relative flex w-full max-w-6xl flex-col rounded-2xl p-[6px]">
+        <RivetedCornerBrackets size="lg" />
+        <div className="flex w-full flex-col overflow-hidden rounded-[10px] border-2 border-[#2C1709] bg-[#3E2412]">
         {/* TOP CLASSIC NINJA SAGA HUD BAR — Circular Bronze Bust-Up Medallion + Wood HP/CP/XP Plate */}
-        <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#1A120B] bg-gradient-to-b from-[#5E3B21] via-[#4A2C17] to-[#341E0F] px-3.5 py-2 text-[#FFF7E6] shadow-[inset_0_1px_0_rgba(255,232,186,0.28)]">
+        <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-[#1A0F07] bg-gradient-to-b from-[#6B4426] via-[#54341C] to-[#3B2110] px-3.5 py-2 text-[#FFF7E6] shadow-[inset_0_1px_0_rgba(255,232,186,0.3)]">
           {/* Zone 1 (Left): Classic Ninja Saga Circular Medallion + Stacked Red HP / Blue CP / Green XP Bars */}
           <motion.button
             type="button"
             whileHover={noMotion ? undefined : { scale: 1.01 }}
             whileTap={noMotion ? undefined : { scale: 0.985 }}
             onClick={() => openBuilding('profil')}
-            className="flex items-center gap-2.5 rounded-xl border-2 border-[#1A120B] bg-gradient-to-b from-[#6B4426] to-[#3E2412] px-2.5 py-1.5 text-left shadow-[inset_0_1px_0_rgba(255,232,186,0.22)] transition-colors hover:border-[#FACC15] cursor-pointer"
+            className="flex items-center gap-2.5 rounded-xl border-2 border-[#1A0F07] bg-gradient-to-b from-[#7B4D29] to-[#462914] px-2.5 py-1.5 text-left shadow-[inset_0_1px_0_rgba(255,232,186,0.28)] transition-colors hover:border-[#FACC15] cursor-pointer"
           >
-            {/* Circular Bronze-Rimmed Bust-Up Avatar Medallion (like images.jpg top-left) */}
+            {/* Circular Bronze-Rimmed Bust-Up Avatar Medallion */}
             <div className="relative flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#1A120B] ring-2 ring-[#C99C59] bg-gradient-to-b from-[#EBD3A8] to-[#B88D58] shadow-inner">
               <ShinobiSprite
                 appearance={gearVisuals.appearance}
@@ -313,6 +338,7 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                 greavesPrimaryColor={gearVisuals.greavesPrimaryColor}
                 greavesAccentColor={gearVisuals.greavesAccentColor}
                 greavesTier={gearVisuals.greavesTier}
+                weaponId={gearVisuals.weaponId}
                 weaponStyle={gearVisuals.weaponStyle}
                 weaponPrimaryColor={gearVisuals.weaponPrimaryColor}
                 weaponAccentColor={gearVisuals.weaponAccentColor}
@@ -330,40 +356,37 @@ export const VillageHub: React.FC<VillageHubProps> = ({
             </div>
 
             {/* Name + Level + Classic Stacked Red HP / Blue CP / Green XP Bars */}
-            <div className="min-w-[170px] sm:min-w-[200px]">
+            <div className="min-w-[172px] sm:min-w-[202px]">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-display text-xs sm:text-sm font-extrabold text-[#FFF7E6] drop-shadow-[0_1px_1px_rgba(0,0,0,0.85)] truncate max-w-[125px]">
+                <span className="font-ns-title ns-outline-sm text-xs sm:text-sm font-bold text-[#FFF7E6] truncate max-w-[125px]">
                   {profile.name}
                 </span>
-                <span className="font-mono-num text-[11px] font-extrabold text-[#FDE047] whitespace-nowrap drop-shadow-[0_1px_1px_rgba(0,0,0,0.85)]">
+                <span className="font-mono-num ns-outline-sm text-[11px] font-extrabold text-[#FFE56B] whitespace-nowrap">
                   Lv.{profile.level}
                   {reincCount > 0 ? ` · P${reincCount}` : ''}
                 </span>
               </div>
 
-              {/* Red HP Bar */}
-              <div className="relative mt-1 h-3.5 w-full overflow-hidden rounded border border-[#1A120B] bg-[#24130B]">
-                <div className="h-full w-full bg-gradient-to-b from-[#EF4444] via-[#DC2626] to-[#991B1B]" />
-                <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono-num text-[9.5px] font-extrabold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
+              <div className="ns-bar-track relative mt-1 h-3.5 w-full overflow-hidden rounded-[3px]">
+                <div className="ns-bar-sheen h-full w-full bg-gradient-to-b from-[#FF5D4A] via-[#DF2A1C] to-[#981008]" />
+                <span className="ns-outline-sm pointer-events-none absolute inset-0 flex items-center justify-center font-mono-num text-[9.5px] font-extrabold text-white">
                   {stats.maxHp} / {stats.maxHp}
                 </span>
               </div>
 
-              {/* Blue CP Bar */}
-              <div className="relative mt-0.5 h-3.5 w-full overflow-hidden rounded border border-[#1A120B] bg-[#131C2B]">
-                <div className="h-full w-full bg-gradient-to-b from-[#38BDF8] via-[#2563EB] to-[#1D4ED8]" />
-                <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono-num text-[9.5px] font-extrabold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
+              <div className="ns-bar-track relative mt-0.5 h-3.5 w-full overflow-hidden rounded-[3px]">
+                <div className="ns-bar-sheen h-full w-full bg-gradient-to-b from-[#49C5FF] via-[#1B8BE8] to-[#0D53A1]" />
+                <span className="ns-outline-sm pointer-events-none absolute inset-0 flex items-center justify-center font-mono-num text-[9.5px] font-extrabold text-white">
                   {stats.maxCp} / {stats.maxCp}
                 </span>
               </div>
 
-              {/* Green XP Bar */}
-              <div className="relative mt-0.5 h-3 w-full overflow-hidden rounded border border-[#1A120B] bg-[#132211]">
+              <div className="ns-bar-track relative mt-0.5 h-3 w-full overflow-hidden rounded-[3px]">
                 <div
-                  className="h-full bg-gradient-to-b from-[#84CC16] via-[#65A30D] to-[#3F6212] transition-all duration-300"
+                  className="ns-bar-sheen h-full bg-gradient-to-b from-[#B2EF3D] via-[#74C419] to-[#4A8A0A] transition-all duration-300"
                   style={{ width: `${Math.max(4, xpPct)}%` }}
                 />
-                <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono-num text-[8.5px] font-extrabold text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)]">
+                <span className="ns-outline-sm pointer-events-none absolute inset-0 flex items-center justify-center font-mono-num text-[8.5px] font-extrabold text-white">
                   {profile.xp} / {nextXp}
                 </span>
               </div>
@@ -371,11 +394,11 @@ export const VillageHub: React.FC<VillageHubProps> = ({
           </motion.button>
 
           {/* Zone 2 (Center): Classic Gold, TP, Scrolls, Prestige & Hunter Rank Strip */}
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-xl border-2 border-[#1A120B] bg-[#2D1A0E]/85 px-3 py-1.5 text-xs">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-xl border-2 border-[#1A120B] bg-[#311B0D]/90 px-3 py-1.5 text-xs">
             <div className="flex items-center gap-1.5">
-              <ElementEmblem category={profile.primaryElement} size={16} />
+              <NsGoldIcon size={22} />
               <div>
-                <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#D4B07F]">
+                <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#E7CFA7]">
                   Gold
                 </div>
                 <AnimatedCounter
@@ -384,20 +407,23 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                 />
               </div>
             </div>
-            <div className="h-6 w-px bg-[#6B4426]" aria-hidden="true" />
-            <div>
-              <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#D4B07F]">
-                Bakat
+            <div className="h-6 w-px bg-[#7C5230]" aria-hidden="true" />
+            <div className="flex items-center gap-1.5">
+              <NsTokenIcon size={20} />
+              <div>
+                <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#E7CFA7]">
+                  Bakat
+                </div>
+                <AnimatedCounter
+                  value={profile.tp}
+                  suffix=" TP"
+                  className="text-xs sm:text-sm font-extrabold text-[#7DD3FC]"
+                />
               </div>
-              <AnimatedCounter
-                value={profile.tp}
-                suffix=" TP"
-                className="text-xs sm:text-sm font-extrabold text-[#7DD3FC]"
-              />
             </div>
-            <div className="h-6 w-px bg-[#6B4426]" aria-hidden="true" />
+            <div className="h-6 w-px bg-[#7C5230]" aria-hidden="true" />
             <div>
-              <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#D4B07F]">
+              <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#E7CFA7]">
                 Gulungan
               </div>
               <div className="flex items-center gap-1 text-xs sm:text-sm font-extrabold text-[#E9D5FF]">
@@ -405,9 +431,9 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                 <AnimatedCounter value={profile.secretScrolls ?? 0} />
               </div>
             </div>
-            <div className="h-6 w-px bg-[#6B4426]" aria-hidden="true" />
+            <div className="h-6 w-px bg-[#7C5230]" aria-hidden="true" />
             <div>
-              <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#D4B07F]">
+              <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#E7CFA7]">
                 Prestige
               </div>
               <button
@@ -419,9 +445,9 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                 <AnimatedCounter value={prestigePoints} />
               </button>
             </div>
-            <div className="h-6 w-px bg-[#6B4426]" aria-hidden="true" />
+            <div className="h-6 w-px bg-[#7C5230]" aria-hidden="true" />
             <div>
-              <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#D4B07F]">
+              <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#E7CFA7]">
                 Pemburu
               </div>
               <button
@@ -434,32 +460,40 @@ export const VillageHub: React.FC<VillageHubProps> = ({
             </div>
           </div>
 
-          {/* Zone 3 (Right): Direct Gear/Studio + Sound + Utility Menu */}
+          {/* Zone 3 (Right): Quick Toko + Sound + Classic Wood Utility Menu */}
           <div className="relative flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => openBuilding('rumah')}
+              onClick={() => openBuilding('toko')}
               className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#DF4937] via-[#C13020] to-[#921D11] px-2.5 py-1.5 text-xs font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-110 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Home className="h-3.5 w-3.5" />
-              Gear &amp; Studio
+              <Store className="h-3.5 w-3.5" />
+              Toko
             </button>
 
             <SakugaButton
               variant="cedar"
               size="sm"
-              className="!px-2.5"
+              className={`!px-2 !gap-1 ${muted ? 'opacity-65' : ''}`}
               onClick={() => setMuted(soundFx.toggleMute())}
-              aria-label={muted ? 'Nyalakan suara' : 'Bisukan suara'}
+              aria-label={muted ? 'Nyalakan efek suara SFX' : 'Bisukan efek suara SFX'}
+              title={muted ? 'SFX Mati' : 'SFX Nyala'}
             >
-              {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              {muted ? (
+                <VolumeX className="h-3.5 w-3.5 text-[#B59C80]" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5 text-[#FFE56B]" />
+              )}
+              <span className={`text-[10.5px] font-extrabold ${muted ? 'line-through text-[#B59C80]' : ''}`}>
+                SFX
+              </span>
             </SakugaButton>
 
             <SakugaButton
               variant="cedar"
               size="sm"
               onClick={() => {
-                soundFx.playClick();
+                soundFx.playToggle(!menuOpen);
                 setMenuOpen((o) => !o);
               }}
               aria-expanded={menuOpen}
@@ -473,22 +507,56 @@ export const VillageHub: React.FC<VillageHubProps> = ({
               <>
                 <div
                   className="fixed inset-0 z-30"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={() => {
+                    soundFx.playModalClose();
+                    setMenuOpen(false);
+                  }}
                   aria-hidden="true"
                 />
-                <div className="absolute right-0 top-11 z-40 w-56 rounded-xl border border-[#334155] bg-[#0F172A] p-2 shadow-2xl">
+                <div className="absolute right-0 top-11 z-40 w-60 rounded-xl border-2 border-[#1A120B] bg-gradient-to-b from-[#5E381B] to-[#3B2110] p-2 shadow-2xl">
                   <button
                     type="button"
                     onClick={() => openBuilding('rumah')}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold text-[#FDE047] hover:bg-[#1E293B] cursor-pointer"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-extrabold text-[#FDE047] hover:bg-[#7A4B27] cursor-pointer"
                   >
-                    <Home className="h-4 w-4 text-[#F59E0B]" />
-                    <span>Rumah (Studio Modular)</span>
+                    <Home className="h-4 w-4 text-[#F5C542]" />
+                    <span>Rumah &amp; Lemari Gear</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openBuilding('rekrut')}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold text-[#FEF3C7] hover:bg-[#7A4B27] cursor-pointer"
+                  >
+                    <Users className="h-4 w-4 text-[#F5D6A3]" />
+                    <span>Rekan Tim Shinobi</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openBuilding('harian')}
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-bold text-[#FEF3C7] hover:bg-[#7A4B27] cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <CalendarCheck className="h-4 w-4 text-[#FACC15]" />
+                      <span>Misi Harian &amp; Hadiah</span>
+                    </span>
+                    {claimableDaily > 0 && (
+                      <span className="font-mono-num font-extrabold text-[#FACC15]">
+                        {claimableDaily}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openBuilding('menara')}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold text-[#FEF3C7] hover:bg-[#7A4B27] cursor-pointer"
+                  >
+                    <TowerControl className="h-4 w-4 text-[#F59E0B]" />
+                    <span>Menara Abadi</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => openBuilding('ensiklopedia')}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold text-[#E2E8F0] hover:bg-[#1E293B] cursor-pointer"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold text-[#FEF3C7] hover:bg-[#7A4B27] cursor-pointer"
                   >
                     <BookOpen className="h-4 w-4 text-[#93C5FD]" />
                     <span>Ensiklopedia Jurus &amp; Musuh</span>
@@ -496,31 +564,31 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      soundFx.playClick();
+                      soundFx.playToggle(!hideHeadgear);
                       toggleHideHeadgear();
                     }}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-bold text-[#E2E8F0] hover:bg-[#1E293B] cursor-pointer"
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-bold text-[#FEF3C7] hover:bg-[#7A4B27] cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2.5">
                       {hideHeadgear ? (
                         <EyeOff className="h-4 w-4 text-[#FACC15]" />
                       ) : (
-                        <Eye className="h-4 w-4 text-[#94A3B8]" />
+                        <Eye className="h-4 w-4 text-[#E7CFA7]" />
                       )}
                       <span>Sembunyikan Helm</span>
                     </span>
-                    <span className={`font-mono-num ${hideHeadgear ? 'text-[#FACC15]' : 'text-[#94A3B8]'}`}>
+                    <span className={`font-mono-num ${hideHeadgear ? 'text-[#FACC15]' : 'text-[#E7CFA7]'}`}>
                       {hideHeadgear ? 'ON' : 'OFF'}
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
-                      soundFx.playClick();
+                      soundFx.playScrollOpen();
                       setMenuOpen(false);
                       setGalleryOpen(true);
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold text-[#E2E8F0] hover:bg-[#1E293B] cursor-pointer"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold text-[#FEF3C7] hover:bg-[#7A4B27] cursor-pointer"
                   >
                     <Sparkles className="h-4 w-4 text-[#FDE047]" />
                     <span>Galeri Sakuga VFX</span>
@@ -528,10 +596,10 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      soundFx.playClick();
+                      soundFx.playTabSwitch();
                       cycleQuality();
                     }}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-bold text-[#E2E8F0] hover:bg-[#1E293B] cursor-pointer"
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-bold text-[#FEF3C7] hover:bg-[#7A4B27] cursor-pointer"
                   >
                     <span>Kualitas VFX</span>
                     <span className="font-mono-num text-[#FACC15]">
@@ -544,23 +612,23 @@ export const VillageHub: React.FC<VillageHubProps> = ({
           </div>
         </header>
 
-        {/* CENTER 16:9 INTERACTIVE VILLAGE MAP — Desa Pemburu (8 Building Highlights & Landmarks) */}
-        <main className="relative aspect-[16/9] w-full min-h-[380px] overflow-hidden bg-[#090D16]">
+        {/* CENTER 16:9 BRIGHT CLASSIC NINJA SAGA INTERACTIVE VILLAGE MAP (10 Buildings) */}
+        <main className="relative aspect-[16/9] w-full min-h-[380px] overflow-hidden bg-[#7BC4E8]">
           <img
             src={ASSET_IMAGES.village}
-            alt="Peta Interaktif Desa Pemburu — Ninja Pemburu"
+            alt="Peta Interaktif Desa Shinobi — Gaya Klasik Ninja Saga"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover select-none"
           />
 
-          {/* PixiJS v8 WebGL Village Atmosphere */}
+          {/* Subtle PixiJS WebGL Village Atmosphere */}
           <PixiVillageCanvas className="z-[5]" />
 
-          {/* Interactive 8-Building SVG Highlight Layer (locked 1:1 to 16:9 village artwork) */}
+          {/* Interactive 10-Building SVG Highlight Layer (locked 1:1 to 16:9 village artwork) */}
           <svg
             viewBox="0 0 1600 900"
             preserveAspectRatio="xMidYMid slice"
-            aria-label="Zona sorot bangunan Desa Pemburu"
+            aria-label="Zona sorot 10 bangunan Desa Shinobi"
             className="absolute inset-0 z-[8] h-full w-full"
           >
             <defs>
@@ -604,14 +672,13 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                   }
                   className="cursor-pointer outline-none"
                 >
-                  {/* Soft illuminated architectural highlight contour */}
                   <polygon
                     points={spot.buildingPolygon}
                     fill={isActive ? spot.accent : isPrestigeReady ? '#9333EA' : '#FACC15'}
-                    fillOpacity={isActive ? 0.24 : isPrestigeReady ? 0.1 : 0.03}
+                    fillOpacity={isActive ? 0.24 : isPrestigeReady ? 0.1 : 0.02}
                     stroke={strokeColor}
                     strokeWidth={isActive ? 5 : isPrestigeReady ? 3 : 1.5}
-                    strokeOpacity={isActive ? 0.95 : isPrestigeReady ? 0.6 : 0.18}
+                    strokeOpacity={isActive ? 0.96 : isPrestigeReady ? 0.65 : 0.14}
                     strokeLinejoin="round"
                     filter={isActive || isPrestigeReady ? 'url(#desa-building-glow)' : undefined}
                     style={{
@@ -620,16 +687,15 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                         : 'fill-opacity 180ms cubic-bezier(0.16, 1, 0.3, 1), stroke-opacity 180ms cubic-bezier(0.16, 1, 0.3, 1)',
                     }}
                   />
-                  {/* Crisp inner golden rim on hover/focus */}
                   {isActive && (
                     <polygon
                       points={spot.buildingPolygon}
                       fill="none"
                       stroke="#FEF9C3"
-                      strokeWidth="2"
+                      strokeWidth="2.2"
                       strokeDasharray="10 6"
                       strokeLinejoin="round"
-                      strokeOpacity="0.9"
+                      strokeOpacity="0.92"
                     />
                   )}
                 </g>
@@ -637,7 +703,7 @@ export const VillageHub: React.FC<VillageHubProps> = ({
             })}
           </svg>
 
-          {/* 8 Interactive Landmark Signposts (Synced with Building Highlight Polygons) */}
+          {/* 10 Interactive Wooden Signboard Plaques (Classic Ninja Saga Village Style) */}
           {CORE_MAP_LANDMARKS.map((spot) => {
             const Icon = spot.icon;
             const isActive = hoveredLandmarkId === spot.id;
@@ -672,32 +738,32 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                 }
                 whileTap={noMotion ? undefined : { scale: 0.95 }}
                 transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                className={`group absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 px-2.5 py-1.5 text-left shadow-[0_4px_0_#070B14] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] ${
+                className={`group absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 px-2.5 py-1 text-left shadow-[0_3px_0_#1A120B] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FACC15] ${
                   isActive
-                    ? 'z-20 border-[#FACC15] bg-[#0F172A]/96 text-white shadow-[0_6px_18px_rgba(250,204,21,0.38)]'
+                    ? 'z-20 border-[#FACC15] bg-gradient-to-b from-[#6B4426] to-[#3E2412] text-[#FEF3C7] shadow-[0_6px_18px_rgba(26,18,11,0.55)]'
                     : isPrestige && canPrestigeNow
-                    ? 'border-[#A855F7] bg-[#FAF5FF]/95 text-[#090D16] hover:border-[#FACC15]'
-                    : 'border-[#090D16] bg-[#FAF6EE]/95 text-[#090D16] hover:border-[#D99B26]'
+                    ? 'border-[#7E22CE] bg-gradient-to-b from-[#FAF5FF] to-[#E9D5FF] text-[#1A120B] hover:border-[#FACC15]'
+                    : 'border-[#1A120B] bg-gradient-to-b from-[#FAF0D7] to-[#DFC496] text-[#1A120B] hover:border-[#B45309]'
                 }`}
               >
                 <div className="flex items-center gap-1.5 whitespace-nowrap">
                   <span
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-white shadow-sm"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#1A120B]/60 text-white shadow-xs"
                     style={{ backgroundColor: spot.accent }}
                   >
                     <Icon className="h-3 w-3" />
                   </span>
                   <span
-                    className={`font-display text-xs font-extrabold sm:text-sm ${
-                      isActive ? 'text-[#FEF9C3]' : 'text-[#090D16]'
+                    className={`font-display text-xs font-extrabold sm:text-[13px] ${
+                      isActive ? 'text-[#FEF3C7]' : 'text-[#24160B]'
                     }`}
                   >
                     {spot.shortLabel}
                   </span>
                   {isStory && (
                     <span
-                      className={`font-mono-num text-[11px] font-extrabold ${
-                        isActive ? 'text-[#FDE047]' : 'text-[#B45309]'
+                      className={`font-mono-num text-[10.5px] font-extrabold ${
+                        isActive ? 'text-[#FDE047]' : 'text-[#92400E]'
                       }`}
                     >
                       · {storySub}
@@ -705,7 +771,7 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                   )}
                   {isHunt && (
                     <span
-                      className={`font-mono-num text-[11px] font-extrabold ${
+                      className={`font-mono-num text-[10.5px] font-extrabold ${
                         isActive ? 'text-[#FCA5A5]' : 'text-[#B91C1C]'
                       }`}
                     >
@@ -714,7 +780,7 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                   )}
                   {isPrestige && canPrestigeNow && (
                     <span
-                      className={`font-mono-num text-[11px] font-extrabold ${
+                      className={`font-mono-num text-[10.5px] font-extrabold ${
                         isActive ? 'text-[#E9D5FF]' : 'text-[#7E22CE]'
                       }`}
                     >
@@ -726,178 +792,164 @@ export const VillageHub: React.FC<VillageHubProps> = ({
             );
           })}
 
-          {/* Dynamic Bottom-Left Village Location & Hovered Building Info Bar */}
-          <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-3 sm:right-auto sm:max-w-xl">
-            <div className="rounded-lg border border-[#D99B26]/55 bg-[#090D16]/90 px-3.5 py-2 text-xs text-[#E2E8F0] shadow-lg backdrop-blur-xs">
+          {/* Dynamic Bottom-Left Classic Wooden Village Info Banner */}
+          <div className="pointer-events-none absolute bottom-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-3 sm:right-auto sm:max-w-xl">
+            <div className="rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#54341C]/95 to-[#331D0F]/95 px-3.5 py-2 text-xs text-[#FEF3C7] shadow-lg backdrop-blur-xs">
               {hoveredLandmark ? (
                 <div className="flex items-center gap-2.5">
                   <span
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-white"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#1A120B] text-white"
                     style={{ backgroundColor: hoveredLandmark.accent }}
                   >
                     <hoveredLandmark.icon className="h-3.5 w-3.5" />
                   </span>
                   <div className="min-w-0">
                     <div className="font-display text-xs font-extrabold text-[#FDE047]">
-                      {hoveredLandmark.shortLabel} · Klik bangunan untuk masuk
+                      {hoveredLandmark.shortLabel} · Klik untuk masuk
                     </div>
-                    <div className="truncate text-[11px] text-[#CBD5E1]">
+                    <div className="truncate text-[11px] text-[#F5D6A3]">
                       {hoveredLandmark.description}
                     </div>
                   </div>
                 </div>
               ) : (
-                <span className="font-semibold text-[#E2E8F0]">
-                  Desa Pemburu · Arahkan kursor &amp; klik salah satu dari 9 bangunan utama di peta (termasuk Rumah)
+                <span className="font-bold text-[#FEF3C7]">
+                  Desa Shinobi · Klik salah satu dari 10 bangunan (Toko &amp; Bengkel terpisah)
                 </span>
               )}
             </div>
           </div>
         </main>
 
-        {/* BOTTOM CLASSIC NINJA SAGA GLOSSY WOOD ACTION DOCK (Profile · Pets · Gear · Jutsu · Talent · Tower) */}
+        {/* BOTTOM CLASSIC NINJA SAGA GLOSSY RED-ORANGE CIRCULAR MEDALLION DOCK */}
         <nav
-          aria-label="Bilah ikon cepat fasilitas desa"
-          className="grid grid-cols-4 gap-1.5 border-t-2 border-[#C99C59]/75 bg-gradient-to-b from-[#3E2414] via-[#2B170C] to-[#1A0D06] px-3 py-2 sm:grid-cols-8"
+          aria-label="Bilah medali cepat fasilitas desa"
+          className="ns-wood-dock relative z-20 flex items-end justify-between gap-2 overflow-x-auto border-t-[3px] border-[#1A0F07] px-3 pb-2 pt-2.5 sm:px-5"
         >
-          {/* 1. Profil */}
-          <button
-            type="button"
-            onClick={() => openBuilding('profil')}
-            className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#6B4426] to-[#422613] px-2 py-1.5 text-xs font-extrabold text-[#FFF7E6] transition-all hover:border-[#FACC15] hover:brightness-110 cursor-pointer whitespace-nowrap"
-          >
-            <User className="h-3.5 w-3.5 shrink-0 text-[#FDE047]" />
-            <span>Profil</span>
-            {profile.freeAttributePoints > 0 && (
-              <span className="font-mono-num text-[10px] text-[#FACC15]">
-                +{profile.freeAttributePoints}
-              </span>
-            )}
-          </button>
+          {/* Left Village Emblem Badge */}
+          <div className="hidden md:flex flex-col leading-none pr-2 border-r border-[#7A512D]/60 shrink-0">
+            <span className="font-ns-title ns-outline text-sm font-bold text-[#FFE56B]">
+              DESA SHINOBI
+            </span>
+            <span className="mt-0.5 font-mono-num text-[10px] font-bold text-[#E8CFA5]">
+              {profile.rank} · Lv.{profile.level}
+            </span>
+          </div>
 
-          {/* 2. Gear / Studio */}
-          <button
-            type="button"
-            onClick={() => openBuilding('rumah')}
-            className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#DF4937] to-[#982013] px-2 py-1.5 text-xs font-extrabold text-white transition-all hover:border-[#FACC15] hover:brightness-110 cursor-pointer whitespace-nowrap"
-          >
-            <Home className="h-3.5 w-3.5 shrink-0 text-[#FEF08A]" />
-            <span>Gear</span>
-          </button>
-
-          {/* 3. Akademi / Jutsu */}
-          <button
-            type="button"
-            onClick={() => openBuilding('akademi')}
-            className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#6B4426] to-[#422613] px-2 py-1.5 text-xs font-extrabold text-[#FFF7E6] transition-all hover:border-[#FACC15] hover:brightness-110 cursor-pointer whitespace-nowrap"
-          >
-            <BookOpen className="h-3.5 w-3.5 shrink-0 text-[#FCA5A5]" />
-            <span>Jutsu</span>
-          </button>
-
-          {/* 4. Toko Pet */}
-          <button
-            type="button"
-            onClick={() => openBuilding('pet')}
-            className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#6B4426] to-[#422613] px-2 py-1.5 text-xs font-extrabold text-[#FFF7E6] transition-all hover:border-[#FACC15] hover:brightness-110 cursor-pointer whitespace-nowrap"
-          >
-            <PawPrint className="h-3.5 w-3.5 shrink-0 text-[#7DD3FC]" />
-            <span>Pets</span>
-          </button>
-
-          {/* 5. Kuil Bakat */}
-          <button
-            type="button"
-            onClick={() => openBuilding('bakat')}
-            className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#6B4426] to-[#422613] px-2 py-1.5 text-xs font-extrabold text-[#FFF7E6] transition-all hover:border-[#FACC15] hover:brightness-110 cursor-pointer whitespace-nowrap"
-          >
-            <Flame className="h-3.5 w-3.5 shrink-0 text-[#D8B4FE]" />
-            <span>Bakat</span>
-          </button>
-
-          {/* 6. Rekan AI */}
-          <button
-            type="button"
-            onClick={() => openBuilding('rekrut')}
-            className="flex items-center justify-center gap-1.5 rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#6B4426] to-[#422613] px-2 py-1.5 text-xs font-extrabold text-[#FFF7E6] transition-all hover:border-[#FACC15] hover:brightness-110 cursor-pointer whitespace-nowrap"
-          >
-            <Users className="h-3.5 w-3.5 shrink-0 text-[#E7CFA7]" />
-            <span>Tim</span>
-          </button>
-
-          {/* 7. Dojo Idle */}
-          <button
-            type="button"
-            onClick={() => openBuilding('dojo_idle')}
-            className="flex items-center justify-center gap-1 rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#2F6B3B] to-[#1D4726] px-2 py-1.5 text-xs font-extrabold text-[#DCFCE7] transition-all hover:border-[#86EFAC] hover:brightness-110 cursor-pointer whitespace-nowrap"
-          >
-            <Clock className="h-3.5 w-3.5 shrink-0 text-[#86EFAC]" />
-            <AnimatedCounter
-              value={idlePreview.pendingGold}
-              prefix="+"
-              suffix="G"
-              className="text-[11px] font-extrabold text-[#FDE047]"
+          {/* Glossy Red-Orange Circular Medallions (Classic Ninja Saga Dock) */}
+          <div className="flex flex-1 items-end justify-start sm:justify-end gap-2.5 sm:gap-3.5">
+            <NinjaMedallionButton
+              label="Profil"
+              icon={<User className="h-5 w-5 stroke-[2.5]" />}
+              badgeCount={profile.freeAttributePoints}
+              onClick={() => openBuilding('profil', true)}
             />
-          </button>
-
-          {/* 8. Harian / Menara */}
-          <button
-            type="button"
-            onClick={() => openBuilding(claimableDaily > 0 ? 'harian' : 'menara')}
-            className="flex items-center justify-center gap-1 rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#6B4426] to-[#422613] px-2 py-1.5 text-xs font-extrabold text-[#FFF7E6] transition-all hover:border-[#FACC15] hover:brightness-110 cursor-pointer whitespace-nowrap"
-          >
-            {claimableDaily > 0 ? (
-              <>
-                <CalendarCheck className="h-3.5 w-3.5 shrink-0 text-[#FACC15]" />
-                <span>Harian ({claimableDaily})</span>
-              </>
-            ) : (
-              <>
-                <TowerControl className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
-                <span>Menara</span>
-              </>
-            )}
-          </button>
+            <NinjaMedallionButton
+              label="Pets"
+              icon={<PawPrint className="h-5 w-5 stroke-[2.5]" />}
+              onClick={() => openBuilding('pet', true)}
+            />
+            <NinjaMedallionButton
+              label="Gear"
+              icon={<Home className="h-5 w-5 stroke-[2.5]" />}
+              onClick={() => openBuilding('rumah', true)}
+            />
+            <NinjaMedallionButton
+              label="Jutsu"
+              icon={<BookOpen className="h-5 w-5 stroke-[2.5]" />}
+              onClick={() => openBuilding('akademi', true)}
+            />
+            <NinjaMedallionButton
+              label="Bakat"
+              icon={<Flame className="h-5 w-5 stroke-[2.5]" />}
+              onClick={() => openBuilding('bakat', true)}
+            />
+            <NinjaMedallionButton
+              label="Misi"
+              icon={<ScrollText className="h-5 w-5 stroke-[2.5]" />}
+              onClick={() => openBuilding('misi', true)}
+            />
+            <NinjaMedallionButton
+              label="Toko"
+              accent="amber"
+              icon={<Store className="h-5 w-5 stroke-[2.5]" />}
+              onClick={() => openBuilding('toko', true)}
+            />
+            <NinjaMedallionButton
+              label="Bengkel"
+              accent="steel"
+              icon={<Hammer className="h-5 w-5 stroke-[2.5]" />}
+              onClick={() => openBuilding('bengkel', true)}
+            />
+            <NinjaMedallionButton
+              label={claimableDaily > 0 ? 'Harian' : 'Dojo'}
+              accent="emerald"
+              badgeCount={claimableDaily > 0 ? claimableDaily : undefined}
+              icon={
+                claimableDaily > 0 ? (
+                  <CalendarCheck className="h-5 w-5 stroke-[2.5]" />
+                ) : (
+                  <Clock className="h-5 w-5 stroke-[2.5]" />
+                )
+              }
+              onClick={() => openBuilding(claimableDaily > 0 ? 'harian' : 'dojo_idle', true)}
+            />
+          </div>
         </nav>
+        </div>
       </div>
 
       {/* OFFLINE IDLE WELCOME BACK POPUP */}
       {showOfflineWelcome && idlePreview.cappedSeconds >= 60 && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#120904]/78 p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Laporan Latihan Idle Offline"
         >
-          <div className="parchment-panel w-full max-w-md rounded-2xl p-6 text-center">
-            <h2 className="font-display text-2xl font-extrabold text-[#0F172A]">
-              Selamat Datang Kembali!
-            </h2>
-            <p className="mt-1 text-sm text-[#475569]">
-              Selama kamu pergi ({formatDurationId(idlePreview.cappedSeconds)}), shinobimu tetap
-              berlatih otomatis di Dojo Desa Pemburu.
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-[#CBD5E1] bg-white p-4 font-mono-num text-sm font-bold">
-              <div className="text-[#16A34A]">+{idlePreview.pendingXp} XP</div>
-              <div className="text-[#B45309]">+{idlePreview.pendingGold} Gold</div>
-              <div className="text-[#0284C7]">+{idlePreview.pendingTp} TP</div>
-              {idlePreview.pendingPetXp > 0 && (
-                <div className="text-[#7E22CE]">+{idlePreview.pendingPetXp} XP Pet</div>
-              )}
-            </div>
-            {idlePreview.pendingMaterial && (
-              <div className="mt-2 text-xs font-bold text-[#9A3412]">
-                Bonus Material: +{idlePreview.pendingMaterial.count}{' '}
-                {MATERIAL_BY_ID[idlePreview.pendingMaterial.materialId]?.name}
+          <div className="ns-wood-frame relative w-full max-w-md rounded-xl p-[6px]">
+            <RivetedCornerBrackets size="md" />
+            <div className="ns-parchment-canvas relative overflow-hidden rounded-[8px] border-2 border-[#3C2210] p-6 text-center">
+              <ParchmentSwirlWatermark />
+              <div className="relative z-10">
+                <h2 className="font-ns-title ns-outline text-2xl font-bold text-[#FFF5DD]">
+                  Selamat Datang Kembali!
+                </h2>
+                <p className="mt-1.5 text-sm font-semibold text-[#3E220E]">
+                  Selama kamu pergi ({formatDurationId(idlePreview.cappedSeconds)}), shinobimu tetap
+                  berlatih otomatis di Dojo Desa Shinobi.
+                </p>
+                <div className="ns-recessed-box mt-4 grid grid-cols-2 gap-2.5 rounded-lg p-3.5 font-mono-num text-sm font-extrabold">
+                  <div className="ns-outline-sm text-[#86EFAC]">+{idlePreview.pendingXp} XP</div>
+                  <div className="ns-outline-sm text-[#FFE56B]">+{idlePreview.pendingGold} Gold</div>
+                  <div className="ns-outline-sm text-[#7DD3FC]">+{idlePreview.pendingTp} TP</div>
+                  {idlePreview.pendingPetXp > 0 && (
+                    <div className="ns-outline-sm text-[#E9D5FF]">
+                      +{idlePreview.pendingPetXp} XP Pet
+                    </div>
+                  )}
+                </div>
+                {idlePreview.pendingMaterial && (
+                  <div className="mt-2 text-xs font-extrabold text-[#7C2D12]">
+                    Bonus Material: +{idlePreview.pendingMaterial.count}{' '}
+                    {MATERIAL_BY_ID[idlePreview.pendingMaterial.materialId]?.name}
+                  </div>
+                )}
+                <div className="mt-5 flex justify-center gap-2">
+                  <ImpactButton theme="emas" className="flex-1" onClick={handleClaimOfflineWelcome}>
+                    Klaim Semua Hasil
+                  </ImpactButton>
+                  <SakugaButton
+                    variant="secondary"
+                    onClick={() => {
+                      soundFx.playModalClose();
+                      onDismissOfflineWelcome();
+                    }}
+                  >
+                    Nanti
+                  </SakugaButton>
+                </div>
               </div>
-            )}
-            <div className="mt-5 flex justify-center gap-2">
-              <ImpactButton theme="emas" className="flex-1" onClick={handleClaimOfflineWelcome}>
-                Klaim Semua Hasil
-              </ImpactButton>
-              <SakugaButton variant="secondary" onClick={onDismissOfflineWelcome}>
-                Nanti
-              </SakugaButton>
             </div>
           </div>
         </div>
@@ -919,8 +971,10 @@ export const VillageHub: React.FC<VillageHubProps> = ({
       )}
 
       {activeModal === 'misi' && (
-        <MissionModal
+        <BalaiMisi
           profile={profile}
+          onUpdateProfile={onUpdateProfile}
+          onOpenBuilding={(id) => setActiveModal(id)}
           onStartBattle={(cfg, rep) => {
             setActiveModal(null);
             onStartBattle(cfg, rep);
@@ -947,6 +1001,15 @@ export const VillageHub: React.FC<VillageHubProps> = ({
 
       {activeModal === 'toko' && (
         <ShopModal
+          profile={profile}
+          onUpdateProfile={onUpdateProfile}
+          onOpenBlacksmith={() => setActiveModal('bengkel')}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'bengkel' && (
+        <BlacksmithModal
           profile={profile}
           onUpdateProfile={onUpdateProfile}
           onClose={() => setActiveModal(null)}
@@ -1053,6 +1116,7 @@ export const VillageHub: React.FC<VillageHubProps> = ({
         <ProfileModal
           profile={profile}
           onUpdateProfile={onUpdateProfile}
+          onOpenShop={() => setActiveModal('toko')}
           onReturnToTitle={() => {
             setActiveModal(null);
             onReturnToTitle();
@@ -1065,6 +1129,7 @@ export const VillageHub: React.FC<VillageHubProps> = ({
         <RumahStudioModal
           profile={profile}
           onUpdateProfile={onUpdateProfile}
+          onOpenShop={() => setActiveModal('toko')}
           onClose={() => setActiveModal(null)}
         />
       )}

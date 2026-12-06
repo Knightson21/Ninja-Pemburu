@@ -1,5 +1,18 @@
 import type { ElementType, WeaponVisualStyle } from './types';
-import type { RigAnimState, RigPose } from '../components/sprites/shinobiRigEngine';
+import type { ShinobiAnimState } from './shinobiSpritesheetEngine';
+
+interface CombatPoseLike {
+  hipX: number;
+  hipY: number;
+  torsoRot: number;
+  headRot: number;
+  farUpperArmRot: number;
+  nearUpperArmRot: number;
+  farLegRot: number;
+  nearLegRot: number;
+  smearAlpha: number;
+  isHitstop?: boolean;
+}
 
 export type CharacterCombatStanceMode = 'normal' | 'critical' | 'charged' | 'overdrive';
 
@@ -133,7 +146,7 @@ function clamp(v: number, lo: number, hi: number): number {
  */
 export function resolveCharacterCombatVisualProfile(
   input: CharacterCombatStateInput,
-  animState: RigAnimState
+  animState: ShinobiAnimState
 ): CharacterCombatVisualProfile {
   const isDead = animState === 'dead';
   const hpRatio =
@@ -273,13 +286,13 @@ export function resolveCharacterCombatVisualProfile(
  * Applies smooth combat-reactive posture modulation (critical exhaustion crouch & heave,
  * chakra-charged poised elevation, combo-overdrive forward aggression) onto a sampled RigPose.
  */
-export function applyCombatPostureToPose(
-  pose: RigPose,
+export function applyCombatPostureToPose<T extends CombatPoseLike>(
+  pose: T,
   profile: CharacterCombatVisualProfile | undefined,
-  animState: RigAnimState,
+  animState: ShinobiAnimState,
   timeSec: number,
   reducedMotion = false
-): RigPose {
+): T {
   if (!profile || animState === 'dead' || animState === 'win') return pose;
   if (profile.stanceMode === 'normal') return pose;
 
@@ -410,8 +423,8 @@ export function getWeaponSlashTrailGeometry(weaponStyle: WeaponVisualStyle): Wea
  * during high-velocity action frames (attack strike, dodge evade, jutsu cast surge, ninja run).
  */
 export function resolveActionAfterimageSpecs(
-  animState: RigAnimState,
-  pose: RigPose,
+  animState: ShinobiAnimState,
+  pose: CombatPoseLike,
   combatProfile: CharacterCombatVisualProfile,
   reducedMotion: boolean
 ): ActionAfterimageGhostSpec[] {

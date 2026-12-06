@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from './sprites/NinjaSagaIcons';
 import { ELEMENT_INFO } from '../game/catalog';
 import {
   DEFAULT_APPEARANCE,
@@ -8,14 +8,23 @@ import {
   getHairStyleOption,
   normalizeAppearance,
 } from '../game/customization';
+import { getDefaultNinjaSagaCostume } from '../game/ninjaSagaAssetCatalog';
 import { soundFx } from '../game/sound';
 import type { AppearanceConfig, ElementType } from '../game/types';
 import { AppearanceCustomizerTabs } from './sprites/AppearanceCustomizerTabs';
 import { ShinobiSprite } from './sprites/ShinobiSprite';
 import { ShinobiBustPortrait } from './sprites/ShinobiBustPortrait';
-import type { RigAnimState } from './sprites/shinobiRigEngine';
+import {
+  ALL_SHINOBI_SHEET_ACTIONS,
+  SHINOBI_ACTION_META,
+  type ShinobiSheetAction,
+} from '../game/shinobiSpritesheetEngine';
 import { PixiCharacterAuraCanvas } from './pixi/PixiCharacterAuraCanvas';
 import { EnergyEffect, ImpactButton, ParticleBurst, SakugaButton, useVfx } from './vfx';
+import {
+  ParchmentSwirlWatermark,
+  RivetedCornerBrackets,
+} from './ui/NinjaSagaChrome';
 
 interface CharacterCreateProps {
   slotId: number;
@@ -40,33 +49,33 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
   }));
   const [error, setError] = useState<string | null>(null);
   const [errorShakeKey, setErrorShakeKey] = useState(0);
-  const [previewPose, setPreviewPose] = useState<RigAnimState>('stand');
+  const [previewPose, setPreviewPose] = useState<ShinobiSheetAction>('idle');
   const [poseReplayKey, setPoseReplayKey] = useState(0);
   const [stageView, setStageView] = useState<'rig' | 'bust'>('rig');
 
   const normApp = normalizeAppearance(appearance);
+  // Strict 4-Slot Rule: Starter character wears fixed Seragam Genin Pemula (no body color customizer)
+  const starterApp: AppearanceConfig = {
+    ...normApp,
+    armorStyle: 'standar',
+    headgear: 'tidak_ada',
+    ninjaSagaCostumeId: getDefaultNinjaSagaCostume(normApp.gender),
+  };
+  const STARTER_OUTFIT_PRIMARY = '#28364A';
+  const STARTER_OUTFIT_ACCENT = '#C82318';
   const activeEl = ELEMENT_INFO[element];
 
   const handleElementSelect = (nextEl: ElementType) => {
-    soundFx.playClick();
-    const prevDefault = getElementDefaultAccent(element);
-    const nextDefault = getElementDefaultAccent(nextEl);
+    soundFx.playStatPoint();
     setElement(nextEl);
     setElementBurstKey((k) => k + 1);
-    setAppearance((prev) => {
-      const p = normalizeAppearance(prev);
-      if (p.outfitAccentColor.toLowerCase() === prevDefault.toLowerCase()) {
-        return { ...p, outfitAccentColor: nextDefault };
-      }
-      return p;
-    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = name.trim();
     if (trimmed.length < 2) {
-      soundFx.playDefeat();
+      soundFx.playError();
       setError('Nama Shinobi minimal 2 huruf.');
       setErrorShakeKey((k) => k + 1);
       pushToast({
@@ -77,75 +86,81 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
       return;
     }
     soundFx.playLevelUp();
-    onConfirm(trimmed, element, normApp);
+    onConfirm(trimmed, element, {
+      ...starterApp,
+      outfitPrimaryColor: STARTER_OUTFIT_PRIMARY,
+      outfitAccentColor: STARTER_OUTFIT_ACCENT,
+    });
   };
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-[#140F0D] p-4 sm:p-6">
-      <div className="parchment-panel w-full max-w-6xl overflow-hidden rounded-2xl border-2 border-[#D9A74A]/70">
-        {/* Oriental Lacquer Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#D9A74A]/55 bg-gradient-to-b from-[#2A1E1B] to-[#1A1311] px-6 py-4 text-[#F8EFE2]">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-semibold text-[#D6C3AC]">
-              <span>Lembar Kustomisasi Shinobi 3/4</span>
-              <span aria-hidden="true">·</span>
-              <span>Slot {slotId + 1}</span>
-              <span aria-hidden="true">·</span>
-              <span style={{ color: activeEl.color }} className="font-bold">
-                Elemen {activeEl.name}
-              </span>
+    <div className="flex min-h-screen w-full items-center justify-center bg-[#1C1008] p-4 sm:p-6">
+      <div className="ns-wood-frame relative w-full max-w-6xl rounded-2xl p-[6px]">
+        <RivetedCornerBrackets size="lg" />
+        <div className="ns-parchment-canvas relative overflow-hidden rounded-[10px] border-2 border-[#3C2210]">
+          <ParchmentSwirlWatermark />
+          {/* Classic Ninja Saga Walnut Wood Header */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 border-b-[3px] border-[#1A0F07] bg-gradient-to-b from-[#694022] via-[#533118] to-[#3E2310] px-6 py-4 text-[#FEF3C7]">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-bold text-[#F5D6A3]">
+                <span>Pendaftaran Akademi Shinobi</span>
+                <span aria-hidden="true">·</span>
+                <span>Slot {slotId + 1}</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-extrabold text-[#FFE56B]">
+                  Elemen {activeEl.name}
+                </span>
+              </div>
+              <h1 className="mt-0.5 font-ns-title ns-outline text-2xl font-bold tracking-tight text-[#FFF4DC]">
+                {name.trim() || 'Buat Shinobi Baru'}
+              </h1>
             </div>
-            <h1 className="mt-0.5 font-display text-2xl font-extrabold tracking-tight text-[#FDF6E7]">
-              {name.trim() || 'Pendaftaran Shinobi Baru'}
-            </h1>
+
+            <SakugaButton
+              variant="cedar"
+              size="sm"
+              onClick={() => {
+                soundFx.playModalClose();
+                onCancel();
+              }}
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Kembali
+            </SakugaButton>
           </div>
 
-          <SakugaButton
-            variant="cedar"
-            size="sm"
-            onClick={() => {
-              soundFx.playClick();
-              onCancel();
-            }}
+          {/* 2-Column Classic Ninja Saga Parchment Layout */}
+          <form
+            onSubmit={handleSubmit}
+            className="relative z-10 grid grid-cols-1 items-stretch gap-5 p-5 sm:p-6 lg:grid-cols-12"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Kembali
-          </SakugaButton>
-        </div>
-
-        {/* 2-Column Classic Ninja Saga Parchment Layout */}
-        <form
-          onSubmit={handleSubmit}
-          className="grid grid-cols-1 items-stretch gap-6 bg-[#EBD5AE] p-6 lg:grid-cols-12"
-        >
-          {/* Left 6.2-Head Classic Ninja Saga Preview Stage */}
+          {/* Left 3.7-Head Modern Ninja Saga Articulated Preview Stage */}
           <div className="flex flex-col justify-between lg:col-span-4">
             <EnergyEffect theme={element} intensity="sedang">
               <div className="relative flex min-h-[440px] flex-col items-center justify-between overflow-hidden rounded-xl border-2 border-[#5D3C20] bg-gradient-to-b from-[#D7B789] via-[#CCA673] to-[#BC925C] px-4 py-5 shadow-[inset_0_3px_10px_rgba(45,24,10,0.24)]">
-                {/* 6.2-Head Ninja Saga Proportion Ruler Lines */}
+                {/* 3.7-Head Modern Ninja Saga Proportion Ruler Lines */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-y-6 left-3 flex flex-col justify-between border-l border-[#6B4426]/45 pl-2 text-[10px] font-mono-num text-[#5A3A1E]"
                 >
-                  <span>6.2 Kepala</span>
-                  <span>Kuda-Kuda</span>
+                  <span>3.7 Kepala</span>
                   <span>Ninja Saga</span>
-                  <span>Ramping</span>
+                  <span>Sendi 2D</span>
+                  <span>3/4 Kanan</span>
                   <span>0 cm</span>
                 </div>
 
                 <div className="pointer-events-none absolute inset-x-10 top-12 bottom-16 flex flex-col justify-between">
                   {[0, 1, 2, 3, 4].map((line) => (
-                    <div key={line} className="w-full border-t border-dashed border-[#94A3B8]/35" />
+                    <div key={line} className="w-full border-t border-dashed border-[#6B4426]/25" />
                   ))}
                 </div>
 
-                {/* PixiJS v8 WebGL Live Elemental Aura */}
                 <PixiCharacterAuraCanvas element={element} intensity="sedang" className="z-[2]" />
 
-                {/* Stage View Switcher (Full-Body vs Bust-Up 3/4 Vector Rig) */}
+                {/* Stage View Switcher */}
                 <div className="relative z-10 flex w-full flex-wrap items-center justify-end gap-1.5">
-                  <div className="flex rounded-lg border border-[#CBD5E1] bg-white/90 p-0.5">
+                  <div className="flex rounded-lg border-2 border-[#1A120B] bg-[#C8A575] p-0.5">
                     {(
                       [
                         { id: 'rig', label: 'Full-Body' },
@@ -156,13 +171,13 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
                         key={m.id}
                         type="button"
                         onClick={() => {
-                          soundFx.playClick();
+                          soundFx.playTabSwitch();
                           setStageView(m.id);
                         }}
-                        className={`rounded-md px-2 py-1 text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`rounded-md px-2.5 py-1 text-[10px] font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
                           stageView === m.id
-                            ? 'bg-[#1E1614] text-[#FDE047]'
-                            : 'text-[#475569] hover:text-[#0F172A]'
+                            ? 'bg-[#54341C] text-[#FDE047]'
+                            : 'text-[#3A2315] hover:bg-[#DFC496]'
                         }`}
                       >
                         {m.label}
@@ -177,22 +192,23 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
                   {stageView === 'rig' ? (
                     <>
                       <ShinobiSprite
-                        appearance={normApp}
+                        key={`create_pose_${previewPose}_${poseReplayKey}`}
+                        appearance={starterApp}
                         element={element}
-                        outfitPrimary={normApp.outfitPrimaryColor}
-                        outfitAccent={normApp.outfitAccentColor}
+                        outfitPrimary={STARTER_OUTFIT_PRIMARY}
+                        outfitAccent={STARTER_OUTFIT_ACCENT}
                         weaponStyle="kunai"
                         animState={previewPose}
-                        rigOptions={{ replayKey: poseReplayKey }}
                         size={268}
                       />
 
-                      {/* Close-Up Circular Bust-Up Medallion (Classic Ninja Saga HUD Style) */}
                       <div className="absolute right-0 bottom-1 flex flex-col items-center">
                         <div className="relative flex h-[78px] w-[78px] items-center justify-center overflow-hidden rounded-full border-2 border-[#1A120B] bg-gradient-to-b from-[#5E3A1F] to-[#2A170B] shadow-md ring-2 ring-[#C99C59]">
                           <ShinobiSprite
-                            appearance={normApp}
+                            appearance={starterApp}
                             element={element}
+                            outfitPrimary={STARTER_OUTFIT_PRIMARY}
+                            outfitAccent={STARTER_OUTFIT_ACCENT}
                             portraitOnly
                             staticPreview
                             size={80}
@@ -206,10 +222,10 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
                   ) : (
                     <div className="overflow-hidden rounded-xl border-2 border-[#5D3C20] shadow-lg ring-2 ring-[#C99C59]/70">
                       <ShinobiBustPortrait
-                        appearance={normApp}
+                        appearance={starterApp}
                         element={element}
-                        outfitPrimary={normApp.outfitPrimaryColor}
-                        outfitAccent={normApp.outfitAccentColor}
+                        outfitPrimary={STARTER_OUTFIT_PRIMARY}
+                        outfitAccent={STARTER_OUTFIT_ACCENT}
                         expression="serius"
                         size={230}
                       />
@@ -217,41 +233,31 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
                   )}
                 </div>
 
-                {/* Live Pose Preview Bar (Stand / Kuda-Kuda / Walk / Ninja Sprint / Attack / Kick / Backhop / Win) */}
+                {/* Live 8-Action Spritesheet Preview Bar */}
                 {stageView === 'rig' && (
                   <div className="relative z-10 mt-1 flex w-full flex-wrap items-center justify-center gap-1.5">
-                    {(
-                      [
-                        { id: 'stand', label: 'Tegak' },
-                        { id: 'idle', label: 'Kuda-Kuda' },
-                        { id: 'walk', label: 'Jalan' },
-                        { id: 'run', label: 'Lari Ninja' },
-                        { id: 'attack', label: 'Serang' },
-                        { id: 'spin_kick', label: 'Tendang' },
-                        { id: 'backhop', label: 'Mundur' },
-                        { id: 'win', label: 'Menang' },
-                      ] as const
-                    ).map((pose) => {
-                      const active = previewPose === pose.id;
+                    {ALL_SHINOBI_SHEET_ACTIONS.map((actionId) => {
+                      const meta = SHINOBI_ACTION_META[actionId];
+                      const active = previewPose === actionId;
                       return (
                         <button
-                          key={pose.id}
+                          key={actionId}
                           type="button"
                           onClick={() => {
-                            if (pose.id === 'attack' || pose.id === 'spin_kick') soundFx.playSlash();
-                            else if (pose.id === 'run') soundFx.playSprintDash();
-                            else if (pose.id === 'backhop') soundFx.playBackhop();
+                            if (actionId === 'attack') soundFx.playSlash();
+                            else if (actionId === 'run') soundFx.playSprintDash();
+                            else if (actionId === 'dodge') soundFx.playBackhop();
                             else soundFx.playClick();
-                            setPreviewPose(pose.id);
+                            setPreviewPose(actionId);
                             setPoseReplayKey((k) => k + 1);
                           }}
-                          className={`rounded-md border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                          className={`rounded-md border-2 border-[#1A120B] px-2 py-1 text-[10px] font-extrabold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                             active
-                              ? 'border-[#DC2626] bg-[#DC2626] text-white'
-                              : 'border-[#CBD5E1] bg-white/90 text-[#1E293B] hover:border-[#64748B] hover:bg-white'
+                              ? 'bg-[#54341C] text-[#FDE047]'
+                              : 'bg-[#FAF0D7] text-[#3A2315] hover:bg-white'
                           }`}
                         >
-                          {pose.label}
+                          {meta.label}
                         </button>
                       );
                     })}
@@ -259,37 +265,37 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
                 )}
 
                 {/* Character Spec Footer inside Stage */}
-                <div className="relative z-10 mt-2.5 w-full rounded-lg border border-[#574238] bg-[#1E1614] px-3.5 py-2.5 text-[#F8EFE2]">
+                <div className="relative z-10 mt-2.5 w-full rounded-lg border-2 border-[#1A120B] bg-[#432612] px-3.5 py-2.5 text-[#FEF3C7]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-base font-bold truncate">
+                    <span className="font-display text-base font-black truncate">
                       {name.trim() || 'Shinobi Baru'}
                     </span>
-                    <span className="text-xs font-bold text-[#FDE047] whitespace-nowrap">
-                      {normApp.gender === 'wanita' ? 'Kunoichi' : 'Shinobi'} · {activeEl.name}
+                    <span className="text-xs font-extrabold text-[#FDE047] whitespace-nowrap">
+                      {starterApp.gender === 'wanita' ? 'Kunoichi' : 'Shinobi'} · {activeEl.name}
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[11px] font-semibold text-[#D6C3AC]">
+                  <div className="mt-0.5 text-[11px] font-semibold text-[#F5D6A3]">
                     Wajah:{' '}
                     <span className="text-white">
-                      {getFaceStyleOption(normApp.gender, normApp.faceStyle).name}
+                      {getFaceStyleOption(starterApp.gender, starterApp.faceStyle ?? 0).name}
                     </span>{' '}
                     · Rambut:{' '}
                     <span className="text-white">
-                      {getHairStyleOption(normApp.gender, normApp.hairStyle).name}
+                      {getHairStyleOption(starterApp.gender, starterApp.hairStyle ?? 0).name}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-[#CBD5E1]">{activeEl.statHint}</p>
+                  <p className="mt-0.5 text-[11px] text-[#EBD3AA]">{activeEl.statHint}</p>
                 </div>
               </div>
             </EnergyEffect>
 
-            <div className="mt-4 rounded-xl border border-[#CBD5E1] bg-white p-4 text-xs text-[#334155]">
-              <div className="font-display text-sm font-bold text-[#0F172A]">
+            <div className="mt-4 rounded-xl border-2 border-[#8A653E] bg-[#FAF0D7] p-4 text-xs text-[#3A2315]">
+              <div className="font-display text-sm font-black text-[#1A120B]">
                 Perlengkapan &amp; Bekal Awal
               </div>
-              <div className="mt-1.5 space-y-1 text-[#475569]">
+              <div className="mt-1.5 space-y-1 font-medium text-[#5C3A21]">
                 <div>· 350 Gold, 20 Poin Bakat, 3 Poin Atribut Bebas</div>
-                <div>· Kunai Elemen &amp; Seragam Genin Warna Pilihanmu</div>
+                <div>· Seragam Genin Pemula &amp; Kunai Besi (Baju &amp; Senjata lanjut di Toko)</div>
                 <div>· 2 Jurus Awal (Tendangan Badai Daun + Jurus {activeEl.name})</div>
                 <div>· 4 Ramuan HP Kecil &amp; 3 Gulungan Cakra Kecil</div>
               </div>
@@ -300,19 +306,19 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
           <div className="flex flex-col justify-between space-y-4 lg:col-span-8">
             <div className="space-y-4">
               {/* 01. Identity & Primary Element */}
-              <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
-                <div className="mb-3 flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-                  <h2 className="font-display text-sm font-extrabold text-[#0F172A]">
+              <div className="rounded-xl border-2 border-[#8A653E] bg-[#FAF0D7] p-4 shadow-inner">
+                <div className="mb-3 flex items-center justify-between border-b-2 border-[#C8A575] pb-2">
+                  <h2 className="font-display text-sm font-black text-[#1A120B]">
                     01. Nama &amp; Elemen Dasar Shinobi
                   </h2>
-                  <span className="text-xs text-[#64748B]">Wajib diisi</span>
+                  <span className="text-xs font-bold text-[#7C4A22]">Wajib diisi</span>
                 </div>
 
                 <div
                   key={errorShakeKey}
                   className={error ? 'sakuga-error-shake' : ''}
                 >
-                  <label htmlFor="ninja-name" className="block text-xs font-bold text-[#334155]">
+                  <label htmlFor="ninja-name" className="block text-xs font-extrabold text-[#3A2315]">
                     Nama Shinobi
                   </label>
                   <input
@@ -325,16 +331,16 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
                       setError(null);
                     }}
                     placeholder="Contoh: Ren Kurogane, Hikaru, Kazuya..."
-                    className={`mt-1.5 h-11 w-full rounded-lg border-2 bg-[#F8FAFC] px-3.5 text-sm font-semibold text-[#0F172A] focus:bg-white focus:outline-none ${
-                      error ? 'border-[#DC2626]' : 'border-[#CBD5E1] focus:border-[#1E1614]'
+                    className={`mt-1.5 h-11 w-full rounded-lg border-2 bg-[#FFF8E7] px-3.5 text-sm font-bold text-[#1A120B] placeholder:text-[#8A653E] focus:bg-white focus:outline-none ${
+                      error ? 'border-[#DC2626]' : 'border-[#8A653E] focus:border-[#1A120B]'
                     }`}
                   />
-                  {error && <p className="mt-1 text-xs font-semibold text-[#DC2626]">{error}</p>}
+                  {error && <p className="mt-1 text-xs font-bold text-[#B91C1C]">{error}</p>}
                 </div>
 
                 {/* 5 Elemental Choice */}
                 <div className="mt-3.5">
-                  <span className="block text-xs font-bold text-[#334155]">
+                  <span className="block text-xs font-extrabold text-[#3A2315]">
                     Elemen Utama (Jurus &amp; Aura Senjata)
                   </span>
                   <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -348,20 +354,20 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
                           onClick={() => handleElementSelect(el)}
                           className={`flex flex-col items-start rounded-lg border-2 p-2.5 text-left transition-colors cursor-pointer ${
                             active
-                              ? 'border-[#1E1614] bg-[#1E1614] text-white'
-                              : 'border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] hover:bg-[#E6EDF6]'
+                              ? 'border-[#1A120B] bg-[#54341C] text-[#FEF3C7] ring-2 ring-[#FACC15]'
+                              : 'border-[#8A653E] bg-[#F2DFBA] text-[#1A120B] hover:bg-[#FFF5DF]'
                           }`}
                         >
                           <div className="flex items-center gap-1.5">
                             <span
-                              className="inline-block h-2.5 w-2.5 rounded-full"
+                              className="inline-block h-2.5 w-2.5 rounded-full border border-[#1A120B]/40"
                               style={{ backgroundColor: info.color }}
                             />
                             <span className="text-xs font-extrabold">{info.name}</span>
                           </div>
                           <span
                             className={`mt-1 text-[10px] leading-snug ${
-                              active ? 'text-[#D6C3AC]' : 'text-[#64748B]'
+                              active ? 'text-[#F5D6A3]' : 'text-[#6B4426]'
                             }`}
                           >
                             Unggul vs {ELEMENT_INFO[info.strongAgainst].name}
@@ -373,21 +379,23 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
                 </div>
               </div>
 
-              {/* 02. Deep 3-Tab Ninja Saga Customization (Wajah & Mata, Rambut 10, Gaya & Kostum) */}
+              {/* 02. Classic Hair, Face & Starter Outfit Customizer (ownedHairIds=[] — classic hairs only) */}
               <AppearanceCustomizerTabs
-                appearance={normApp}
+                appearance={starterApp}
                 element={element}
+                ownedHairIds={[]}
                 onChange={setAppearance}
               />
             </div>
 
             <div className="pt-1">
               <ImpactButton type="submit" theme={element} size="lg" className="w-full">
-                Mulai Petualangan di Desa Pemburu
+                Mulai Petualangan di Desa Shinobi
               </ImpactButton>
             </div>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );

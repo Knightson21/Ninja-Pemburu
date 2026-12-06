@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ELEMENT_INFO, JUTSU_BY_ID, NPC_ALLY_CATALOG } from '../../game/catalog';
 import { soundFx } from '../../game/sound';
 import type { NinjaProfile, NpcAllyDef } from '../../game/types';
+import { NpcHostBanner } from '../sprites/NpcPortrait';
 import { ShinobiSprite } from '../sprites/ShinobiSprite';
 import { ModalShell } from '../ui/ModalShell';
 import { AnimatedCounter, MotionCard, SakugaButton, useVfx } from '../vfx';
@@ -79,8 +80,10 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
         </div>
       }
     >
+      <NpcHostBanner buildingId="rekrut" className="mb-3" />
+
       {notice && (
-        <div className="mb-4 rounded-lg border border-[#1E293B] bg-[#E6EDF6] px-4 py-2 text-sm font-semibold text-[#0F172A]">
+        <div className="mb-4 rounded-lg border border-[#1E293B] bg-[#DFC496] px-4 py-2 text-sm font-semibold text-[#1A120B]">
           {notice}
         </div>
       )}
@@ -98,10 +101,10 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
               className={`flex gap-4 rounded-xl border-2 p-4 ${
                 inParty
                   ? 'border-[#DC2626] bg-[#FEF2F2]/60'
-                  : 'border-[#CBD5E1] bg-white'
+                  : 'border-[#8A653E] bg-[#FAF0D7]'
               }`}
             >
-              <div className="blueprint-grid-bg flex h-36 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#CBD5E1]">
+              <div className="blueprint-grid-bg flex h-36 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#8A653E]">
                 <ShinobiSprite
                   appearance={npc.appearance}
                   element={npc.element}
@@ -115,17 +118,17 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
 
               <div className="flex min-w-0 flex-1 flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#475569]">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[#5C3A21]">
                     <span>
                       {npc.role} · Elemen {ELEMENT_INFO[npc.element].name}
                     </span>
                     <span className="font-mono-num">Min Lv.{npc.minLevel}</span>
                   </div>
-                  <h3 className="font-display text-base font-bold text-[#0F172A]">
+                  <h3 className="font-display text-base font-bold text-[#1A120B]">
                     {npc.name}
                   </h3>
-                  <p className="mt-1 text-xs text-[#475569]">{npc.description}</p>
-                  <div className="mt-1.5 text-[11px] font-semibold text-[#334155]">
+                  <p className="mt-1 text-xs text-[#5C3A21]">{npc.description}</p>
+                  <div className="mt-1.5 text-[11px] font-semibold text-[#3A2315]">
                     Jurus: {npc.jutsuIds.map((id) => JUTSU_BY_ID[id]?.name).filter(Boolean).join(', ')}
                   </div>
                   <div className="mt-1 text-[11px] font-semibold text-[#16A34A]">
@@ -133,7 +136,7 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between border-t border-[#E2E8F0] pt-2.5">
+                <div className="mt-3 flex items-center justify-between border-t border-[#C8A575] pt-2.5">
                   {hired ? (
                     <>
                       <span className="text-xs font-bold text-[#16A34A]">

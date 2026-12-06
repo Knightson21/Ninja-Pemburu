@@ -13,14 +13,16 @@ import {
   Volume2,
   VolumeX,
   Zap,
-} from 'lucide-react';
+} from '../sprites/NinjaSagaIcons';
 import {
   BACKDROP_MAP,
   CONSUMABLE_BY_ID,
   CONSUMABLE_CATALOG,
   ELEMENT_INFO,
+  EQUIPMENT_BY_ID,
   JUTSU_BY_ID,
   MATERIAL_BY_ID,
+  MISSION_CATALOG,
   PET_BY_ID,
   STATUS_LABELS,
 } from '../../game/catalog';
@@ -68,16 +70,24 @@ import type {
   VfxEvent,
 } from '../../game/types';
 import { SKILL_ASSET_BY_ID, type SkillAssetId } from '../../game/assetRegistry';
+import { BATTLE_STAGE_PROPORTIONS } from '../../game/battleProportions';
 import { BossEnemySprite, PetSprite } from '../sprites/CreatureSprite';
+import { ClassicBossStageSprite } from '../sprites/ClassicBossStageSprite';
 import { ElementEmblem } from '../sprites/ElementEmblem';
 import { EnemySheetSprite } from '../sprites/EnemySheetSprite';
+import { EquipmentItemIcon } from '../sprites/EquipmentItemIcon';
 import { MonsterHuntStageSprite } from '../sprites/MonsterHuntStageSprite';
 import { MonsterVectorRig } from '../sprites/MonsterVectorRig';
+import {
+  ParchmentSwirlWatermark,
+  RivetedCornerBrackets,
+} from '../ui/NinjaSagaChrome';
 import { ShinobiSprite } from '../sprites/ShinobiSprite';
 import { SkillIcon } from '../sprites/SkillAssetComponents';
 import { STATUS_SHORT_LABEL, StatusEffectIcon } from '../sprites/StatusEffectIcon';
 import { HandSealCutInBox, type HandSealEvent } from './HandSealCutInBox';
 import { JutsuCutInOverlay, type JutsuCutInPayload } from './JutsuCutInOverlay';
+import { MissionDialogueOverlay } from './MissionDialogueOverlay';
 import { UnitStatusVisualOverlay } from './UnitStatusVisualOverlay';
 import {
   AnimatedCounter,
@@ -103,6 +113,9 @@ import {
   type StageProjectileEvent,
 } from './BattleProjectileLayer';
 import { UnitBattleEffects } from './BattleVfxLayer';
+import { resolveMission34Scene } from '../../game/mission34Scenes';
+import { Mission34BackdropLayer } from './Mission34BackdropLayer';
+import { MissionRunLoadingOverlay } from './MissionRunLoadingOverlay';
 
 function resolveJutsuDeliveryMode(jutsu: JutsuDef): JutsuDeliveryMode {
   if (jutsu.deliveryMode) return jutsu.deliveryMode;
@@ -178,6 +191,13 @@ function applyOrRefreshStatus(
   return [...filtered, { type, label, remainingTurns: duration, value }];
 }
 
+function getEffectiveJutsuCpCost(unit: BattleUnit | undefined, jutsu: JutsuDef): number {
+  if (jutsu.cpCost <= 0) return 0;
+  const disc = unit?.cpCostDiscountPct ?? 0;
+  if (disc <= 0) return jutsu.cpCost;
+  return Math.max(1, Math.round(jutsu.cpCost * (1 - disc / 100)));
+}
+
 export const BattleScreen: React.FC<BattleScreenProps> = ({
   profile,
   config,
@@ -204,12 +224,40 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const [outcome, setOutcome] = useState<BattleResultSummary | null>(null);
   const [muted, setMuted] = useState(soundFx.isMuted());
 
+  const isMissionBattle = config.source.type === 'mission';
+  const missionRank = useMemo(() => {
+    if (config.source.type !== 'mission') return undefined;
+    const mid = config.source.missionId;
+    return MISSION_CATALOG.find((m) => m.id === mid)?.rank;
+  }, [config.source]);
+
+  useEffect(() => {
+    return soundFx.subscribe(() => {
+      setMuted(soundFx.isMuted());
+    });
+  }, []);
+
   // Idle Auto-Battle & Auto-Repeat state
   const [autoBattle, setAutoBattle] = useState(profile.idleState.autoBattleEnabled);
   const [speed, setSpeed] = useState<1 | 2>(profile.idleState.battleSpeed);
   const [autoRepeat, setAutoRepeat] = useState(initialAutoRepeat && config.canAutoRepeat);
+  const autoRepeatRef = useRef(autoRepeat);
+  autoRepeatRef.current = autoRepeat;
   const [repeatCountdown, setRepeatCountdown] = useState<number | null>(null);
   const [farmStats, setFarmStats] = useState({ wins: 0, xp: 0, gold: 0 });
+  const [dialoguePhase, setDialoguePhase] = useState<'none' | 'intro' | 'outro'>(() =>
+    !(initialAutoRepeat && config.canAutoRepeat) &&
+    Boolean(config.missionDialogue?.intro && config.missionDialogue.intro.length > 0)
+      ? 'intro'
+      : 'none'
+  );
+  const [missionLoading, setMissionLoading] = useState<boolean>(
+    () => !(initialAutoRepeat && config.canAutoRepeat)
+  );
+  const mission34Scene = useMemo(() => resolveMission34Scene(config), [config]);
+  const [pendingVictorySummary, setPendingVictorySummary] = useState<BattleResultSummary | null>(
+    null
+  );
 
   const { effectiveQuality, prefersReducedMotion } = useVfx();
 
@@ -251,6 +299,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const [showRigSkeleton, setShowRigSkeleton] = useState(false);
   const [silhouetteCheck, setSilhouetteCheck] = useState(false);
   const [hoveredJutsu, setHoveredJutsu] = useState<JutsuDef | null>(null);
+  const [manualPetControl, setManualPetControl] = useState(true);
+  const [hoveredPetSkill, setHoveredPetSkill] = useState<PetSkillDef | null>(null);
 
   // Battle-only Ninja Saga Sprint 2D dash, parabolic back-hop, afterimages & recoil flash
   const [dashState, setDashState] = useState<
@@ -311,13 +361,17 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       targetUid: string,
       category: JutsuCategory | 'heal' | 'slash',
       skillAssetId?: SkillAssetId,
-      fromSide?: 'pemain' | 'musuh'
+      fromSide?: 'pemain' | 'musuh',
+      jutsuId?: string
     ) => {
       const id = `${Date.now()}_${Math.random()}`;
-      setVfxList((prev) => [...prev, { id, targetUid, category, skillAssetId, fromSide }]);
+      setVfxList((prev) => [
+        ...prev,
+        { id, targetUid, category, jutsuId, skillAssetId, fromSide },
+      ]);
       schedule(() => {
         setVfxList((prev) => prev.filter((v) => v.id !== id));
-      }, skillAssetId ? 700 : 560);
+      }, jutsuId || skillAssetId ? 720 : 560);
     },
     [schedule]
   );
@@ -551,7 +605,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
         schedule(() => {
           setAnim(actor.uid, 'attack', tStrike);
-          if (playBasicSlash) soundFx.playSlash();
+          if (playBasicSlash) {
+            if (isMissionBattle) soundFx.playMissionSlash();
+            else soundFx.playSlash();
+          }
           schedule(() => {
             onImpact();
           }, speed === 2 ? 75 : 130);
@@ -650,7 +707,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       // Phase 3: Strike Pose (attack / spin_kick / ragdoll_combo) + Impact
       schedule(() => {
         setAnim(actor.uid, strikePose, tStrike);
-        if (playBasicSlash) soundFx.playSlash();
+        if (playBasicSlash) {
+          if (isMissionBattle) soundFx.playMissionSlash();
+          else soundFx.playSlash();
+        }
         schedule(() => {
           onImpact();
         }, speed === 2 ? 68 : 118);
@@ -847,6 +907,14 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     setUnits(fresh);
     setOutcome(null);
     outcomeRef.current = null;
+    setPendingVictorySummary(null);
+    setDialoguePhase(
+      battleSeed === 0 &&
+        !autoRepeatRef.current &&
+        Boolean(config.missionDialogue?.intro && config.missionDialogue.intro.length > 0)
+        ? 'intro'
+        : 'none'
+    );
     setRepeatCountdown(null);
     setRoundNum(1);
     setItemDrawerOpen(false);
@@ -863,6 +931,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       .map((u) => u.uid);
     setActiveUid(sorted[0] ?? null);
     setTurnQueue(sorted.slice(1));
+
+    if (isMissionBattle) {
+      soundFx.playMissionBattleIntro(missionRank);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battleSeed]);
 
@@ -881,7 +953,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       const enemiesAlive = currentUnits.some((u) => u.side === 'musuh' && u.hp > 0);
 
       if (!enemiesAlive) {
-        soundFx.playVictory();
+        if (isMissionBattle) soundFx.playMissionVictory();
+        else soundFx.playVictory();
         const victoriousUnits = currentUnits.map((u) =>
           u.side === 'pemain' && u.hp > 0 ? { ...u, animState: 'win' as const } : u
         );
@@ -900,17 +973,26 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           );
         const summary = onBattleVictory(config, brokenParts);
         outcomeRef.current = summary;
-        setOutcome(summary);
         setFarmStats((prev) => ({
           wins: prev.wins + 1,
           xp: prev.xp + summary.xpGained,
           gold: prev.gold + summary.goldGained,
         }));
+        const hasOutro = Boolean(
+          config.missionDialogue?.outro && config.missionDialogue.outro.length > 0
+        );
+        if (!autoRepeatRef.current && hasOutro) {
+          setPendingVictorySummary(summary);
+          setDialoguePhase('outro');
+        } else {
+          setOutcome(summary);
+        }
         return true;
       }
 
       if (!alliesAlive) {
-        soundFx.playDefeat();
+        if (isMissionBattle) soundFx.playMissionDefeat();
+        else soundFx.playDefeat();
         const defeatSummary: BattleResultSummary = {
           won: false,
           xpGained: 0,
@@ -1062,11 +1144,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       }
 
       const prevPhase = targetUnit.monsterPhase ?? 'normal';
-      const nextPhase = targetUnit.monsterRigSpecies
+      const hasBossPhases = Boolean(targetUnit.monsterRigSpecies || targetUnit.classicSpriteUrl);
+      const nextPhase = hasBossPhases
         ? getMonsterPhase(newHp, targetUnit.maxHp)
         : prevPhase;
 
-      if (newHp > 0 && targetUnit.monsterRigSpecies && nextPhase !== prevPhase) {
+      if (newHp > 0 && hasBossPhases && nextPhase !== prevPhase) {
         if (nextPhase === 'critical') {
           triggerShake('kuat');
           triggerImpactFrame('bloodline', 'FASE KRITIS · OVERDRIVE!');
@@ -1191,20 +1274,45 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             });
             triggerHitRecoil(target.uid, target.side);
             if (isCrit) {
-              soundFx.playCrit();
+              if (isMissionBattle) soundFx.playMissionCrit();
+              else soundFx.playCrit();
               triggerShake('sedang');
               triggerImpactFrame(actor.element, 'KRITIS!');
-            } else if (actor.kind === 'boss') {
-              triggerShake('ringan');
+            } else {
+              if (isMissionBattle) soundFx.playMissionImpact();
+              if (actor.kind === 'boss') {
+                triggerShake('ringan');
+              }
             }
             spawnVfx(target.uid, 'slash');
             setAnim(target.uid, 'hit', speed === 2 ? 300 : 540);
             spawnFloat(target.uid, isCrit ? `KRITIS! -${dmg}` : `-${dmg}`, isCrit ? 'crit' : 'damage');
 
+            let gearAppliedStun = false;
             nextUnits = nextUnits.map((u) => {
               if (u.uid !== target.uid) return u;
               const newHp = Math.max(0, u.hp - dmg);
-              const partUpdate = resolveMonsterPartAndPhase(u, dmg, false, newHp, u.statuses, isCrit);
+              if (isMissionBattle && u.hp > 0 && newHp <= 0 && u.side === 'musuh') {
+                soundFx.playMissionEnemyKo();
+              }
+              let statusesWithGear = u.statuses;
+              if (newHp > 0) {
+                if ((actor.burnChancePct ?? 0) > 0 && Math.random() * 100 < (actor.burnChancePct ?? 0)) {
+                  statusesWithGear = applyOrRefreshStatus(statusesWithGear, 'bakar', 2, 6);
+                  spawnFloat(u.uid, 'BAKAR!', 'status');
+                }
+                if ((actor.poisonChancePct ?? 0) > 0 && Math.random() * 100 < (actor.poisonChancePct ?? 0)) {
+                  statusesWithGear = applyOrRefreshStatus(statusesWithGear, 'racun', 2, 6);
+                  spawnFloat(u.uid, 'RACUN!', 'status');
+                }
+                if ((actor.stunChancePct ?? 0) > 0 && Math.random() * 100 < (actor.stunChancePct ?? 0)) {
+                  statusesWithGear = applyOrRefreshStatus(statusesWithGear, 'pingsan', 1, 0);
+                  gearAppliedStun = true;
+                  soundFx.playStun();
+                  spawnFloat(u.uid, 'PINGSAN!', 'status');
+                }
+              }
+              const partUpdate = resolveMonsterPartAndPhase(u, dmg, false, newHp, statusesWithGear, isCrit);
               return {
                 ...u,
                 hp: newHp,
@@ -1217,9 +1325,24 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 finalRagdoll: partUpdate.finalRagdoll,
                 activeTelegraph: partUpdate.nextTelegraph,
                 animState:
-                  newHp <= 0 ? 'dead' : partUpdate.stunnedByBreak ? 'stunned' : 'hit',
+                  newHp <= 0
+                    ? 'dead'
+                    : gearAppliedStun || partUpdate.stunnedByBreak
+                    ? 'stunned'
+                    : 'hit',
               };
             });
+
+            if (dmg > 0 && (actor.lifestealPct ?? 0) > 0) {
+              const stealAmt = Math.max(4, Math.round((dmg * (actor.lifestealPct ?? 0)) / 100));
+              nextUnits = nextUnits.map((u) =>
+                u.uid === actor.uid && u.hp > 0
+                  ? { ...u, hp: Math.min(u.maxHp, u.hp + stealAmt) }
+                  : u
+              );
+              spawnFloat(actor.uid, `+${stealAmt} HP`, 'heal');
+            }
+
             addLog(
               `${actor.name} menebas ${target.name} sebesar ${dmg} kerusakan${isCrit ? ' (Kritis!)' : ''}.`
             );
@@ -1293,7 +1416,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       setBusy(true);
       const snapshot = unitsRef.current;
       const actor = snapshot.find((u) => u.uid === actorUid);
-      if (!actor || actor.cp < jutsu.cpCost) {
+      const effectiveCpCost = getEffectiveJutsuCpCost(actor, jutsu);
+      if (!actor || actor.cp < effectiveCpCost) {
         advanceTurn(snapshot);
         return;
       }
@@ -1325,7 +1449,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           u.uid === actor.uid
             ? {
                 ...u,
-                cp: Math.max(0, u.cp - jutsu.cpCost),
+                cp: Math.max(0, u.cp - effectiveCpCost),
                 cooldowns: { ...u.cooldowns, [jutsu.id]: jutsu.cooldown },
                 activeTelegraph: null,
               }
@@ -1366,7 +1490,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               );
               spawnFloat(u.uid, STATUS_LABELS[jutsu.effect.type].name, 'status');
             }
-            spawnVfx(u.uid, 'heal', jutsu.skillAssetId, actor.side);
+            spawnVfx(u.uid, 'heal', jutsu.skillAssetId, actor.side, jutsu.id);
             return { ...u, hp: newHp, cp: newCp, statuses: newStatuses };
           });
 
@@ -1467,7 +1591,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             const impactTheme: SakugaThemeColor =
               jutsu.category === 'taijutsu' ? 'emas' : jutsu.category;
             if (isCrit && dmg > 0) {
-              soundFx.playCrit();
+              if (isMissionBattle) soundFx.playMissionCrit();
+              else soundFx.playCrit();
               triggerShake('kuat');
               triggerImpactFrame(impactTheme, `KRITIS · ${jutsu.name.toUpperCase()}`);
             } else if (
@@ -1476,12 +1601,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               jutsu.category === 'bloodline' ||
               jutsu.category === 'genjutsu'
             ) {
+              if (isMissionBattle && dmg > 0) soundFx.playMissionUltimateAccent();
               triggerShake('sedang');
               triggerImpactFrame(impactTheme, jutsu.name.toUpperCase());
             } else if (effectiveAoe) {
               triggerShake('ringan');
             }
-            spawnVfx(u.uid, jutsu.category, jutsu.skillAssetId, actor.side);
+            spawnVfx(u.uid, jutsu.category, jutsu.skillAssetId, actor.side, jutsu.id);
             setAnim(u.uid, 'hit', speed === 2 ? 300 : 540);
             if (dmg > 0) {
               spawnFloat(u.uid, isCrit ? `KRITIS! -${dmg}` : `-${dmg}`, isCrit ? 'crit' : 'damage');
@@ -1489,6 +1615,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
             let newStatuses = u.statuses;
             const newHp = Math.max(0, u.hp - dmg);
+            if (isMissionBattle && u.hp > 0 && newHp <= 0 && u.side === 'musuh') {
+              soundFx.playMissionEnemyKo();
+            }
             let appliedStun = false;
             if (
               newHp > 0 &&
@@ -1507,6 +1636,24 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 soundFx.playStun();
               }
               spawnFloat(u.uid, STATUS_LABELS[jutsu.effect.type].name.toUpperCase(), 'status');
+            }
+
+            // Gold-tier equipment active status procs on offensive jutsu
+            if (newHp > 0 && dmg > 0) {
+              if ((actor.burnChancePct ?? 0) > 0 && Math.random() * 100 < (actor.burnChancePct ?? 0)) {
+                newStatuses = applyOrRefreshStatus(newStatuses, 'bakar', 2, 6);
+                spawnFloat(u.uid, 'BAKAR!', 'status');
+              }
+              if ((actor.poisonChancePct ?? 0) > 0 && Math.random() * 100 < (actor.poisonChancePct ?? 0)) {
+                newStatuses = applyOrRefreshStatus(newStatuses, 'racun', 2, 6);
+                spawnFloat(u.uid, 'RACUN!', 'status');
+              }
+              if ((actor.stunChancePct ?? 0) > 0 && Math.random() * 100 < (actor.stunChancePct ?? 0)) {
+                newStatuses = applyOrRefreshStatus(newStatuses, 'pingsan', 1, 0);
+                appliedStun = true;
+                soundFx.playStun();
+                spawnFloat(u.uid, 'PINGSAN!', 'status');
+              }
             }
 
             const partUpdate = resolveMonsterPartAndPhase(
@@ -1538,14 +1685,15 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             };
           });
 
-          // Lifesteal or CP restore on offensive jutsu
-          if (totalDamageDealt > 0 && (jutsu.lifestealPercent || jutsu.cpRestorePercent)) {
+          // Lifesteal (jutsu + gold-tier equipment) or CP restore on offensive jutsu
+          const totalLifestealPct = (jutsu.lifestealPercent ?? 0) + (actor.lifestealPct ?? 0);
+          if (totalDamageDealt > 0 && (totalLifestealPct > 0 || jutsu.cpRestorePercent)) {
             nextUnits = nextUnits.map((u) => {
               if (u.uid !== actor.uid) return u;
               let newHp = u.hp;
               let newCp = u.cp;
-              if (jutsu.lifestealPercent) {
-                const drain = Math.max(10, Math.round((totalDamageDealt * jutsu.lifestealPercent) / 100));
+              if (totalLifestealPct > 0) {
+                const drain = Math.max(6, Math.round((totalDamageDealt * totalLifestealPct) / 100));
                 newHp = Math.min(u.maxHp, u.hp + drain);
                 spawnFloat(u.uid, `+${drain} HP`, 'heal');
               }
@@ -1640,6 +1788,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             kind: 'cast_seal',
             fromSide: actor.side,
             category: jutsu.category,
+            jutsuId: jutsu.id,
             durationMs: sealMs + 90,
           });
         }
@@ -1668,6 +1817,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           kind: 'cast_seal',
           fromSide: actor.side,
           category: jutsu.category,
+          jutsuId: jutsu.id,
           durationMs: sealMs + 100,
         });
         schedule(() => {
@@ -1676,6 +1826,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             kind: stageDelivery === 'melee_dash' ? 'projectile' : stageDelivery,
             fromSide: actor.side,
             category: jutsu.category,
+            jutsuId: jutsu.id,
             skillAssetId: jutsu.skillAssetId,
             durationMs: stageMs,
             isAoe: jutsu.target === 'semua_musuh',
@@ -1759,7 +1910,14 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           }
         } else {
           const enemies = nextUnits.filter((u) => u.side === 'musuh' && u.hp > 0);
-          const targets = skill.target === 'semua_musuh' ? enemies : enemies.slice(0, 1);
+          const preferredTarget =
+            enemies.find((e) => e.uid === selectedTargetUid) ?? enemies[0];
+          const targets =
+            skill.target === 'semua_musuh'
+              ? enemies
+              : preferredTarget
+              ? [preferredTarget]
+              : [];
           let totalDmg = 0;
 
           nextUnits = nextUnits.map((u) => {
@@ -1860,7 +2018,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
   // Turn Driver: Tick start-of-turn status effects, check Stun/Freeze, run AI when needed
   useEffect(() => {
-    if (!activeUid || outcome) return;
+    if (!activeUid || outcome || dialoguePhase !== 'none' || missionLoading) return;
 
     const current = unitsRef.current.find((u) => u.uid === activeUid);
     if (!current || current.hp <= 0) {
@@ -1970,9 +2128,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       return;
     }
 
-    // 2. If manual player turn, stop here and let user pick an action
+    // 2. If manual player turn OR manual Pet turn, stop here and let user pick an action
     const updatedActor = updatedUnits.find((u) => u.uid === current.uid)!;
-    if (updatedActor.kind === 'player' && !autoBattle) {
+    if (
+      (updatedActor.kind === 'player' && !autoBattle) ||
+      (updatedActor.kind === 'pet' && !autoBattle && manualPetControl)
+    ) {
       setBusy(false);
       return;
     }
@@ -1989,6 +2150,15 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       const allies = snap.filter((u) => u.side === actor.side && u.hp > 0);
       if (enemies.length === 0) {
         advanceTurn(snap);
+        return;
+      }
+
+      // Passive Straw Training Dummy (Enemy 01) never attacks back
+      if (actor.cannotAttack || actor.spriteId === 'ene_01') {
+        setAnim(actor.uid, 'idle');
+        spawnFloat(actor.uid, 'DIAM · LATIHAN', 'status');
+        addLog(`${actor.name} hanya bergoyang diam di tempat (boneka latihan tidak menyerang balik).`);
+        schedule(() => advanceTurn(unitsRef.current), speed === 2 ? 240 : 480);
         return;
       }
 
@@ -2044,7 +2214,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         .map((id) => JUTSU_BY_ID[id])
         .filter(
           (j): j is JutsuDef =>
-            Boolean(j) && (actor.cooldowns[j.id] ?? 0) === 0 && actor.cp >= j.cpCost
+            Boolean(j) &&
+            (actor.cooldowns[j.id] ?? 0) === 0 &&
+            actor.cp >= getEffectiveJutsuCpCost(actor, j)
         );
 
       // Priority 1: Heal team if someone is below 55% HP
@@ -2121,23 +2293,41 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       performBasicAttack(actor.uid, target.uid);
     }, thinkDelay);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeUid, roundNum, autoBattle, outcome]);
+  }, [activeUid, roundNum, autoBattle, manualPetControl, outcome, dialoguePhase, missionLoading]);
 
   const playerUnit = units.find((u) => u.uid === 'player');
+  const petUnit = units.find((u) => u.kind === 'pet' && u.hp > 0);
+  const activePetSpecies = petUnit?.petSpeciesId ? PET_BY_ID[petUnit.petSpeciesId] : null;
   const allyUnits = useMemo(() => units.filter((u) => u.side === 'pemain'), [units]);
   const enemyUnits = useMemo(() => units.filter((u) => u.side === 'musuh'), [units]);
-  const isPlayerTurn = activeUid === 'player' && !busy && !autoBattle && !outcome;
+  const isPlayerTurn =
+    activeUid === 'player' &&
+    !busy &&
+    !autoBattle &&
+    !outcome &&
+    dialoguePhase === 'none' &&
+    !missionLoading;
+  const isPetTurn = Boolean(
+    petUnit &&
+      activeUid === petUnit.uid &&
+      !busy &&
+      !autoBattle &&
+      manualPetControl &&
+      !outcome &&
+      dialoguePhase === 'none' &&
+      !missionLoading
+  );
 
-  const toggleAuto = () => {
+  const toggleAuto = (playAudio = true) => {
     const next = !autoBattle;
-    soundFx.playClick();
+    if (playAudio) soundFx.playToggle(next);
     setAutoBattle(next);
     onToggleIdlePrefs({ autoBattleEnabled: next });
   };
 
   const toggleSpeed = () => {
     const next: 1 | 2 = speed === 1 ? 2 : 1;
-    soundFx.playClick();
+    soundFx.playToggle(next === 2);
     setSpeed(next);
     onToggleIdlePrefs({ battleSpeed: next });
   };
@@ -2145,8 +2335,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const renderUnitCard = (u: BattleUnit) => {
     const isTurn = activeUid === u.uid && !outcome;
     const isTarget = u.side === 'musuh' && selectedTargetUid === u.uid && u.hp > 0;
-    const hpPct = Math.max(0, Math.round((u.hp / u.maxHp) * 100));
-    const cpPct = Math.max(0, Math.round((u.cp / u.maxCp) * 100));
+    const hpPct = u.maxHp > 0 ? Math.max(0, Math.round((u.hp / u.maxHp) * 100)) : 0;
+    const cpPct = u.maxCp > 0 ? Math.max(0, Math.round((u.cp / u.maxCp) * 100)) : 0;
     const petSpecies = u.petSpeciesId ? PET_BY_ID[u.petSpeciesId] : null;
     const dash = dashState[u.uid];
     const kbX = knockbackMap[u.uid] ?? 0;
@@ -2267,12 +2457,17 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 element={ghost.unit.element}
                 outfitPrimary={ghost.unit.outfitPrimary}
                 outfitAccent={ghost.unit.outfitAccent}
+                weaponId={ghost.unit.weaponId}
                 weaponStyle={ghost.unit.weaponStyle}
                 backStyle={ghost.unit.backStyle}
                 facing={ghost.unit.side === 'pemain' ? 'right' : 'left'}
                 animState={ghost.unit.animState}
                 staticPreview
-                size={ghost.unit.kind === 'boss' ? 166 : 140}
+                size={
+                  ghost.unit.kind === 'boss'
+                    ? BATTLE_STAGE_PROPORTIONS.SHINOBI_BOSS
+                    : BATTLE_STAGE_PROPORTIONS.SHINOBI_BASE
+                }
               />
             </div>
           ))}
@@ -2293,11 +2488,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 visualType={petSpecies.visualType}
                 primaryColor={petSpecies.primaryColor}
                 accentColor={petSpecies.accentColor}
+                spriteImageUrl={petSpecies.spriteImageUrl}
+                spriteChromaKey={petSpecies.spriteChromaKey}
                 evolved={u.petEvolved}
                 enhanceLevel={u.petEnhanceLevel ?? 0}
                 facing="right"
                 animState={legacySpriteAnim}
-                size={88}
+                size={BATTLE_STAGE_PROPORTIONS.PET_BASE}
               />
             ) : u.side === 'musuh' && u.monsterRigSpecies ? (
               <MonsterVectorRig
@@ -2318,7 +2515,27 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 variantTier={u.variantTier}
                 activeTelegraph={u.activeTelegraph}
                 finalRagdoll={u.finalRagdoll}
-                size={u.monsterSize === 'small' ? 168 : 236}
+                size={
+                  u.monsterSize === 'small'
+                    ? BATTLE_STAGE_PROPORTIONS.MONSTER_SMALL
+                    : BATTLE_STAGE_PROPORTIONS.BOSS_LARGE
+                }
+              />
+            ) : u.side === 'musuh' && u.classicSpriteUrl ? (
+              <ClassicBossStageSprite
+                name={u.name}
+                imageUrl={u.classicSpriteUrl}
+                element={u.element}
+                animState={resolvedRigAnim}
+                hpRatio={u.maxHp > 0 ? u.hp / u.maxHp : 0}
+                hitFlash={Boolean(hitFlashUids[u.uid])}
+                silhouetteMode={silhouetteCheck}
+                bodyParts={u.bodyParts}
+                focusedPartSlot={u.focusedPartSlot}
+                onSelectPart={(slot) => handleSelectBossPart(u.uid, slot)}
+                recentBreakSlot={recentBreakMap[u.uid] ?? null}
+                starRank={u.starRank}
+                size={BATTLE_STAGE_PROPORTIONS.BOSS_LARGE}
               />
             ) : u.side === 'musuh' && u.kind === 'boss' && u.hdPortraitUrl ? (
               <MonsterHuntStageSprite
@@ -2329,7 +2546,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 hpRatio={u.maxHp > 0 ? u.hp / u.maxHp : 0}
                 hitFlash={Boolean(hitFlashUids[u.uid])}
                 silhouetteMode={silhouetteCheck}
-                size={208}
+                size={BATTLE_STAGE_PROPORTIONS.BOSS_HD_PORTRAIT}
               />
             ) : u.side === 'musuh' && u.spriteId ? (
               <EnemySheetSprite
@@ -2340,13 +2557,21 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 hitFlash={Boolean(hitFlashUids[u.uid])}
                 silhouetteMode={silhouetteCheck}
                 playbackRate={speed}
-                size={u.kind === 'boss' ? 182 : 148}
+                size={
+                  u.kind === 'boss'
+                    ? BATTLE_STAGE_PROPORTIONS.ENEMY_BOSS
+                    : BATTLE_STAGE_PROPORTIONS.ENEMY_STANDARD
+                }
               />
             ) : u.side === 'musuh' && u.enemyVisualType && u.enemyVisualType !== 'shinobi' ? (
               <BossEnemySprite
                 visualType={u.enemyVisualType}
                 animState={legacySpriteAnim}
-                size={u.kind === 'boss' ? 168 : 132}
+                size={
+                  u.kind === 'boss'
+                    ? BATTLE_STAGE_PROPORTIONS.LEGACY_BOSS
+                    : BATTLE_STAGE_PROPORTIONS.LEGACY_ENEMY
+                }
               />
             ) : (
               <ShinobiSprite
@@ -2378,6 +2603,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 greavesAccentColor={u.greavesAccentColor}
                 greavesAuraColor={u.greavesAuraColor}
                 greavesTier={u.greavesTier}
+                weaponId={u.weaponId}
                 weaponStyle={u.weaponStyle}
                 weaponPrimaryColor={u.weaponPrimaryColor}
                 weaponAccentColor={u.weaponAccentColor}
@@ -2401,63 +2627,65 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 hitFlash={Boolean(hitFlashUids[u.uid])}
                 worldOffsetX={totalShiftX}
                 rigOptions={{ playbackRate: speed }}
-                size={u.kind === 'boss' ? 166 : 140}
+                size={
+                  u.kind === 'boss'
+                    ? BATTLE_STAGE_PROPORTIONS.SHINOBI_BOSS
+                    : BATTLE_STAGE_PROPORTIONS.SHINOBI_BASE
+                }
               />
             )}
           </div>
         </div>
 
-        {/* Tactical Ink & Lacquer Unit Stat Plate with StatusEffectIcon Strip */}
+        {/* Classic Ninja Saga Walnut Wood Unit Stat Plate with StatusEffectIcon Strip */}
         <div
-          className={`mt-1 w-36 rounded-lg border-2 bg-[#0F172A]/95 px-2.5 py-1.5 text-[#F8FAFC] shadow-lg sm:w-44 ${
+          className={`mt-1 w-36 rounded-lg border-2 bg-gradient-to-b from-[#4B2B14]/95 to-[#2D180A]/95 px-2.5 py-1.5 text-[#FFF6E5] shadow-[0_4px_12px_rgba(0,0,0,0.65)] sm:w-44 ${
             isTarget
-              ? 'border-[#DC2626] ring-1 ring-[#DC2626]/55'
+              ? 'border-[#EF4444] ring-2 ring-[#EF4444]/60'
               : isTurn
-              ? 'border-[#D99B26] ring-1 ring-[#FDE047]/55'
-              : 'border-[#334155]'
+              ? 'border-[#FACC15] ring-2 ring-[#FDE047]/60'
+              : 'border-[#1A0F07]'
           }`}
         >
           <div className="flex items-center justify-between gap-1 text-[11px] font-bold">
-            <span className="truncate text-[#F8FAFC]">{u.name}</span>
-            <span className="font-mono-num text-[#FACC15] shrink-0">Lv.{u.level}</span>
+            <span className="font-ns-title ns-outline-sm truncate text-[#FFF6E5]">{u.name}</span>
+            <span className="font-mono-num ns-outline-sm text-[#FFE56B] shrink-0">Lv.{u.level}</span>
           </div>
 
           {/* Glossy Crimson HP Bar + Delayed Golden Damage Trail */}
           <div className="mt-1">
             <div className="flex justify-between font-mono-num text-[10px]">
-              <span className="font-bold text-[#FCA5A5]">HP</span>
-              <span>
+              <span className="font-extrabold text-[#FCA5A5]">HP</span>
+              <span className="font-bold">
                 {u.hp}/{u.maxHp}
               </span>
             </div>
-            <div className="relative h-2.5 w-full overflow-hidden rounded-sm border border-[#090D16] bg-[#1E1B24]">
+            <div className="ns-bar-track relative h-2.5 w-full overflow-hidden rounded-[3px]">
               <div
                 className="absolute inset-y-0 left-0 bg-[#FACC15] transition-[width] duration-700 ease-out delay-150"
                 style={{ width: `${hpPct}%` }}
               />
               <div
-                className="absolute inset-y-0 left-0 bg-gradient-to-b from-[#EF4444] to-[#B91C1C] transition-[width] duration-150"
+                className="ns-bar-sheen absolute inset-y-0 left-0 bg-gradient-to-b from-[#FF5D4A] via-[#DF2A1C] to-[#981008] transition-[width] duration-150"
                 style={{ width: `${hpPct}%` }}
               />
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-[40%] bg-white/25" />
             </div>
           </div>
 
-          {/* Glossy Cyan CP Bar (hidden for Pet) */}
+          {/* Glossy Blue CP Bar (hidden for Pet) */}
           {u.kind !== 'pet' && (
             <div className="mt-1">
               <div className="flex justify-between font-mono-num text-[10px]">
-                <span className="font-bold text-[#7DD3FC]">CP</span>
-                <span>
+                <span className="font-extrabold text-[#7DD3FC]">CP</span>
+                <span className="font-bold">
                   {u.cp}/{u.maxCp}
                 </span>
               </div>
-              <div className="relative h-2 w-full overflow-hidden rounded-sm border border-[#090D16] bg-[#0F1E2E]">
+              <div className="ns-bar-track relative h-2 w-full overflow-hidden rounded-[3px]">
                 <div
-                  className="h-full bg-gradient-to-b from-[#38BDF8] to-[#0369A1] transition-[width] duration-200"
+                  className="ns-bar-sheen h-full bg-gradient-to-b from-[#49C5FF] via-[#1B8BE8] to-[#0D53A1] transition-[width] duration-200"
                   style={{ width: `${cpPct}%` }}
                 />
-                <div className="pointer-events-none absolute inset-x-0 top-0 h-[40%] bg-white/25" />
               </div>
             </div>
           )}
@@ -2469,7 +2697,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 <span
                   key={s.type}
                   title={`${s.label} (${s.remainingTurns} giliran)`}
-                  className="inline-flex items-center gap-0.5 rounded border border-white/10 bg-[#090D16]/80 px-1 py-0.5 font-mono-num"
+                  className="inline-flex items-center gap-0.5 rounded border border-[#1A0F07] bg-[#1F1107]/85 px-1 py-0.5 font-mono-num"
                   style={{ color: STATUS_LABELS[s.type].positive ? '#86EFAC' : '#FDE047' }}
                 >
                   <StatusEffectIcon type={s.type} size={13} />
@@ -2601,14 +2829,16 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     : 0;
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#090D16] p-1.5 sm:p-3">
-      <div className="flex w-full max-w-[1220px] flex-col overflow-hidden rounded-2xl border-2 border-[#D99B26]/75 bg-[#0F172A] shadow-2xl">
-        {/* TACTICAL INK & LACQUER TOP HUD (PLAYER LEFT · TURN QUEUE CENTER · TARGET/BOSS RIGHT) */}
-        <div className="grid grid-cols-1 items-center gap-2.5 border-b-2 border-[#D99B26]/60 bg-gradient-to-b from-[#162033] to-[#0B111E] px-3 py-2 text-[#F8FAFC] lg:grid-cols-[1fr_auto_1fr]">
+    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#1C1008] p-1.5 sm:p-3">
+      <div className="ns-wood-frame relative flex w-full max-w-[1220px] flex-col rounded-2xl p-[6px]">
+        <RivetedCornerBrackets size="lg" />
+        <div className="flex w-full flex-col overflow-hidden rounded-[10px] border-2 border-[#2C1709] bg-[#361F0F]">
+        {/* CLASSIC NINJA SAGA WALNUT WOOD TOP HUD (PLAYER LEFT · TURN QUEUE CENTER · TARGET/BOSS RIGHT) */}
+        <div className="grid grid-cols-1 items-center gap-2.5 border-b-[3px] border-[#1A0F07] bg-gradient-to-b from-[#6B4426] via-[#533118] to-[#3A200E] px-3 py-2 text-[#FFF7E6] shadow-[inset_0_1px_0_rgba(255,232,186,0.28)] lg:grid-cols-[1fr_auto_1fr]">
           {/* Left: Player Status Plate */}
           {playerUnit && (
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 border-[#D99B26] bg-[#0B111E] shadow-inner">
+              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-[#1A0F07] ring-2 ring-[#C99C59] bg-gradient-to-b from-[#EBD3A8] to-[#B88D58] shadow-inner">
                 <div className="flex h-full w-full items-center justify-center -translate-y-0.5">
                   <ShinobiSprite
                     appearance={playerUnit.appearance ?? profile.appearance}
@@ -2625,6 +2855,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                     greavesStyle={playerUnit.greavesStyle}
                     greavesPrimaryColor={playerUnit.greavesPrimaryColor}
                     greavesTier={playerUnit.greavesTier}
+                    weaponId={playerUnit.weaponId}
                     weaponStyle={playerUnit.weaponStyle}
                     weaponPrimaryColor={playerUnit.weaponPrimaryColor}
                     weaponTier={playerUnit.weaponTier}
@@ -2638,32 +2869,34 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                   <ElementEmblem category={profile.primaryElement} size={18} />
                 </div>
               </div>
-              <div className="min-w-0 flex-1 max-w-[230px]">
+              <div className="min-w-0 flex-1 max-w-[235px]">
                 <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-                  <span className="truncate text-[#F8FAFC]">{playerUnit.name}</span>
-                  <span className="font-mono-num text-[11px] text-[#FACC15] shrink-0">
+                  <span className="font-ns-title ns-outline-sm truncate text-[#FFF7E6]">
+                    {playerUnit.name}
+                  </span>
+                  <span className="font-mono-num ns-outline-sm text-[11px] text-[#FFE56B] shrink-0">
                     Lv.{playerUnit.level} · {profile.rank}
                   </span>
                 </div>
                 <div className="mt-1 space-y-1">
-                  <div className="relative h-2.5 w-full overflow-hidden rounded-sm border border-[#090D16] bg-[#1E1B24]">
+                  <div className="ns-bar-track relative h-3.5 w-full overflow-hidden rounded-[3px]">
                     <div
-                      className="h-full bg-gradient-to-b from-[#EF4444] to-[#B91C1C] transition-[width] duration-200"
+                      className="ns-bar-sheen h-full bg-gradient-to-b from-[#FF5D4A] via-[#DF2A1C] to-[#981008] transition-[width] duration-200"
                       style={{ width: `${playerHpPct}%` }}
                     />
-                    <span className="pointer-events-none absolute inset-0 flex items-center justify-between px-1.5 font-mono-num text-[9px] font-bold text-white drop-shadow">
+                    <span className="ns-outline-sm pointer-events-none absolute inset-0 flex items-center justify-between px-1.5 font-mono-num text-[9.5px] font-extrabold text-white">
                       <span>HP</span>
                       <span>
                         {playerUnit.hp}/{playerUnit.maxHp}
                       </span>
                     </span>
                   </div>
-                  <div className="relative h-2 w-full overflow-hidden rounded-sm border border-[#090D16] bg-[#0F1E2E]">
+                  <div className="ns-bar-track relative h-3 w-full overflow-hidden rounded-[3px]">
                     <div
-                      className="h-full bg-gradient-to-b from-[#38BDF8] to-[#0284C7] transition-[width] duration-200"
+                      className="ns-bar-sheen h-full bg-gradient-to-b from-[#49C5FF] via-[#1B8BE8] to-[#0D53A1] transition-[width] duration-200"
                       style={{ width: `${playerCpPct}%` }}
                     />
-                    <span className="pointer-events-none absolute inset-0 flex items-center justify-between px-1.5 font-mono-num text-[8.5px] font-bold text-white drop-shadow">
+                    <span className="ns-outline-sm pointer-events-none absolute inset-0 flex items-center justify-between px-1.5 font-mono-num text-[9px] font-extrabold text-white">
                       <span>CP</span>
                       <span>
                         {playerUnit.cp}/{playerUnit.maxCp}
@@ -2677,23 +2910,27 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
           {/* Center: Battle Title, Round & Upcoming Turn Order Queue */}
           <div className="flex flex-col items-center text-center">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-[#F8FAFC]">
-              <span className="font-display text-sm tracking-tight">{config.title}</span>
-              <span className="text-[#D99B26]">·</span>
-              <span className="font-mono-num text-[#FACC15]">Ronde {roundNum}</span>
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[#FFF7E6]">
+              <span className="font-ns-title ns-outline-sm text-sm tracking-wide">
+                {config.title}
+              </span>
+              <span className="text-[#E5A928]">·</span>
+              <span className="font-mono-num ns-outline-sm text-[#FFE56B]">
+                Ronde {roundNum}
+              </span>
             </div>
             {!outcome && upcomingOrder.length > 0 && (
               <div className="mt-1 flex items-center gap-1 text-[10px] font-bold">
-                <span className="text-[#94A3B8]">Urutan:</span>
+                <span className="text-[#E8CFA5]">Urutan:</span>
                 {upcomingOrder.map((u, idx) => (
                   <span
                     key={u.uid}
                     className={`max-w-[78px] truncate rounded px-1.5 py-0.5 border ${
                       idx === 0
-                        ? 'border-[#FACC15] bg-[#991B1B] text-[#FEF08A]'
+                        ? 'border-[#1A0F07] bg-gradient-to-b from-[#EF5C49] to-[#9A180D] text-[#FFF8E0] ns-outline-sm'
                         : u.side === 'pemain'
-                        ? 'border-[#1E3A2F] bg-[#0F241D] text-[#86EFAC]'
-                        : 'border-[#3F1D24] bg-[#241117] text-[#FECACA]'
+                        ? 'border-[#1A0F07] bg-[#244E26] text-[#BBF7D0]'
+                        : 'border-[#1A0F07] bg-[#5C1F1A] text-[#FECACA]'
                     }`}
                   >
                     {u.name}
@@ -2709,17 +2946,19 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <div className="min-w-0 flex-1 max-w-[175px] text-right">
                   <div className="flex items-center justify-end gap-1.5 text-xs font-extrabold">
-                    <span className="font-mono-num text-[10px] text-[#FCA5A5] shrink-0">
+                    <span className="font-mono-num ns-outline-sm text-[10px] text-[#FCA5A5] shrink-0">
                       Lv.{selectedTarget.level}
                     </span>
-                    <span className="truncate text-[#FDF6E7]">{selectedTarget.name}</span>
+                    <span className="font-ns-title ns-outline-sm truncate text-[#FFF7E6]">
+                      {selectedTarget.name}
+                    </span>
                   </div>
-                  <div className="mt-1 relative h-2.5 w-full overflow-hidden rounded-sm border border-[#140E0C] bg-[#2D1F1D]">
+                  <div className="ns-bar-track mt-1 relative h-3.5 w-full overflow-hidden rounded-[3px]">
                     <div
-                      className="ml-auto h-full bg-gradient-to-b from-[#EF4444] to-[#991B1B] transition-[width] duration-200"
+                      className="ns-bar-sheen ml-auto h-full bg-gradient-to-b from-[#FF5D4A] via-[#DF2A1C] to-[#981008] transition-[width] duration-200"
                       style={{ width: `${targetHpPct}%` }}
                     />
-                    <span className="pointer-events-none absolute inset-0 flex items-center justify-between px-1.5 font-mono-num text-[9px] font-bold text-white drop-shadow">
+                    <span className="ns-outline-sm pointer-events-none absolute inset-0 flex items-center justify-between px-1.5 font-mono-num text-[9.5px] font-extrabold text-white">
                       <span>
                         {selectedTarget.hp}/{selectedTarget.maxHp}
                       </span>
@@ -2727,8 +2966,17 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                     </span>
                   </div>
                 </div>
-                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border-2 border-[#DC2626] bg-[#241616] shadow-inner">
-                  {selectedTarget.hdPortraitUrl ? (
+                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-[#1A0F07] ring-2 ring-[#DC2626] bg-[#3B1814] shadow-inner">
+                  {selectedTarget.classicSpriteUrl ? (
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-[#59231B] to-[#260D0A] p-0.5">
+                      <img
+                        src={selectedTarget.classicSpriteUrl}
+                        alt={selectedTarget.name}
+                        className="h-full w-full object-contain"
+                        draggable={false}
+                      />
+                    </div>
+                  ) : selectedTarget.hdPortraitUrl ? (
                     <img
                       src={selectedTarget.hdPortraitUrl}
                       alt={selectedTarget.name}
@@ -2736,8 +2984,17 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                       className="h-full w-full object-cover"
                       draggable={false}
                     />
+                  ) : selectedTarget.spriteId ? (
+                    <div className="flex h-full w-full items-end justify-center overflow-hidden bg-gradient-to-b from-[#59231B] to-[#260D0A] pt-1">
+                      <EnemySheetSprite
+                        spriteId={selectedTarget.spriteId}
+                        staticPreview
+                        facing="left"
+                        size={44}
+                      />
+                    </div>
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#3B1919] to-[#1A0D0D]">
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#59231B] to-[#260D0A]">
                       <ElementEmblem category={selectedTarget.element} size={30} />
                     </div>
                   )}
@@ -2750,23 +3007,41 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    soundFx.playClick();
+                    soundFx.playToggle(false);
                     setAutoRepeat(false);
                   }}
                   title="Hentikan Auto-Farm"
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#16A34A] bg-[#14532D] px-2 text-[11px] font-bold text-[#86EFAC] hover:bg-[#166534] cursor-pointer whitespace-nowrap"
+                  className="ns-btn-emerald ns-outline-sm inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold cursor-pointer whitespace-nowrap"
                 >
                   <Repeat className="h-3.5 w-3.5" />
                   {farmStats.wins}x
                 </button>
               )}
 
+              {petUnit && !autoBattle && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundFx.playToggle(!manualPetControl);
+                    setManualPetControl((v) => !v);
+                  }}
+                  title="Beralih kendali jurus Pet antara Manual dan Otomatis"
+                  className={`inline-flex h-8 items-center gap-1 rounded-lg border-2 border-[#1A0F07] px-2 text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                    manualPetControl
+                      ? 'bg-[#6B21A8] text-[#FFF4DA]'
+                      : 'ns-btn-wood text-[#E8CFA5]'
+                  }`}
+                >
+                  <span>{manualPetControl ? 'Pet: Manual' : 'Pet: Auto'}</span>
+                </button>
+              )}
+
               <AnimatedToggle
                 checked={autoBattle}
-                onChange={() => toggleAuto()}
+                onChange={() => toggleAuto(false)}
                 label={autoBattle ? 'Auto' : 'Manual'}
                 activeColor="#CA8A04"
-                className="h-8 bg-[#291E1B] text-[#FDF6E7] text-xs"
+                className="h-8 text-xs"
               />
 
               <SakugaButton
@@ -2782,15 +3057,15 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  soundFx.playClick();
+                  soundFx.playToggle(!inspectorOpen);
                   setInspectorOpen((v) => !v);
                 }}
                 aria-label="Inspektor Seni"
                 title="Inspektor Seni & Tema Waktu"
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 border-[#1A0F07] transition-all cursor-pointer ${
                   inspectorOpen || showRigSkeleton || silhouetteCheck
-                    ? 'border-[#D9A74A] bg-[#3A2820] text-[#FDE047]'
-                    : 'border-[#574238] bg-[#241A17] text-[#E5D5C3] hover:border-[#D9A74A]'
+                    ? 'bg-[#7A4B26] text-[#FFE56B]'
+                    : 'ns-btn-wood text-[#F2DCBA]'
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -2799,11 +3074,19 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               <SakugaButton
                 variant="cedar"
                 size="sm"
-                className="!h-8 !w-8 !p-0"
+                className={`!h-8 !px-2 !gap-1 ${muted ? 'opacity-65' : ''}`}
                 onClick={() => setMuted(soundFx.toggleMute())}
-                aria-label={muted ? 'Nyalakan suara' : 'Bisukan suara'}
+                aria-label={muted ? 'Nyalakan efek suara SFX' : 'Bisukan efek suara SFX'}
+                title={muted ? 'SFX Mati (Klik untuk nyalakan)' : 'SFX Nyala (Klik untuk matikan)'}
               >
-                {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                {muted ? (
+                  <VolumeX className="h-3.5 w-3.5 text-[#B59C80]" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5 text-[#FFE56B]" />
+                )}
+                <span className={`text-[10px] font-extrabold tracking-tight ${muted ? 'line-through text-[#B59C80]' : 'text-[#FFF4DA]'}`}>
+                  SFX
+                </span>
               </SakugaButton>
             </div>
           </div>
@@ -2811,9 +3094,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
         {/* CENTER 2D BATTLE STAGE WITH HD NINJA SAGA BACKDROP, FLYING PROJECTILES & PIXI VFX */}
         <ScreenShake shakeKey={shakeState.key} intensity={shakeState.intensity}>
-          <div className="relative min-h-[430px] w-full overflow-hidden sm:min-h-[490px]">
+          <div className="relative min-h-[480px] w-full overflow-hidden sm:min-h-[545px]">
             <div
-              className="relative min-h-[430px] w-full transition-transform duration-300 ease-out sm:min-h-[490px]"
+              className="relative min-h-[480px] w-full transition-transform duration-300 ease-out sm:min-h-[545px]"
               style={{
                 transform:
                   cameraFocus.active && effectiveQuality !== 'nonaktif' && !prefersReducedMotion
@@ -2821,12 +3104,15 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                     : 'scale(1) translate3d(0, 0, 0)',
               }}
             >
-              {/* HD Ninja Saga Arena Backdrop + Live Ambient Petals/Embers/Fireflies & Lightning */}
+              {/* Unique 3/4 Classic Ninja Saga Mission Backdrop + Per-Mission Props & Weather */}
               <PixiOrientalArenaBackdrop
                 ref={backdropRef}
                 theme={arenaTheme}
-                backdropUrl={BACKDROP_MAP[config.backdrop]}
+                backdropUrl={mission34Scene.imageUrl}
+                mirrorX={mission34Scene.mirrorX}
+                filterCss={mission34Scene.filterCss}
               />
+              <Mission34BackdropLayer scene={mission34Scene} />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#140F0D]/42 via-transparent to-black/18" />
 
               {/* Atmospheric Elemental Color-Grade Vignette during Signature Casts */}
@@ -2933,8 +3219,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 </div>
               )}
 
-              {/* Units Stage */}
-              <div className="relative z-10 flex min-h-[430px] items-end justify-between gap-4 px-4 pb-6 pt-12 sm:min-h-[490px] sm:px-12">
+              {/* Units Stage (Expanded vertical clearance for 210px Shinobi vs 230px Boss) */}
+              <div className="relative z-10 flex min-h-[480px] items-end justify-between gap-4 px-4 pb-6 pt-12 sm:min-h-[545px] sm:px-12">
                 {/* Left Team (Player + NPCs + Pet — facing Right) */}
                 <div className="flex flex-wrap items-end justify-start gap-2 sm:gap-4">
                   {allyUnits.map(renderUnitCard)}
@@ -2965,6 +3251,53 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             <HandSealCutInBox sealEvent={handSeal} />
             <JutsuCutInOverlay cutIn={cutIn} />
 
+            {/* CLASSIC NINJA SAGA RUNNING-SHINOBI MISSION LOADING SCREEN */}
+            {missionLoading && (
+              <MissionRunLoadingOverlay
+                profile={profile}
+                playerUnit={playerUnit}
+                config={config}
+                scene={mission34Scene}
+                onComplete={() => setMissionLoading(false)}
+              />
+            )}
+
+            {/* MISSION NPC BRIEFING & DEBRIEFING OVERLAY */}
+            {!missionLoading &&
+              dialoguePhase === 'intro' &&
+              config.missionDialogue?.intro &&
+              config.missionDialogue.intro.length > 0 && (
+                <MissionDialogueOverlay
+                  key={`intro_${battleSeed}`}
+                  mode="intro"
+                  missionTitle={config.title}
+                  arcName={config.missionDialogue.arcName}
+                  playerName={profile.name}
+                  lines={config.missionDialogue.intro}
+                  onComplete={() => setDialoguePhase('none')}
+                />
+              )}
+
+            {dialoguePhase === 'outro' &&
+              config.missionDialogue?.outro &&
+              config.missionDialogue.outro.length > 0 && (
+                <MissionDialogueOverlay
+                  key={`outro_${battleSeed}`}
+                  mode="outro"
+                  missionTitle={config.title}
+                  arcName={config.missionDialogue.arcName}
+                  playerName={profile.name}
+                  lines={config.missionDialogue.outro}
+                  onComplete={() => {
+                    setDialoguePhase('none');
+                    if (pendingVictorySummary) {
+                      setOutcome(pendingVictorySummary);
+                      setPendingVictorySummary(null);
+                    }
+                  }}
+                />
+              )}
+
             {/* VICTORY / DEFEAT OVERLAY */}
             {outcome && (() => {
               const fallenMonsters = outcome.won
@@ -2980,23 +3313,27 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 : null;
 
               return (
-              <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/62 p-4 backdrop-blur-[2px]">
-                <div className="parchment-panel max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl p-6 text-center">
+              <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#120904]/74 p-4 backdrop-blur-[2px]">
+                <div className="ns-wood-frame relative max-h-[90vh] w-full max-w-lg rounded-xl p-[6px]">
+                  <RivetedCornerBrackets size="md" />
+                  <div className="ns-parchment-canvas shinobi-scroll relative max-h-[calc(90vh-14px)] overflow-y-auto rounded-[8px] border-2 border-[#3C2210] p-5 sm:p-6 text-center">
+                    <ParchmentSwirlWatermark />
+                    <div className="relative z-10">
                   <h2
-                    className={`font-display text-3xl font-extrabold ${
-                      outcome.won ? 'text-[#15803D]' : 'text-[#C9342B]'
+                    className={`font-ns-title ns-outline text-3xl font-bold ${
+                      outcome.won ? 'text-[#86EFAC]' : 'text-[#FCA5A5]'
                     }`}
                   >
                     {outcome.won ? 'Kemenangan Shinobi!' : 'Kamu Tumbang di Arena'}
                   </h2>
-                  <p className="mt-1 text-sm text-[#5C4A3E]">
+                  <p className="mt-1 text-sm font-semibold text-[#3E220E]">
                     {outcome.won
                       ? 'Seluruh musuh berhasil ditaklukkan dan hadiah telah disimpan otomatis.'
                       : 'Tingkatkan perlengkapan, ajak Rekan NPC, atau berlatih di Dojo Idle lalu coba lagi!'}
                   </p>
 
                   {outcome.won && primaryFallenMonster && primaryFallenMonster.monsterRigSpecies && collapseDesc && (
-                    <div className="mt-4 overflow-hidden rounded-xl border border-[#CBD5E1] bg-gradient-to-b from-[#0E1726] via-[#162336] to-[#1F2735] px-4 pt-2 pb-3 text-left shadow-inner">
+                    <div className="mt-4 overflow-hidden rounded-xl border-2 border-[#4A2B13] bg-gradient-to-b from-[#3A2212] via-[#2C180B] to-[#1E1007] px-4 pt-2 pb-3 text-left shadow-inner">
                       <div className="flex flex-col items-center gap-2 sm:flex-row sm:items-end">
                         <div className="relative flex shrink-0 items-end justify-center">
                           <MonsterVectorRig
@@ -3018,13 +3355,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                           <div className="text-[10px] font-bold tracking-wider text-[#FDE047] uppercase">
                             Monster Ditaklukkan
                           </div>
-                          <div className="font-display text-base font-extrabold text-[#F8FAFC]">
+                          <div className="font-ns-title text-base font-bold text-[#FFF5DD]">
                             {primaryFallenMonster.name}
                           </div>
                           <div className="mt-0.5 text-xs font-bold text-[#FDBA74]">
                             {collapseDesc.title}
                           </div>
-                          <div className="mt-0.5 text-[11px] leading-snug text-[#CBD5E1]">
+                          <div className="mt-0.5 text-[11px] leading-snug text-[#E8CFA5]">
                             {collapseDesc.detail}
                           </div>
                         </div>
@@ -3032,8 +3369,132 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                     </div>
                   )}
 
+                  {outcome.won &&
+                    !primaryFallenMonster?.monsterRigSpecies &&
+                    (() => {
+                      const fallenClassic = units.find(
+                        (u) => u.side === 'musuh' && Boolean(u.classicSpriteUrl)
+                      );
+                      if (!fallenClassic?.classicSpriteUrl) return null;
+                      return (
+                        <div className="mt-4 overflow-hidden rounded-xl border-2 border-[#4A2B13] bg-gradient-to-b from-[#3A2212] via-[#2C180B] to-[#1E1007] px-4 py-3 text-left shadow-inner">
+                          <div className="flex flex-col items-center gap-3 sm:flex-row">
+                            <div className="flex h-24 w-24 shrink-0 items-center justify-center">
+                              <img
+                                src={fallenClassic.classicSpriteUrl}
+                                alt={fallenClassic.name}
+                                className="h-full w-full object-contain opacity-85 grayscale-[25%]"
+                                draggable={false}
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1 text-center sm:text-left">
+                              <div className="text-[10px] font-bold tracking-wider text-[#FDE047] uppercase">
+                                Bos Klasik Ninja Saga Ditaklukkan
+                              </div>
+                              <div className="font-ns-title text-base font-bold text-[#FFF5DD]">
+                                {fallenClassic.name}
+                              </div>
+                              <div className="mt-0.5 text-xs text-[#E8CFA5]">
+                                Perburuan ★{fallenClassic.starRank ?? 1} berhasil dituntaskan · Trofi &amp; material langka siap ditempa.
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                  {outcome.won && outcome.unlockedPetSpeciesId && (() => {
+                    const unlockedPetSpec = PET_BY_ID[outcome.unlockedPetSpeciesId];
+                    if (!unlockedPetSpec) return null;
+                    return (
+                      <div className="mt-3 overflow-hidden rounded-xl border-2 border-[#A855F7] bg-gradient-to-r from-[#2E1065] via-[#4C1D95] to-[#2E1065] px-4 py-3 text-left shadow-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-16 w-16 shrink-0 items-center justify-center">
+                            <PetSprite
+                              visualType={unlockedPetSpec.visualType}
+                              primaryColor={unlockedPetSpec.primaryColor}
+                              accentColor={unlockedPetSpec.accentColor}
+                              spriteImageUrl={unlockedPetSpec.spriteImageUrl}
+                              spriteChromaKey={unlockedPetSpec.spriteChromaKey}
+                              facing="right"
+                              animState="cast"
+                              size={64}
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[10px] font-extrabold tracking-wider text-[#FDE047] uppercase">
+                              Drop Spesial · Pet Klasik Terbuka!
+                            </div>
+                            <div className="font-ns-title text-base font-bold text-white">
+                              {outcome.unlockedPetName ?? unlockedPetSpec.name}
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-[#E9D5FF]">
+                              Resmi bergabung ke koleksimu! Kunjungi menu Pet di Desa untuk mengatur &amp; mengaktifkan jurusnya.
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {outcome.won && outcome.unlockedAccessoryId && (() => {
+                    const unlockedAcc = EQUIPMENT_BY_ID[outcome.unlockedAccessoryId];
+                    if (!unlockedAcc) return null;
+                    return (
+                      <div className="mt-3 overflow-hidden rounded-xl border-2 border-[#FACC15] bg-gradient-to-r from-[#451A03] via-[#78350F] to-[#451A03] px-4 py-3 text-left shadow-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border-2 border-[#FDE047] bg-gradient-to-b from-[#FFF6B8] via-[#F5C542] to-[#C88412] p-1">
+                            <EquipmentItemIcon equipment={unlockedAcc} size={52} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[10px] font-extrabold tracking-wider text-[#FDE047] uppercase">
+                              Drop Langka Bos · Aksesori Punggung Terbuka!
+                            </div>
+                            <div className="font-ns-title text-base font-bold text-white">
+                              {outcome.unlockedAccessoryName ?? unlockedAcc.name}
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-[#FEF3C7]">
+                              Back Item pusaka langsung masuk tas! Pasang lewat menu Profil atau Rumah Shinobi.
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {outcome.won && outcome.unlockedEquipmentId && (() => {
+                    const unlockedEq = EQUIPMENT_BY_ID[outcome.unlockedEquipmentId];
+                    if (!unlockedEq) return null;
+                    const slotLabel =
+                      unlockedEq.slot === 'badan'
+                        ? 'Armor Bos'
+                        : unlockedEq.slot === 'senjata'
+                        ? 'Senjata Bos'
+                        : 'Back Item Bos';
+                    return (
+                      <div className="mt-3 overflow-hidden rounded-xl border-2 border-[#FACC15] bg-gradient-to-r from-[#3B1D06] via-[#7C2D12] to-[#3B1D06] px-4 py-3 text-left shadow-lg">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border-2 border-[#FDE047] bg-gradient-to-b from-[#FFF6B8] via-[#F5C542] to-[#C88412] p-1">
+                            <EquipmentItemIcon equipment={unlockedEq} size={52} />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[10px] font-extrabold tracking-wider text-[#FDE047] uppercase">
+                              Drop Langka Bos · {slotLabel} Terbuka!
+                            </div>
+                            <div className="font-ns-title text-base font-bold text-white">
+                              {outcome.unlockedEquipmentName ?? unlockedEq.name}
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-[#FEF3C7]">
+                              Perlengkapan Ninja Saga Klasik langsung masuk inventaris! Pasang di Profil atau Pandai Besi.
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {outcome.won && (
-                    <div className="mt-4 space-y-2 rounded-xl border border-[#CBD5E1] bg-white p-4 text-left text-sm">
+                    <div className="ns-parchment-card mt-4 space-y-2 rounded-xl p-4 text-left text-sm">
                       <div className="grid grid-cols-2 gap-2 font-mono-num font-bold">
                         <div className="text-[#16A34A]">
                           +<AnimatedCounter value={outcome.xpGained} suffix=" XP" />
@@ -3066,6 +3527,11 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                         )}
                       </div>
 
+                      {outcome.dailyMissionBonusApplied && (
+                        <div className="pt-1 text-xs font-extrabold text-[#B45309]">
+                          Bonus Misi Harian Perdana (+50% XP, Gold &amp; TP) diterapkan!
+                        </div>
+                      )}
                       {outcome.towerFloorCleared && (
                         <div className="pt-1 text-xs font-extrabold text-[#B45309]">
                           Menara Abadi Lantai {outcome.towerFloorCleared} Ditaklukkan!
@@ -3202,7 +3668,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                       <SakugaButton
                         variant="cedar"
                         onClick={() => {
-                          soundFx.playClick();
+                          soundFx.playToggle(false);
                           setAutoRepeat(false);
                         }}
                       >
@@ -3217,7 +3683,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                           <ImpactButton
                             theme="api"
                             onClick={() => {
-                              soundFx.playClick();
+                              soundFx.playScrollOpen();
                               if (config.source.type === 'tower') {
                                 onAdvanceTowerFloor(config.source.floor + 1);
                               }
@@ -3230,7 +3696,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                         <SakugaButton
                           variant="cedar"
                           onClick={() => {
-                            soundFx.playClick();
+                            soundFx.playScrollOpen();
                             setBattleSeed((s) => s + 1);
                           }}
                         >
@@ -3240,7 +3706,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                       <ImpactButton
                         theme="emas"
                         onClick={() => {
-                          soundFx.playClick();
+                          soundFx.playModalClose();
                           onExitBattle();
                         }}
                       >
@@ -3248,6 +3714,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                       </ImpactButton>
                     </div>
                   )}
+                    </div>
+                  </div>
                 </div>
               </div>
               );
@@ -3255,17 +3723,22 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           </div>
         </ScreenShake>
 
-        {/* TACTICAL INK & LACQUER BOTTOM ACTION + PERMANENT 8-SLOT HD JUTSU ICON DOCK */}
-        <div className="relative border-t-2 border-[#D99B26]/70 bg-gradient-to-b from-[#162033] to-[#0B111E] px-3 py-2.5 text-[#F8FAFC]">
-          {/* Compact Item Drawer Popover (when toggled) */}
+        {/* CLASSIC NINJA SAGA WALNUT WOOD BOTTOM ACTION + 8-SLOT RIVETED STEEL JUTSU DOCK */}
+        <div className="ns-wood-dock relative border-t-[3px] border-[#1A0F07] px-3 py-2.5 text-[#FFF7E6]">
+          {/* Compact Parchment Item Drawer Popover (when toggled) */}
           {itemDrawerOpen && config.allowItems && (
-            <div className="mb-2.5 rounded-xl border-2 border-[#D99B26] bg-[#0F172A] p-2.5 shadow-xl">
+            <div className="ns-recessed-box mb-2.5 rounded-xl p-2.5 shadow-xl">
               <div className="mb-1.5 flex items-center justify-between text-xs">
-                <span className="font-bold text-[#FACC15]">Gunakan Ramuan atau Gulungan</span>
+                <span className="font-ns-title ns-outline-sm font-bold text-[#FFE56B]">
+                  Gunakan Ramuan atau Gulungan
+                </span>
                 <button
                   type="button"
-                  onClick={() => setItemDrawerOpen(false)}
-                  className="font-bold text-[#94A3B8] hover:text-white cursor-pointer"
+                  onClick={() => {
+                    soundFx.playModalClose();
+                    setItemDrawerOpen(false);
+                  }}
+                  className="font-extrabold text-[#FFF5DD] hover:text-[#FFE56B] cursor-pointer"
                 >
                   Tutup
                 </button>
@@ -3279,10 +3752,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                       type="button"
                       disabled={!isPlayerTurn || qty <= 0}
                       onClick={() => performUseItem(item.id)}
-                      className="flex items-center justify-between rounded-lg border border-[#334155] bg-[#F5F7FA] px-2.5 py-1.5 text-left text-xs font-bold text-[#0F172A] hover:border-[#D99B26] hover:bg-white disabled:opacity-45 cursor-pointer"
+                      className="ns-parchment-card flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-bold hover:brightness-105 disabled:opacity-45 cursor-pointer"
                     >
-                      <span className="truncate">{item.name}</span>
-                      <span className="font-mono-num text-[#B45309] shrink-0 ml-2">x{qty}</span>
+                      <span className="truncate text-[#241308]">{item.name}</span>
+                      <span className="font-mono-num font-extrabold text-[#9A3412] shrink-0 ml-2">
+                        x{qty}
+                      </span>
                     </button>
                   );
                 })}
@@ -3290,27 +3765,47 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             </div>
           )}
 
-          {/* Crisp Alabaster Info Bar: Displays Hovered Jutsu Tooltip OR Latest Combat Log seamlessly */}
-          <div className="mb-2.5 flex min-h-[38px] items-center justify-between gap-3 rounded-lg border border-[#334155] bg-[#F5F7FA] px-3 py-1.5 text-xs text-[#0F172A] shadow-inner">
-            {hoveredJutsu ? (
+          {/* Classic Warm Parchment Info Strip: Hovered Jutsu / Pet Skill Tooltip OR Latest Combat Log */}
+          <div className="ns-parchment-card mb-2.5 flex min-h-[38px] items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-xs">
+            {hoveredPetSkill && activePetSpecies ? (
+              <>
+                <div className="flex items-center gap-2 min-w-0">
+                  <ElementEmblem category={activePetSpecies.element} size={20} />
+                  <span className="font-ns-title font-bold text-[#4C1D95] whitespace-nowrap">
+                    {hoveredPetSkill.name}
+                  </span>
+                  <span className="hidden truncate text-[#55341C] sm:inline">
+                    — {hoveredPetSkill.description}
+                  </span>
+                </div>
+                <div className="font-mono-num text-[11px] font-extrabold text-[#6B21A8] whitespace-nowrap shrink-0">
+                  CD {hoveredPetSkill.cooldown}t
+                  {hoveredPetSkill.damageMultiplier > 0
+                    ? ` · ${Math.round(hoveredPetSkill.damageMultiplier * 100)}% ATK Pet`
+                    : hoveredPetSkill.healPercent
+                    ? ` · Pulih ${hoveredPetSkill.healPercent}% HP`
+                    : ''}
+                </div>
+              </>
+            ) : hoveredJutsu ? (
               <>
                 <div className="flex items-center gap-2 min-w-0">
                   <ElementEmblem
                     category={hoveredJutsu.isKinjutsu ? 'kinjutsu' : hoveredJutsu.category}
                     size={20}
                   />
-                  <span className="font-extrabold text-[#090D16] whitespace-nowrap">
+                  <span className="font-ns-title font-bold text-[#1A0F07] whitespace-nowrap">
                     {hoveredJutsu.name}
                   </span>
                   {hoveredJutsu.isKinjutsu && (
                     <span className="font-bold text-[#7E22CE] whitespace-nowrap">· Kinjutsu</span>
                   )}
-                  <span className="hidden truncate text-[#475569] sm:inline">
+                  <span className="hidden truncate text-[#55341C] sm:inline">
                     — {hoveredJutsu.description}
                   </span>
                 </div>
                 <div className="font-mono-num text-[11px] font-extrabold text-[#991B1B] whitespace-nowrap shrink-0">
-                  {hoveredJutsu.cpCost} CP · CD {hoveredJutsu.cooldown}t
+                  {getEffectiveJutsuCpCost(playerUnit, hoveredJutsu)} CP · CD {hoveredJutsu.cooldown}t
                   {hoveredJutsu.damageMultiplier > 0
                     ? ` · ${Math.round(hoveredJutsu.damageMultiplier * 100)}% ATK`
                     : ''}
@@ -3318,9 +3813,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               </>
             ) : (
               <>
-                <div className="truncate font-extrabold text-[#090D16]">{logs[0]}</div>
+                <div className="truncate font-extrabold text-[#1A0F07]">{logs[0]}</div>
                 {logs[1] && (
-                  <div className="hidden max-w-[38%] truncate text-[#64748B] md:block">
+                  <div className="hidden max-w-[38%] truncate font-semibold text-[#5C3A21] md:block">
                     {logs[1]}
                   </div>
                 )}
@@ -3329,17 +3824,127 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           </div>
 
           {autoBattle && !outcome ? (
-            <div className="flex items-center justify-between rounded-xl border border-[#D99B26] bg-[#1E293B] px-4 py-2.5 text-sm font-semibold text-[#FEF3C7]">
+            <div className="ns-recessed-dark flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-bold text-[#FFF5DD]">
               <span>
                 Mode Auto-Battle sedang mengendalikan {profile.name} secara otomatis.
               </span>
-              <SakugaButton variant="cedar" size="sm" onClick={toggleAuto}>
+              <SakugaButton variant="cedar" size="sm" onClick={() => toggleAuto(true)}>
                 Ambil Alih Manual
               </SakugaButton>
             </div>
+          ) : isPetTurn && petUnit && activePetSpecies ? (
+            <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 rounded-lg border border-[#7E22CE]/60 bg-[#2E1065]/90 px-2.5 py-1.5">
+                  <div className="h-9 w-9 shrink-0 flex items-center justify-center">
+                    <PetSprite
+                      visualType={activePetSpecies.visualType}
+                      primaryColor={activePetSpecies.primaryColor}
+                      accentColor={activePetSpecies.accentColor}
+                      spriteImageUrl={activePetSpecies.spriteImageUrl}
+                      spriteChromaKey={activePetSpecies.spriteChromaKey}
+                      facing="right"
+                      size={36}
+                    />
+                  </div>
+                  <div className="leading-tight">
+                    <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#FDE047]">
+                      Giliran Pet
+                    </div>
+                    <div className="font-ns-title text-xs font-bold text-white whitespace-nowrap">
+                      {petUnit.name} · Lv.{petUnit.petLevel ?? 1}
+                    </div>
+                  </div>
+                </div>
+
+                <ImpactButton
+                  theme={activePetSpecies.element}
+                  disabled={!selectedTargetUid}
+                  onClick={() => {
+                    setHoveredPetSkill(null);
+                    if (selectedTargetUid) performBasicAttack(petUnit.uid, selectedTargetUid);
+                  }}
+                  className="h-12 !px-3.5 text-xs whitespace-nowrap"
+                >
+                  <Swords className="h-4 w-4" />
+                  Serang Pet
+                </ImpactButton>
+
+                <SakugaButton
+                  variant="cedar"
+                  size="sm"
+                  onClick={() => {
+                    soundFx.playToggle(false);
+                    setHoveredPetSkill(null);
+                    setManualPetControl(false);
+                  }}
+                  className="h-12 !px-3 text-xs whitespace-nowrap"
+                >
+                  Serahkan Auto
+                </SakugaButton>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:flex-1 lg:max-w-[640px]">
+                {activePetSpecies.skills.map((skill) => {
+                  const locked = (petUnit.petLevel ?? 1) < skill.unlockLevel;
+                  const cd = petUnit.cooldowns[skill.id] ?? 0;
+                  const disabled = locked || cd > 0;
+                  const targetTag =
+                    skill.target === 'pemilik'
+                      ? 'Pemilik'
+                      : skill.target === 'semua_musuh'
+                      ? 'Semua'
+                      : '1 Musuh';
+                  return (
+                    <button
+                      key={skill.id}
+                      type="button"
+                      disabled={disabled}
+                      onMouseEnter={() => setHoveredPetSkill(skill)}
+                      onMouseLeave={() => setHoveredPetSkill(null)}
+                      onFocus={() => setHoveredPetSkill(skill)}
+                      onBlur={() => setHoveredPetSkill(null)}
+                      onClick={() => {
+                        setHoveredPetSkill(null);
+                        performPetSkill(petUnit, skill);
+                      }}
+                      className={`relative flex flex-col justify-between rounded-lg border-2 px-2.5 py-1.5 text-left transition-all ${
+                        disabled
+                          ? 'border-[#3E2414] bg-[#241309]/80 text-[#9B826B] opacity-65 cursor-not-allowed'
+                          : 'border-[#A855F7] bg-gradient-to-b from-[#4C1D95] to-[#2E1065] text-[#FFF5DD] hover:brightness-115 active:scale-[0.98] cursor-pointer shadow-md'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate font-ns-title text-[11px] font-bold">
+                          {skill.name}
+                        </span>
+                        <ElementEmblem category={activePetSpecies.element} size={15} />
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-1 text-[10px] font-mono-num">
+                        <span className={disabled ? 'text-[#9B826B]' : 'text-[#E9D5FF]'}>
+                          {targetTag}
+                          {skill.damageMultiplier > 0
+                            ? ` · ${Math.round(skill.damageMultiplier * 100)}%`
+                            : skill.healPercent
+                            ? ` · +${skill.healPercent}%`
+                            : ''}
+                        </span>
+                        <span className="font-extrabold text-[#FDE047]">
+                          {locked
+                            ? `Lv.${skill.unlockLevel}`
+                            : cd > 0
+                            ? `CD ${cd}t`
+                            : 'SIAP'}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           ) : (
             <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-              {/* Left Quick Action Controls */}
+              {/* Left Classic Ninja Saga Beveled Action Controls */}
               <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                 <ImpactButton
                   theme={profile.primaryElement}
@@ -3359,7 +3964,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                   sparkOnClick
                   sparkTheme="air"
                   onClick={() => performChargeCp('player')}
-                  className="h-12 !px-3 text-xs !bg-[#2563EB] hover:!bg-[#1D4ED8] whitespace-nowrap"
+                  className="h-12 !px-3 text-xs !bg-gradient-to-b !from-[#49B9FF] !via-[#1C7CD6] !to-[#104D94] whitespace-nowrap"
                 >
                   <Zap className="h-4 w-4" />
                   Isi CP
@@ -3370,11 +3975,11 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                     variant="cedar"
                     disabled={!isPlayerTurn}
                     onClick={() => {
-                      soundFx.playClick();
+                      soundFx.playTabSwitch();
                       setItemDrawerOpen((v) => !v);
                     }}
                     className={`h-12 !px-3 text-xs whitespace-nowrap ${
-                      itemDrawerOpen ? '!border-[#FACC15] !text-[#FACC15]' : ''
+                      itemDrawerOpen ? 'ring-2 ring-[#FDE047]' : ''
                     }`}
                   >
                     <Package className="h-4 w-4" />
@@ -3383,22 +3988,22 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 )}
 
                 <SakugaButton
-                  variant="ghost"
+                  variant="cedar"
                   disabled={!isPlayerTurn}
                   onClick={() => {
-                    soundFx.playClick();
+                    soundFx.playModalClose();
                     onExitBattle();
                   }}
-                  className="h-12 !px-3 text-xs !border-[#334155] !bg-[#1E293B] !text-[#E2E8F0] hover:!bg-[#991B1B] hover:!text-white whitespace-nowrap"
+                  className="h-12 !px-3 text-xs hover:!brightness-110 whitespace-nowrap"
                 >
-                  <Flag className="h-3.5 w-3.5" />
+                  <Flag className="h-3.5 w-3.5 text-[#FCA5A5]" />
                   Kabur
                 </SakugaButton>
               </div>
 
-              {/* Right Permanent 8-Slot Square HD Jutsu Icon Dock */}
+              {/* Right Permanent 8-Slot Riveted Steel-Framed Jutsu Hotbar */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:justify-end">
-                <div className="mr-1 hidden items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#FACC15] xl:flex">
+                <div className="mr-1 hidden items-center gap-1 font-ns-title ns-outline-sm text-[11px] font-bold uppercase tracking-wider text-[#FFE56B] xl:flex">
                   <Sparkles className="h-3.5 w-3.5" />
                   Jurus
                 </div>
@@ -3411,15 +4016,23 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                       <div
                         key={`empty_slot_${slotIdx}`}
                         aria-hidden="true"
-                        className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-[#334155] bg-[#0B111E]/80 text-[10px] font-bold text-[#475569]"
+                        className="ns-steel-slot relative flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-[5px] opacity-75"
                       >
-                        {slotIdx + 1}
+                        <svg viewBox="0 0 40 40" className="h-full w-full opacity-55">
+                          <path
+                            d="M6 6L34 34M34 6L6 34"
+                            stroke="#190C05"
+                            strokeWidth="6"
+                            strokeLinecap="round"
+                          />
+                        </svg>
                       </div>
                     );
                   }
 
                   const cd = playerUnit.cooldowns[j.id] ?? 0;
-                  const notEnoughCp = playerUnit.cp < j.cpCost;
+                  const effectiveCp = getEffectiveJutsuCpCost(playerUnit, j);
+                  const notEnoughCp = playerUnit.cp < effectiveCp;
                   const disabled = !isPlayerTurn || cd > 0 || notEnoughCp;
                   const elemAccent = j.isKinjutsu
                     ? '#FACC15'
@@ -3446,44 +4059,44 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                         setItemDrawerOpen(false);
                         performJutsu('player', j, selectedTargetUid ?? undefined);
                       }}
-                      title={`${j.name} (${j.cpCost} CP)`}
-                      className={`group relative flex h-[58px] w-[58px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-lg border-2 bg-[#090D16] p-0.5 transition-all cursor-pointer disabled:cursor-not-allowed ${
+                      title={`${j.name} (${effectiveCp} CP)`}
+                      className={`ns-steel-slot group relative flex h-[56px] w-[56px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-[5px] p-0.5 transition-all cursor-pointer disabled:cursor-not-allowed ${
                         j.isKinjutsu
-                          ? 'border-[#FACC15] shadow-[0_0_10px_rgba(250,204,21,0.32)] hover:scale-105'
+                          ? 'ring-2 ring-[#FDE047] hover:scale-105'
                           : j.category === 'genjutsu'
-                          ? 'border-[#A855F7] hover:border-[#F43F5E] hover:scale-105'
-                          : 'border-[#475569] hover:border-[#FACC15] hover:scale-105'
-                      } ${disabled ? 'opacity-50 grayscale-[0.45]' : ''}`}
+                          ? 'ring-1 ring-[#C084FC] hover:ring-2 hover:ring-[#FDE047] hover:scale-105'
+                          : 'hover:ring-2 hover:ring-[#FDE047] hover:scale-105'
+                      } ${disabled ? 'opacity-55 grayscale-[0.45]' : ''}`}
                     >
                       <SkillIcon
                         skillId={j.skillAssetId}
                         category={j.category}
-                        size={48}
+                        size={46}
                         accentColor={elemAccent}
                         alt={j.name}
-                        className="!rounded-md !border-0"
+                        className="!rounded-[3px] !border-0"
                       />
 
                       {/* Corner Element / Genjutsu / Kinjutsu Emblem */}
                       <div className="pointer-events-none absolute left-0.5 top-0.5">
                         <ElementEmblem
                           category={j.isKinjutsu ? 'kinjutsu' : j.category}
-                          size={15}
+                          size={14}
                         />
                       </div>
 
                       {/* Bottom CP Cost Tag */}
                       <div
-                        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-[#090D16]/85 py-[1px] text-center font-mono-num text-[9px] font-extrabold ${
-                          notEnoughCp ? 'text-[#FCA5A5]' : 'text-[#93C5FD]'
+                        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-[#1A0F07]/88 py-[1px] text-center font-mono-num text-[9px] font-extrabold ${
+                          notEnoughCp ? 'text-[#FCA5A5]' : 'text-[#87D8FF]'
                         }`}
                       >
-                        {j.cpCost} CP
+                        {effectiveCp} CP
                       </div>
 
-                      {/* Cooldown Dark Overlay */}
+                      {/* Cooldown Dark Wood Overlay */}
                       {cd > 0 && (
-                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#090D16]/80 font-mono-num text-base font-extrabold text-[#FACC15]">
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#1A0F07]/82 font-mono-num ns-outline-sm text-base font-extrabold text-[#FFE56B]">
                           {cd}
                         </div>
                       )}
@@ -3493,6 +4106,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               </div>
             </div>
           )}
+        </div>
         </div>
       </div>
     </div>

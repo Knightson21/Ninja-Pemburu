@@ -31,13 +31,13 @@ import type {
   MonsterVariantTier,
 } from '../../game/types';
 import { useVfx } from '../vfx/VfxContext';
-import type { RigAnimState } from './shinobiRigEngine';
+import type { ShinobiAnimState } from './ShinobiSprite';
 
 export interface MonsterVectorRigProps {
   species: MonsterRigSpecies;
   name?: string;
   element: ElementType;
-  animState?: RigAnimState;
+  animState?: ShinobiAnimState;
   hpRatio?: number;
   hitFlash?: boolean;
   silhouetteMode?: boolean;

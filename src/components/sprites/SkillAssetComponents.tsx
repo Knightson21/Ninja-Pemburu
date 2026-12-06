@@ -457,12 +457,11 @@ export const SkillIcon: React.FC<SkillIconProps> = ({
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden rounded-lg shadow-sm ${className}`}
+      className={`relative shrink-0 overflow-hidden rounded-[8px] border-2 border-[#16100C] ${className}`}
       style={{
         width: size,
         height: size,
-        border: `1.5px solid ${rimColor}`,
-        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.22), 0 2px 6px rgba(0,0,0,0.45)`,
+        boxShadow: `inset 0 0 0 2px ${rimColor}, inset 0 2px 4px rgba(255,255,255,0.38), 0 2px 5px rgba(14,10,8,0.52)`,
       }}
     >
       <svg
@@ -480,10 +479,10 @@ export const SkillIcon: React.FC<SkillIconProps> = ({
           </radialGradient>
         </defs>
         <rect x="0" y="0" width="64" height="64" fill={`url(#${gradId})`} />
-        {/* Subtle tactical diagonal lacquer sheen */}
-        <path d="M0 0 L42 0 L0 42 Z" fill="#FFFFFF" opacity="0.06" />
-        {/* Inner ink frame */}
-        <rect x="2.5" y="2.5" width="59" height="59" rx="5" fill="none" stroke={pal.rim} strokeOpacity="0.32" strokeWidth="1.2" />
+        {/* Classic Ninja Saga Flash glossy top highlight arc */}
+        <path d="M2 2 H62 V22 Q32 30 2 22 Z" fill="#FFFFFF" opacity="0.18" />
+        {/* Inner bright bevel frame */}
+        <rect x="2.5" y="2.5" width="59" height="59" rx="5" fill="none" stroke={pal.rim} strokeOpacity="0.65" strokeWidth="1.6" />
         {renderSkillArtwork(skillId, resolvedCategory)}
       </svg>
     </div>

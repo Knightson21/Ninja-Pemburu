@@ -1,16 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, CheckCircle2, Info, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, Sparkles, X } from '../sprites/NinjaSagaIcons';
 import type {
   BoneCalibrationOverride,
   ModularRigSubjectId,
   RigCalibrationMap,
 } from '../../game/modularRigSystem';
-import type {
-  RigVariantOverrideMap,
-  RigVariantPatch,
-} from '../../game/shinobiRigVariants';
-import type { Gender } from '../../game/types';
 
 export type VfxQuality = 'penuh' | 'ringan' | 'nonaktif';
 
@@ -51,10 +46,6 @@ interface VfxContextValue {
     overrides: Record<string, BoneCalibrationOverride>
   ) => void;
   resetSubjectCalibration: (subjectId: ModularRigSubjectId) => void;
-  /** Saved per-gender 3/4 Rig Variant overrides (shoulder/waist offsets, z-order, override intensity) */
-  rigVariantOverrides: RigVariantOverrideMap;
-  saveRigVariantOverride: (gender: Gender, patch: RigVariantPatch) => void;
-  resetRigVariantOverride: (gender: Gender) => void;
   pushToast: (toast: Omit<DynamicToastItem, 'id'>) => void;
   dismissToast: (id: string) => void;
   triggerTransition: (options: {
@@ -66,7 +57,6 @@ interface VfxContextValue {
 
 const STORAGE_KEY = 'legenda_shinobi_vfx_quality';
 const RIG_CALIBRATIONS_STORAGE_KEY = 'legenda_shinobi_rig_calibrations_v1';
-const RIG_VARIANTS_STORAGE_KEY = 'legenda_shinobi_rig_variants_v1';
 const HIDE_HEADGEAR_STORAGE_KEY = 'legenda_shinobi_hide_headgear_v1';
 
 const VfxContext = createContext<VfxContextValue | null>(null);
@@ -127,21 +117,6 @@ export const VfxProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           return parsed as RigCalibrationMap;
-        }
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return {};
-  });
-
-  const [rigVariantOverrides, setRigVariantOverrides] = useState<RigVariantOverrideMap>(() => {
-    try {
-      const raw = localStorage.getItem(RIG_VARIANTS_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          return parsed as RigVariantOverrideMap;
         }
       }
     } catch {
@@ -261,31 +236,6 @@ export const VfxProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
-  const saveRigVariantOverride = useCallback((gender: Gender, patch: RigVariantPatch) => {
-    setRigVariantOverrides((prev) => {
-      const next: RigVariantOverrideMap = { ...prev, [gender]: patch };
-      try {
-        localStorage.setItem(RIG_VARIANTS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-
-  const resetRigVariantOverride = useCallback((gender: Gender) => {
-    setRigVariantOverrides((prev) => {
-      const next: RigVariantOverrideMap = { ...prev };
-      delete next[gender];
-      try {
-        localStorage.setItem(RIG_VARIANTS_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }, []);
-
   const effectiveQuality: VfxQuality = prefersReduced ? 'nonaktif' : quality;
 
   const dismissToast = useCallback((id: string) => {
@@ -347,9 +297,6 @@ export const VfxProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       rigCalibrations,
       saveSubjectCalibrations,
       resetSubjectCalibration,
-      rigVariantOverrides,
-      saveRigVariantOverride,
-      resetRigVariantOverride,
       pushToast,
       dismissToast,
       triggerTransition,
@@ -369,9 +316,6 @@ export const VfxProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       rigCalibrations,
       saveSubjectCalibrations,
       resetSubjectCalibration,
-      rigVariantOverrides,
-      saveRigVariantOverride,
-      resetRigVariantOverride,
       pushToast,
       dismissToast,
       triggerTransition,
@@ -414,9 +358,6 @@ export function useVfx(): VfxContextValue {
       rigCalibrations: {},
       saveSubjectCalibrations: () => {},
       resetSubjectCalibration: () => {},
-      rigVariantOverrides: {},
-      saveRigVariantOverride: () => {},
-      resetRigVariantOverride: () => {},
       pushToast: () => {},
       dismissToast: () => {},
       triggerTransition: ({ onMidpoint }) => onMidpoint(),

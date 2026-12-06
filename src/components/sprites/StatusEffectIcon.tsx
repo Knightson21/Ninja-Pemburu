@@ -55,14 +55,31 @@ export const StatusEffectIcon: React.FC<StatusEffectIconProps> = ({
       aria-label={st.label}
     >
       <rect
-        x="1"
-        y="1"
-        width="18"
-        height="18"
-        rx="4"
+        x="0.7"
+        y="0.7"
+        width="18.6"
+        height="18.6"
+        rx="4.4"
+        fill="#16100C"
+      />
+      <rect
+        x="2"
+        y="2"
+        width="16"
+        height="16"
+        rx="3.3"
         fill={st.bg}
         stroke={st.border}
-        strokeWidth="1.4"
+        strokeWidth="1.45"
+      />
+      <rect
+        x="2.8"
+        y="2.5"
+        width="14.4"
+        height="5.2"
+        rx="2"
+        fill="#FFFFFF"
+        opacity="0.22"
       />
 
       {type === 'bakar' && (

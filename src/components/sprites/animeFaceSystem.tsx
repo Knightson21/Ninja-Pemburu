@@ -6,9 +6,10 @@ import { buildPainterlyCharacterPalette } from '../../game/painterlyCharacterPal
 import type { AppearanceConfig, ElementType } from '../../game/types';
 import type { GearMaterialTier } from '../../game/gearVisualizer';
 import { useVfx } from '../vfx/VfxContext';
-import type { RigAnimState } from './shinobiRigEngine';
+import type { ShinobiAnimState } from '../../game/shinobiSpritesheetEngine';
 import type { EyeDynamics2DState } from '../../game/eyeDynamics2D';
-import type { StudioLightAngle } from '../../game/shinobi3dTypes';
+
+export type StudioLightAngle = 'kiri' | 'depan' | 'kanan';
 
 export type AnimeExpression =
   | 'netral'
@@ -92,41 +93,12 @@ export const ANIME_EXPRESSION_LIST: ModularExpressionItem[] = [
 ];
 
 export function expressionFromAnimState(
-  animState: RigAnimState,
-  lowHp = false,
-  combatMode?: CharacterCombatStanceMode
+  _animState: ShinobiAnimState,
+  _lowHp = false,
+  _combatMode?: CharacterCombatStanceMode
 ): AnimeExpression {
-  switch (animState) {
-    case 'attack':
-    case 'ground_slam':
-      return 'marah';
-    case 'run':
-    case 'anticipation':
-    case 'cast':
-    case 'guard_seal':
-    case 'crouch_charge':
-    case 'surge_coil':
-    case 'aerial_leap':
-    case 'ragdoll_combo':
-      return 'fokus';
-    case 'hit':
-    case 'stunned':
-    case 'dead':
-      return 'terluka';
-    case 'dodge':
-    case 'win':
-      return 'senang';
-    case 'static_fullbody':
-    case 'stand':
-    case 'walk':
-      return lowHp || combatMode === 'critical' ? 'lelah' : 'netral';
-    case 'idle':
-    default:
-      if (lowHp || combatMode === 'critical') return 'lelah';
-      if (combatMode === 'charged') return 'fokus';
-      if (combatMode === 'overdrive') return 'serius';
-      return 'serius';
-  }
+  // Classic Ninja Saga: 100% static calm-determined face across all battle & jutsu poses
+  return 'serius';
 }
 
 export const ANIME_ELEMENT_PALETTE: Record<
@@ -248,7 +220,7 @@ export interface PupilTremorConfig {
 export function resolvePupilTremorConfig(params: {
   canAnimate: boolean;
   expression: AnimeExpression;
-  animState?: RigAnimState;
+  animState?: ShinobiAnimState;
   combatMode?: CharacterCombatStanceMode;
   detailLevel?: 'rig' | 'hd';
   headScale?: number;
@@ -328,7 +300,7 @@ export interface AnimeHeadSvgProps {
   bloodlineColor?: string;
   expression: AnimeExpression;
   /** Active skeletal rig animation state (used to tune idle vs combat pupil tremor) */
-  animState?: RigAnimState;
+  animState?: ShinobiAnimState;
   /** Combat stance intensity (normal / critical / charged / overdrive) */
   combatMode?: CharacterCombatStanceMode;
   /** Active 6-head proportion head scale so pupil jitter stays optically calibrated */
@@ -390,7 +362,7 @@ export const AnimeHeadSvg: React.FC<AnimeHeadSvgProps> = ({
   hairBackPivot = [82, 36],
   ahogePivot = [88, 14],
   detailLevel = 'rig',
-  disableAutoBlink = false,
+  disableAutoBlink = true,
   hideHeadgear: hideHeadgearProp,
   headgearPrimaryColor,
   headgearAccentColor,
@@ -3688,7 +3660,7 @@ export const ModularAnimeFaceSvg: React.FC<ModularAnimeFaceSvgProps> = ({
   bloodlineColor,
   expression,
   size = 256,
-  disableAutoBlink = false,
+  disableAutoBlink = true,
   eyeDynamics,
   studioLightAngle,
   svgRef,
@@ -3732,7 +3704,7 @@ export const ModularAnimeFaceSvg: React.FC<ModularAnimeFaceSvgProps> = ({
         </linearGradient>
       </defs>
 
-      {/* 3/4 Angled Semi-Realistic Shinobi Shoulders & Collar */}
+      {/* 3/4 Angled Semi-Realistic Shinobi Shoulders & Collar (Natural 1:1 proportion) */}
       <g>
         <path
           d={
@@ -3768,8 +3740,8 @@ export const ModularAnimeFaceSvg: React.FC<ModularAnimeFaceSvgProps> = ({
         />
       </g>
 
-      {/* Scaled High-Detail 3/4 Ninja Saga Head Centered Inside 256x256 */}
-      <g transform="translate(128, 184) scale(2.35) translate(-90, -76)">
+      {/* Scaled High-Detail 3/4 Ninja Saga Head Centered Inside 256x256 (Natural 1:1 balance) */}
+      <g transform="translate(128, 178) scale(1.92) translate(-90, -76)">
         <AnimeHeadSvg
           uid={uid}
           appearance={norm}

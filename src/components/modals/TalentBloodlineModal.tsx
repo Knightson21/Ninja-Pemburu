@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles } from '../sprites/NinjaSagaIcons';
 import { BLOODLINE_CATALOG, JUTSU_BY_ID, TALENT_CATALOG } from '../../game/catalog';
 import { hasRequiredRank } from '../../game/engine';
 import { soundFx } from '../../game/sound';
@@ -112,7 +112,7 @@ export const TalentBloodlineModal: React.FC<TalentBloodlineModalProps> = ({
 
       {/* Bloodline Section */}
       <div>
-        <h3 className="font-display text-lg font-bold text-[#0F172A]">
+        <h3 className="font-display text-lg font-bold text-[#1A120B]">
           01. Garis Darah Rahasia (Pilih 1 Permanen)
         </h3>
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -131,23 +131,23 @@ export const TalentBloodlineModal: React.FC<TalentBloodlineModalProps> = ({
                 className={`flex h-full flex-col justify-between rounded-xl border-2 p-4 ${
                   isMine
                     ? 'border-[#DC2626] bg-[#FEF2F2]/75'
-                    : 'border-[#CBD5E1] bg-white'
+                    : 'border-[#8A653E] bg-[#FAF0D7]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between text-xs font-bold">
                     <span style={{ color: bl.color }}>{bl.subtitle}</span>
                     {!isMine && (
-                      <span className="font-mono-num text-[#475569]">
+                      <span className="font-mono-num text-[#5C3A21]">
                         {bl.unlockCostGold.toLocaleString('id-ID')}G + {bl.unlockCostTp} TP
                       </span>
                     )}
                   </div>
-                  <h4 className="mt-1 font-display text-base font-bold text-[#0F172A]">
+                  <h4 className="mt-1 font-display text-base font-bold text-[#1A120B]">
                     {bl.name}
                   </h4>
-                  <p className="mt-1 text-xs text-[#475569]">{bl.passiveSummary}</p>
-                  <div className="mt-2 text-[11px] font-semibold text-[#1E293B]">
+                  <p className="mt-1 text-xs text-[#5C3A21]">{bl.passiveSummary}</p>
+                  <div className="mt-2 text-[11px] font-semibold text-[#24160B]">
                     Jurus Khusus: {bl.jutsuIds.map((id) => JUTSU_BY_ID[id]?.name).join(', ')}
                   </div>
                 </div>
@@ -158,7 +158,7 @@ export const TalentBloodlineModal: React.FC<TalentBloodlineModalProps> = ({
                       Garis Darah Aktif (Jurus kedua tersedia di Akademi)
                     </span>
                   ) : lockedOut ? (
-                    <span className="text-xs text-[#64748B]">
+                    <span className="text-xs text-[#7C4A22]">
                       Sudah memilih Garis Darah lain
                     </span>
                   ) : (
@@ -189,7 +189,7 @@ export const TalentBloodlineModal: React.FC<TalentBloodlineModalProps> = ({
 
       {/* Talents Section */}
       <div className="mt-7">
-        <h3 className="font-display text-lg font-bold text-[#0F172A]">
+        <h3 className="font-display text-lg font-bold text-[#1A120B]">
           02. Bakat Pasif Shinobi (Bisa Ditingkatkan Semua)
         </h3>
         <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -205,18 +205,18 @@ export const TalentBloodlineModal: React.FC<TalentBloodlineModalProps> = ({
               <MotionCard
                 key={tal.id}
                 index={idx}
-                className="flex flex-col justify-between rounded-xl border border-[#CBD5E1] bg-white p-4"
+                className="flex flex-col justify-between rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4"
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <h4 className="font-display text-base font-bold text-[#0F172A]">
+                    <h4 className="font-display text-base font-bold text-[#1A120B]">
                       {tal.name}
                     </h4>
                     <span className="font-mono-num text-xs font-bold text-[#2563EB]">
                       Lv.{lv} / {tal.maxLevel}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-[#475569]">{tal.description}</p>
+                  <p className="mt-1 text-xs text-[#5C3A21]">{tal.description}</p>
                   <div className="mt-2 text-xs font-semibold text-[#15803D]">
                     {tal.perLevelBonusText} (Saat ini: +{lv * tal.perLevelValue}%)
                   </div>
@@ -227,7 +227,7 @@ export const TalentBloodlineModal: React.FC<TalentBloodlineModalProps> = ({
                     <span className="text-xs font-bold text-[#15803D]">Sudah Maksimal</span>
                   ) : (
                     <>
-                      <span className="font-mono-num text-xs font-bold text-[#475569]">
+                      <span className="font-mono-num text-xs font-bold text-[#5C3A21]">
                         {costGold.toLocaleString('id-ID')}G + {costTp} TP
                       </span>
                       <SakugaButton

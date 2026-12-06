@@ -1,4 +1,5 @@
 import { EQUIPMENT_BY_ID } from './catalog';
+import { getNinjaSagaHairShopMeta } from './ninjaSagaAssetCatalog';
 import type {
   ArmorStyleType,
   EquipmentDef,
@@ -11,7 +12,7 @@ import type {
   WeaponVisualStyle,
 } from './types';
 
-export type CustomDesignSlot = EquipmentSlot; // 'kepala' | 'badan' | 'vambrace' | 'greaves' | 'senjata'
+export type CustomDesignSlot = 'kepala' | 'badan' | 'vambrace' | 'greaves' | 'senjata';
 
 export const SLOT_LABELS: Record<EquipmentSlot, string> = {
   kepala: 'Kepala',
@@ -19,6 +20,7 @@ export const SLOT_LABELS: Record<EquipmentSlot, string> = {
   vambrace: 'Vambrace',
   greaves: 'Greaves',
   senjata: 'Senjata',
+  aksesori: 'Aksesori (Back Item)',
 };
 
 export const OUTLANDERS_PASSIVE_SKILLS: GearPassiveSkill[] = [
@@ -174,6 +176,12 @@ export const CUSTOM_ARMOR_MODELS: {
   { id: 'jubah_anbu', name: 'Mantel Pengintai ANBU', roleNote: 'Menghindar & Kecepatan' },
   { id: 'zirah_tenno', name: 'Zirah Biomekanik Tenno', roleNote: 'Chakra & Kritis Tinggi' },
   { id: 'jubah_kage', name: 'Jubah Haori Kage', roleNote: 'Serangan & Vitalitas Agung' },
+  { id: 'baju_bayangan_anbu', name: 'Zirah Elit Bayangan', roleNote: 'Hindar & Kritis ANBU' },
+  { id: 'jubah_akatsuki', name: 'Jubah Awan Merah', roleNote: 'Chakra Kelam & Lifesteal' },
+  { id: 'kimono_kitsune', name: 'Kimono Roh Kitsune', roleNote: 'Hindar & Regenerasi CP' },
+  { id: 'zirah_oni_besi', name: 'Zirah Iblis Oni Besi', roleNote: 'Pertahanan & HP Maksimal' },
+  { id: 'zirah_naga_api', name: 'Zirah Sisik Naga Api', roleNote: 'Serangan Bara & Zirah' },
+  { id: 'jubah_raijin', name: 'Jubah Kilat Raijin', roleNote: 'Kecepatan & Petir Agung' },
 ];
 
 export const CUSTOM_VAMBRACE_MODELS: {
@@ -213,8 +221,16 @@ export const CUSTOM_WEAPON_MODELS: {
   { id: 'tombak_naga', name: 'Tombak Naga (Glaive)', roleNote: 'Serangan & HP' },
   { id: 'pedang_petir', name: 'Bilah Kilat Bergigi', roleNote: 'Chakra & Kritis' },
   { id: 'sabit_gelap', name: 'Sabit Wyvern', roleNote: 'Serangan & Menghindar' },
-  { id: 'kipas_raksasa', name: 'Shuriken Fuma Raksasa', roleNote: 'Serangan & Kecepatan' },
+  { id: 'kipas_raksasa', name: 'Kipas Perang Topan', roleNote: 'Serangan & Kecepatan' },
   { id: 'kunai', name: 'Kunai Tempa Elit', roleNote: 'Lincah & Kritis' },
+  { id: 'cakar_besi', name: 'Cakar Baja Tekko-Kagi', roleNote: 'Kritis & Kecepatan Tinggi' },
+  { id: 'shuriken_fuma', name: 'Fuma Shuriken Badai', roleNote: 'Hindar & Kritis Jarak' },
+  { id: 'kusarigama', name: 'Kusarigama Rantai Roh', roleNote: 'Racun & Lifesteal' },
+  { id: 'naginata', name: 'Naginata Shogun Gelap', roleNote: 'Jangkauan & Pertahanan' },
+  { id: 'pedang_besar', name: 'Pedang Pemenggal Oni', roleNote: 'Serangan Berat & Stun' },
+  { id: 'tongkat_bo', name: 'Tongkat Bo Naga Suci', roleNote: 'Hemat CP & Kecepatan' },
+  { id: 'katana_ganda', name: 'Katana Kembar Yin-Yang', roleNote: 'Kombo Kritis & Bakar' },
+  { id: 'palu_petir', name: 'Palu Guntur Raijin', roleNote: 'Hantaman Petir & Stun' },
 ];
 
 export const CUSTOM_COLOR_SWATCHES = [
@@ -350,6 +366,7 @@ export function buildCustomEquipmentDef(draft: CustomDesignDraft): EquipmentDef 
     vambrace: 'Vambrace Pemburu Kustom',
     greaves: 'Greaves Langkah Kustom',
     senjata: 'Senjata Melee Kustom',
+    aksesori: 'Aksesori Punggung Kustom',
   };
   const cleanName = draft.name.trim() || defaultNames[draft.slot];
   const id = `custom_${draft.slot}_${Date.now()}_${Math.floor(Math.random() * 999)}`;
@@ -361,6 +378,7 @@ export function buildCustomEquipmentDef(draft: CustomDesignDraft): EquipmentDef 
     minLevel: preview.minLevel,
     priceGold: preview.catalyst.goldCost,
     source: 'kustom',
+    bgTier: 'emas',
     isCustom: true,
     catalystTier: preview.catalyst.tier,
     createdAt: Date.now(),
@@ -417,11 +435,18 @@ export function getEquippedGearPassiveBonuses(profile: NinjaProfile): {
   maxCpPct: number;
   dodgePct: number;
   monsterDamagePct: number;
+  burnChancePct: number;
+  poisonChancePct: number;
+  stunChancePct: number;
+  lifestealPct: number;
+  hpRegenPerTurnPct: number;
+  cpRegenPerTurnPct: number;
+  cpCostDiscountPct: number;
   activeSkills: GearPassiveSkill[];
   activeSetBonuses: ActiveArmorSetBonus[];
 } {
-  // Simplified 2-slot Ninja Saga equipment: Baju (badan) & Senjata (senjata) only
-  const slots = [profile.equipped.badan, profile.equipped.senjata];
+  // Classic Ninja Saga 3-slot equipment (Baju + Senjata + Aksesori Back Item) + equipped special Headgear
+  const slots = [profile.equipped.badan, profile.equipped.senjata, profile.equipped.aksesori];
   let damagePct = 0;
   let critPct = 0;
   let defensePct = 0;
@@ -429,22 +454,39 @@ export function getEquippedGearPassiveBonuses(profile: NinjaProfile): {
   let maxCpPct = 0;
   let dodgePct = 0;
   let monsterDamagePct = 0;
+  let burnChancePct = 0;
+  let poisonChancePct = 0;
+  let stunChancePct = 0;
+  let lifestealPct = 0;
+  let hpRegenPerTurnPct = 0;
+  let cpRegenPerTurnPct = 0;
+  let cpCostDiscountPct = 0;
   const activeSkills: GearPassiveSkill[] = [];
   const setCounts: Record<string, { name: string; count: number }> = {};
+
+  const applyPassive = (p: GearPassiveSkill) => {
+    damagePct += p.bonusDamagePct ?? 0;
+    critPct += p.bonusCritPct ?? 0;
+    defensePct += p.bonusDefensePct ?? 0;
+    maxHpPct += p.bonusMaxHpPct ?? 0;
+    maxCpPct += p.bonusMaxCpPct ?? 0;
+    dodgePct += p.bonusDodgePct ?? 0;
+    monsterDamagePct += p.bonusMonsterDamagePct ?? 0;
+    burnChancePct += p.burnChancePct ?? 0;
+    poisonChancePct += p.poisonChancePct ?? 0;
+    stunChancePct += p.stunChancePct ?? 0;
+    lifestealPct += p.lifestealPct ?? 0;
+    hpRegenPerTurnPct += p.hpRegenPerTurnPct ?? 0;
+    cpRegenPerTurnPct += p.cpRegenPerTurnPct ?? 0;
+    cpCostDiscountPct += p.cpCostDiscountPct ?? 0;
+    activeSkills.push(p);
+  };
 
   for (const id of slots) {
     const eq = resolveEquipmentById(profile, id);
     if (!eq) continue;
     if (eq.passiveSkill) {
-      const p = eq.passiveSkill;
-      damagePct += p.bonusDamagePct ?? 0;
-      critPct += p.bonusCritPct ?? 0;
-      defensePct += p.bonusDefensePct ?? 0;
-      maxHpPct += p.bonusMaxHpPct ?? 0;
-      maxCpPct += p.bonusMaxCpPct ?? 0;
-      dodgePct += p.bonusDodgePct ?? 0;
-      monsterDamagePct += p.bonusMonsterDamagePct ?? 0;
-      activeSkills.push(p);
+      applyPassive(eq.passiveSkill);
     }
     if (eq.armorSetId) {
       if (!setCounts[eq.armorSetId]) {
@@ -452,6 +494,12 @@ export function getEquippedGearPassiveBonuses(profile: NinjaProfile): {
       }
       setCounts[eq.armorSetId].count += 1;
     }
+  }
+
+  // Also include equipped special Ninja Saga headgear passive (e.g., 6-frame animated gold headgear)
+  const hairMeta = getNinjaSagaHairShopMeta(profile.appearance.ninjaSagaHairId);
+  if (hairMeta?.passiveSkill) {
+    applyPassive(hairMeta.passiveSkill);
   }
 
   const activeSetBonuses: ActiveArmorSetBonus[] = [];
@@ -498,6 +546,13 @@ export function getEquippedGearPassiveBonuses(profile: NinjaProfile): {
     maxCpPct,
     dodgePct,
     monsterDamagePct,
+    burnChancePct: Math.min(60, burnChancePct),
+    poisonChancePct: Math.min(60, poisonChancePct),
+    stunChancePct: Math.min(45, stunChancePct),
+    lifestealPct: Math.min(35, lifestealPct),
+    hpRegenPerTurnPct: Math.min(18, hpRegenPerTurnPct),
+    cpRegenPerTurnPct: Math.min(20, cpRegenPerTurnPct),
+    cpCostDiscountPct: Math.min(40, cpCostDiscountPct),
     activeSkills,
     activeSetBonuses,
   };

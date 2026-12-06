@@ -6,11 +6,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BattleScreen } from './components/battle/BattleScreen';
 import { CharacterCreate } from './components/CharacterCreate';
-import { RigRagdollLabModal } from './components/modals/RigRagdollLabModal';
 import { TitleScreen } from './components/TitleScreen';
 import { VillageHub } from './components/VillageHub';
 import { VfxProvider, useVfx } from './components/vfx';
-import { incrementDailyProgress } from './game/dailySystem';
+import {
+  incrementDailyProgress,
+  markDailyMissionCompleted,
+  normalizeDailyState,
+} from './game/dailySystem';
+import { EQUIPMENT_BY_ID, MATERIAL_BY_ID, MISSION_BY_ID, PET_BY_ID } from './game/catalog';
 import {
   applyXpAndRewards,
   calculateIdlePreview,
@@ -22,15 +26,18 @@ import {
 } from './game/engine';
 import { buildEndlessTowerBattleConfig } from './game/reincarnationSystem';
 import { awardHuntingVictory } from './game/huntingSystem';
-import { rollDynamicBattleLoot } from './game/lootSystem';
+import { RARITY_META, rollDynamicBattleLoot } from './game/lootSystem';
 import { STORY_CHAPTER_BY_ID, normalizeStoryProgress } from './game/storySystem';
+import { prewarmKimetsuBaseSheets } from './game/kimetsuSpritesheetEngine';
 import { soundFx } from './game/sound';
+import { prewarmClassicWeaponSprites } from './game/weaponSpriteExtractor';
 import type {
   AppearanceConfig,
   BattleConfig,
   BattleResultSummary,
   BrokenPartRecord,
   ElementType,
+  EquipmentDef,
   NinjaProfile,
   NinjaRank,
 } from './game/types';
@@ -38,55 +45,13 @@ import type {
 type AppScreen = 'title' | 'create' | 'village' | 'battle';
 
 function LegendaShinobiApp() {
-  const { triggerTransition, pushToast, rigDebugOverlay, toggleRigDebugOverlay } = useVfx();
+  const { triggerTransition, pushToast } = useVfx();
 
   const [slots, setSlots] = useState<SaveSlotsRecord>(() => loadAllSaveSlots());
   const [screen, setScreen] = useState<AppScreen>('title');
   const [creatingSlotId, setCreatingSlotId] = useState<number>(0);
   const [activeSlotId, setActiveSlotId] = useState<number | null>(null);
   const [showOfflineWelcome, setShowOfflineWelcome] = useState(false);
-  const [secretRigLabOpen, setSecretRigLabOpen] = useState(false);
-
-  const rigDebugRef = useRef(rigDebugOverlay);
-  rigDebugRef.current = rigDebugOverlay;
-
-  // Secret developer keyboard shortcuts (hidden from player UI):
-  // Ctrl + Shift + L -> Toggle Lab Rig & Ragdoll
-  // Ctrl + Shift + D -> Toggle Debug Rig Overlay
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey) return;
-      const key = e.key.toLowerCase();
-      if (key === 'l') {
-        e.preventDefault();
-        soundFx.playClick();
-        setSecretRigLabOpen((prev) => !prev);
-      } else if (key === 'd') {
-        e.preventDefault();
-        soundFx.playClick();
-        const nextVal = !rigDebugRef.current;
-        toggleRigDebugOverlay();
-        pushToast({
-          title: `Debug Rig: ${nextVal ? 'AKTIF' : 'NONAKTIF'}`,
-          description: 'Pintasan dev (Ctrl+Shift+D) · Lab Rig (Ctrl+Shift+L).',
-          tone: 'info',
-          durationMs: 2200,
-        });
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pushToast, toggleRigDebugOverlay]);
 
   const [activeBattle, setActiveBattle] = useState<{
     key: number;
@@ -99,6 +64,11 @@ function LegendaShinobiApp() {
 
   const profileRef = useRef<NinjaProfile | null>(activeProfile);
   profileRef.current = activeProfile;
+
+  useEffect(() => {
+    prewarmClassicWeaponSprites();
+    prewarmKimetsuBaseSheets();
+  }, []);
 
   const updateActiveProfile = useCallback((next: NinjaProfile) => {
     const updatedSlots = saveProfileToSlot(next);
@@ -257,8 +227,66 @@ function LegendaShinobiApp() {
       const partsBrokenCount = brokenParts.length;
       const totalScrolls = (config.rewardScrolls ?? 0) + lootResult.bonusScrolls;
 
+      const combinedMaterials = [...lootResult.droppedMaterials];
+      const combinedLootDrops = [...lootResult.lootDrops];
+
+      // Award Classic Ninja Saga Boss Hunting Trophy
+      if (config.classicTrophyMaterialId) {
+        const trophyMat = MATERIAL_BY_ID[config.classicTrophyMaterialId];
+        const star =
+          config.source.type === 'boss'
+            ? config.source.starRank ?? config.source.tier ?? 1
+            : 1;
+        const trophyChance =
+          star >= 2 ? 1 : Math.min(0.95, 0.72 + lootResult.luckSnapshot.totalLuck * 0.0025);
+        if (trophyMat && Math.random() <= trophyChance) {
+          const trophyCount = partsBrokenCount > 0 && star >= 3 ? 2 : 1;
+          const existingIdx = combinedMaterials.findIndex(
+            (m) => m.materialId === trophyMat.id
+          );
+          if (existingIdx >= 0) {
+            combinedMaterials[existingIdx] = {
+              ...combinedMaterials[existingIdx],
+              count: combinedMaterials[existingIdx].count + trophyCount,
+            };
+          } else {
+            combinedMaterials.push({ materialId: trophyMat.id, count: trophyCount });
+          }
+          const trophyRarity = trophyMat.rarity ?? 'epik';
+          combinedLootDrops.push({
+            kind: 'material',
+            itemId: trophyMat.id,
+            name: trophyMat.name,
+            count: trophyCount,
+            rarity: trophyRarity,
+            sourceTag: partsBrokenCount > 0 ? 'pecah_bagian' : 'drop_monster',
+            color: RARITY_META[trophyRarity].accentColor,
+          });
+        }
+      }
+
+      const missionDef =
+        config.source.type === 'mission' ? MISSION_BY_ID[config.source.missionId] : undefined;
+      let dailyMissionBonusApplied = false;
+      if (missionDef?.category === 'harian') {
+        const curDaily = normalizeDailyState(current.dailyState);
+        if (!(curDaily.completedDailyMissionIds ?? []).includes(missionDef.id)) {
+          dailyMissionBonusApplied = true;
+        }
+      }
+
+      const rawRewardXp = dailyMissionBonusApplied
+        ? Math.round(config.rewardXp * 1.5)
+        : config.rewardXp;
+      const rawRewardGold = dailyMissionBonusApplied
+        ? Math.round(config.rewardGold * 1.5)
+        : config.rewardGold;
+      const rawRewardTp = dailyMissionBonusApplied
+        ? Math.round(config.rewardTp * 1.5)
+        : config.rewardTp;
+
       const petXpGained = current.activePetSpeciesId
-        ? Math.round(config.rewardXp * 0.65)
+        ? Math.round(rawRewardXp * 0.65)
         : 0;
 
       const {
@@ -270,15 +298,15 @@ function LegendaShinobiApp() {
         effectivePetXp,
         effectiveGold,
       } = applyXpAndRewards(current, {
-        xp: config.rewardXp,
+        xp: rawRewardXp,
         petXp: petXpGained,
-        gold: config.rewardGold,
-        tp: config.rewardTp,
+        gold: rawRewardGold,
+        tp: rawRewardTp,
         trophies: config.rewardTrophies ?? 0,
         arenaPoints: config.rewardArenaPoints ?? 0,
         jiwaChakra: config.rewardJiwaChakra ?? 0,
         scrolls: totalScrolls,
-        materials: lootResult.droppedMaterials,
+        materials: combinedMaterials,
         consumables: lootResult.droppedConsumables,
       });
 
@@ -286,6 +314,148 @@ function LegendaShinobiApp() {
         ...updated,
         lootPityStreak: lootResult.nextPityStreak,
       };
+      let unlockedPetSpeciesId: string | undefined;
+      let unlockedPetName: string | undefined;
+
+      // Chance to directly unlock Classic Ninja Saga Pet from defeating thematic Classic Bosses
+      if (
+        config.dropPetSpeciesId &&
+        !nextProfile.ownedPets.some((p) => p.speciesId === config.dropPetSpeciesId)
+      ) {
+        const petSpec = PET_BY_ID[config.dropPetSpeciesId];
+        if (petSpec) {
+          const star =
+            config.source.type === 'boss'
+              ? config.source.starRank ?? config.source.tier ?? 1
+              : 1;
+          const effectivePetChance = Math.min(
+            0.85,
+            (config.dropPetChance ?? 0.16) +
+              (star - 1) * 0.04 +
+              lootResult.luckSnapshot.totalLuck * 0.002 +
+              (partsBrokenCount > 0 ? 0.06 : 0)
+          );
+          if (Math.random() < effectivePetChance) {
+            unlockedPetSpeciesId = petSpec.id;
+            unlockedPetName = petSpec.name;
+            nextProfile = {
+              ...nextProfile,
+              ownedPets: [
+                ...nextProfile.ownedPets,
+                {
+                  speciesId: petSpec.id,
+                  nickname: petSpec.name,
+                  level: 1,
+                  xp: 0,
+                  evolved: false,
+                  enhanceLevel: 0,
+                },
+              ],
+              activePetSpeciesId: nextProfile.activePetSpeciesId ?? petSpec.id,
+            };
+            soundFx.playLevelUp();
+            pushToast({
+              title: `Pet Klasik Terbuka: ${petSpec.name}!`,
+              description:
+                'Drop spesial Bos Klasik Ninja Saga berhasil didapatkan! Cek menu Pet untuk membawanya bertarung.',
+              tone: 'levelup',
+            });
+          }
+        }
+      }
+      let unlockedAccessoryId: string | undefined;
+      let unlockedAccessoryName: string | undefined;
+      if (
+        config.dropAccessoryId &&
+        !nextProfile.ownedEquipmentIds.includes(config.dropAccessoryId)
+      ) {
+        const accSpec = EQUIPMENT_BY_ID[config.dropAccessoryId];
+        if (accSpec) {
+          const star =
+            config.source.type === 'boss'
+              ? config.source.starRank ?? config.source.tier ?? 1
+              : 1;
+          const effectiveAccChance = Math.min(
+            0.8,
+            (config.dropAccessoryChance ?? 0.2) +
+              (star - 1) * 0.05 +
+              lootResult.luckSnapshot.totalLuck * 0.002 +
+              (partsBrokenCount > 0 ? 0.08 : 0)
+          );
+          if (Math.random() < effectiveAccChance) {
+            unlockedAccessoryId = accSpec.id;
+            unlockedAccessoryName = accSpec.name;
+            nextProfile = {
+              ...nextProfile,
+              ownedEquipmentIds: [...nextProfile.ownedEquipmentIds, accSpec.id],
+              equipped: {
+                ...nextProfile.equipped,
+                aksesori: nextProfile.equipped.aksesori ?? accSpec.id,
+              },
+            };
+            soundFx.playLevelUp();
+            pushToast({
+              title: `Aksesori Back Item Terbuka: ${accSpec.name}!`,
+              description:
+                'Drop spesial Bos Perburuan berhasil didapatkan! Cek slot Aksesori di Profil atau Rumah Studio.',
+              tone: 'levelup',
+            });
+          }
+        }
+      }
+      let unlockedEquipmentId: string | undefined;
+      let unlockedEquipmentName: string | undefined;
+      let unlockedEquipmentSlot: EquipmentDef['slot'] | undefined;
+      if (config.dropEquipmentPool && config.dropEquipmentPool.length > 0) {
+        const unownedPool = config.dropEquipmentPool.filter(
+          (eqId) =>
+            !nextProfile.ownedEquipmentIds.includes(eqId) && Boolean(EQUIPMENT_BY_ID[eqId])
+        );
+        if (unownedPool.length > 0) {
+          const star =
+            config.source.type === 'boss'
+              ? config.source.starRank ?? config.source.tier ?? 1
+              : 1;
+          const effectiveEquipChance = Math.min(
+            0.85,
+            (config.dropEquipmentChance ?? 0.24) +
+              (star - 1) * 0.05 +
+              lootResult.luckSnapshot.totalLuck * 0.002 +
+              (partsBrokenCount > 0 ? 0.1 : 0)
+          );
+          if (Math.random() < effectiveEquipChance) {
+            const pickedId =
+              unownedPool[Math.floor(Math.random() * unownedPool.length)];
+            const eqSpec = EQUIPMENT_BY_ID[pickedId];
+            if (eqSpec) {
+              unlockedEquipmentId = eqSpec.id;
+              unlockedEquipmentName = eqSpec.name;
+              unlockedEquipmentSlot = eqSpec.slot;
+              const slotLabel =
+                eqSpec.slot === 'badan'
+                  ? 'Armor'
+                  : eqSpec.slot === 'senjata'
+                  ? 'Senjata'
+                  : 'Back Item';
+              nextProfile = {
+                ...nextProfile,
+                ownedEquipmentIds: [...nextProfile.ownedEquipmentIds, eqSpec.id],
+                equipped: {
+                  ...nextProfile.equipped,
+                  [eqSpec.slot]: nextProfile.equipped[eqSpec.slot] ?? eqSpec.id,
+                },
+              };
+              soundFx.playLevelUp();
+              pushToast({
+                title: `Drop Bos Langka (${slotLabel}): ${eqSpec.name}!`,
+                description:
+                  'Perlengkapan eksklusif Bos Perburuan berhasil diperoleh! Pasang di Profil atau Pandai Besi.',
+                tone: 'levelup',
+              });
+            }
+          }
+        }
+      }
       let examPromotedTo: NinjaRank | undefined;
       let examStageCleared: number | undefined;
       let towerFloorCleared: number | undefined;
@@ -303,6 +473,9 @@ function LegendaShinobiApp() {
             ...nextProfile,
             completedMissionIds: [...nextProfile.completedMissionIds, config.source.missionId],
           };
+        }
+        if (missionDef?.category === 'harian') {
+          nextProfile = markDailyMissionCompleted(nextProfile, missionDef.id).nextProfile;
         }
         nextProfile = incrementDailyProgress(nextProfile, 'missionsDone', 1);
       } else if (config.source.type === 'boss') {
@@ -462,7 +635,7 @@ function LegendaShinobiApp() {
         xpGained: effectiveXp,
         petXpGained: effectivePetXp,
         goldGained: effectiveGold,
-        tpGained: config.rewardTp,
+        tpGained: rawRewardTp,
         trophiesGained: config.rewardTrophies ?? 0,
         arenaPointsGained: config.rewardArenaPoints ?? 0,
         jiwaChakraGained: config.rewardJiwaChakra ?? 0,
@@ -475,9 +648,9 @@ function LegendaShinobiApp() {
         levelsGained,
         petLevelsGained,
         petEvolvedNow,
-        droppedMaterials: lootResult.droppedMaterials,
+        droppedMaterials: combinedMaterials,
         droppedConsumables: lootResult.droppedConsumables,
-        lootDrops: lootResult.lootDrops,
+        lootDrops: combinedLootDrops,
         luckSnapshot: lootResult.luckSnapshot,
         pityTriggered: lootResult.pityTriggered,
         monsterClassLabel: lootResult.monsterClassLabel,
@@ -488,6 +661,14 @@ function LegendaShinobiApp() {
         kageCrownedNow,
         partsBrokenCount,
         brokenPartNames,
+        dailyMissionBonusApplied,
+        unlockedPetSpeciesId,
+        unlockedPetName,
+        unlockedAccessoryId,
+        unlockedAccessoryName,
+        unlockedEquipmentId,
+        unlockedEquipmentName,
+        unlockedEquipmentSlot,
       };
     },
     [pushToast, updateActiveProfile]
@@ -553,14 +734,7 @@ function LegendaShinobiApp() {
     );
   }
 
-  return (
-    <>
-      {content}
-      {secretRigLabOpen && (
-        <RigRagdollLabModal onClose={() => setSecretRigLabOpen(false)} />
-      )}
-    </>
-  );
+  return <>{content}</>;
 }
 
 export default function App() {

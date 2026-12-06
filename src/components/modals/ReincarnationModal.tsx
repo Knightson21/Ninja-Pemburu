@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Crown, Flame, RotateCcw, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
+import { Crown, Flame, RotateCcw, ShieldCheck, Sparkles, TrendingUp } from '../sprites/NinjaSagaIcons';
 import { BLOODLINE_BY_ID } from '../../game/catalog';
 import { resolvePlayerEquipmentVisuals } from '../../game/engine';
 import {
@@ -116,7 +116,7 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
       )}
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#CBD5E1] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#8A653E] pb-4">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -125,7 +125,7 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
               setTab('ritual');
             }}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold cursor-pointer whitespace-nowrap ${
-              tab === 'ritual' ? 'bg-[#581C87] text-[#FEF08A]' : 'bg-[#E6EDF6] text-[#0F172A]'
+              tab === 'ritual' ? 'bg-[#581C87] text-[#FEF08A]' : 'bg-[#DFC496] text-[#1A120B]'
             }`}
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -138,7 +138,7 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
               setTab('pohon');
             }}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold cursor-pointer whitespace-nowrap ${
-              tab === 'pohon' ? 'bg-[#1D1614] text-[#FDE047]' : 'bg-[#E6EDF6] text-[#0F172A]'
+              tab === 'pohon' ? 'bg-[#1D1614] text-[#FDE047]' : 'bg-[#DFC496] text-[#1A120B]'
             }`}
           >
             <TrendingUp className="h-3.5 w-3.5" />
@@ -146,7 +146,7 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
           </button>
         </div>
 
-        <div className="font-mono-num text-xs font-bold text-[#475569]">
+        <div className="font-mono-num text-xs font-bold text-[#5C3A21]">
           Gelar:{' '}
           <span className="text-[#581C87]">
             {getReincarnationTitle(reinc.count)}
@@ -194,6 +194,7 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
                 greavesAccentColor={gearVisuals.greavesAccentColor}
                 greavesAuraColor={gearVisuals.greavesAuraColor}
                 greavesTier={gearVisuals.greavesTier}
+                weaponId={gearVisuals.weaponId}
                 weaponStyle={gearVisuals.weaponStyle}
                 weaponPrimaryColor={gearVisuals.weaponPrimaryColor}
                 weaponAccentColor={gearVisuals.weaponAccentColor}
@@ -204,7 +205,7 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
                 size={172}
               />
               <div className="mt-2 text-center">
-                <div className="text-[11px] font-semibold text-[#CBD5E1]">
+                <div className="text-[11px] font-semibold text-[#F5D6A3]">
                   {payout.eligible ? 'Pratinjau Gelar & Aura Berikutnya' : 'Pratinjau Aura Prestige'}
                 </div>
                 <div
@@ -229,7 +230,7 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
                 { r: 'P8+', title: 'Kage Abadi (Tahap ∞)', aura: 'Halo Enam Jalan Prismatik', col: '#7DD3FC' },
               ].map((tier) => (
                 <div key={tier.r} className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-mono-num font-bold text-[#CBD5E1]">
+                  <span className="font-mono-num font-bold text-[#F5D6A3]">
                     {tier.r} · {tier.title}
                   </span>
                   <span className="font-semibold shrink-0" style={{ color: tier.col }}>
@@ -257,13 +258,13 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
               </div>
 
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs">
-                <div className="rounded-lg border border-[#D9C7A8] bg-white p-2.5">
+                <div className="rounded-lg border border-[#D9C7A8] bg-[#FAF0D7] p-2.5">
                   <div className="text-[#5C473B]">Dari Level (Lv.{profile.level})</div>
                   <div className="mt-0.5 font-mono-num text-base font-bold text-[#1E1614]">
                     +{payout.fromLevel}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[#D9C7A8] bg-white p-2.5">
+                <div className="rounded-lg border border-[#D9C7A8] bg-[#FAF0D7] p-2.5">
                   <div className="text-[#5C473B]">
                     Menara (Lt.{profile.towerBestFloor ?? 0}) &amp; HR
                   </div>
@@ -271,7 +272,7 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
                     +{payout.fromTower}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[#D9C7A8] bg-white p-2.5">
+                <div className="rounded-lg border border-[#D9C7A8] bg-[#FAF0D7] p-2.5">
                   <div className="text-[#5C473B]">Penguasaan (P{reinc.count})</div>
                   <div className="mt-0.5 font-mono-num text-base font-bold text-[#1E1614]">
                     +{payout.fromMastery}
@@ -319,14 +320,14 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
             </div>
 
             {/* Ritual Trigger / 2-Step Confirmation */}
-            <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
+            <div className="rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4">
               {!payout.eligible ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-sm font-bold text-[#0F172A]">
+                    <div className="text-sm font-bold text-[#1A120B]">
                       Prestige Terkunci — Capai Gelar Kage Terlebih Dahulu
                     </div>
-                    <div className="text-xs text-[#475569]">
+                    <div className="text-xs text-[#5C3A21]">
                       Selesaikan seluruh Kisah Bab 1–8 di Menara Kage dan tumbangkan Naga Badai
                       Merah agar resmi dinobatkan sebagai Kage Desa Pemburu.
                     </div>
@@ -340,7 +341,7 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
                   <div className="text-sm font-extrabold text-[#581C87]">
                     Konfirmasi Prestige Kage #{reinc.count + 1}?
                   </div>
-                  <p className="text-xs text-[#475569]">
+                  <p className="text-xs text-[#5C3A21]">
                     Kamu akan memperoleh <strong>+{payout.total} Poin Prestige</strong>, gelar{' '}
                     <strong>{nextAura.title}</strong>, lalu memulai kembali dari{' '}
                     <strong>Misi Pertama (Lv.1 Genin)</strong> sambil menyimpan seluruh Kinjutsu,
@@ -364,10 +365,10 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-sm font-bold text-[#0F172A]">
+                    <div className="text-sm font-bold text-[#1A120B]">
                       Siap Melaksanakan Prestige Kage #{reinc.count + 1}
                     </div>
-                    <div className="text-xs text-[#475569]">
+                    <div className="text-xs text-[#5C3A21]">
                       Raih +{payout.total} Poin Prestige &amp; gelar {nextAura.title}, mulai lagi dari Misi Pertama.
                     </div>
                   </div>
@@ -422,7 +423,7 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
                 <MotionCard
                   key={up.id}
                   index={idx}
-                  className="flex flex-col justify-between rounded-xl border border-[#CBD5E1] bg-white p-4"
+                  className="flex flex-col justify-between rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -432,17 +433,17 @@ export const ReincarnationModal: React.FC<ReincarnationModalProps> = ({
                       >
                         {up.subtitle}
                       </span>
-                      <span className="font-mono-num text-sm font-extrabold text-[#0F172A]">
+                      <span className="font-mono-num text-sm font-extrabold text-[#1A120B]">
                         Lv.{lv} / ∞
                       </span>
                     </div>
-                    <h3 className="mt-0.5 font-display text-base font-bold text-[#0F172A]">
+                    <h3 className="mt-0.5 font-display text-base font-bold text-[#1A120B]">
                       {up.name}
                     </h3>
-                    <p className="mt-1 text-xs text-[#475569]">{up.description}</p>
+                    <p className="mt-1 text-xs text-[#5C3A21]">{up.description}</p>
 
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs">
-                      <span className="text-[#475569]">{up.perLevelSummary}</span>
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#C8A575] bg-[#F5E6C8] px-3 py-2 text-xs">
+                      <span className="text-[#5C3A21]">{up.perLevelSummary}</span>
                       <span className="font-mono-num font-bold text-[#15803D]">
                         Aktif: {activeBonusText}
                       </span>

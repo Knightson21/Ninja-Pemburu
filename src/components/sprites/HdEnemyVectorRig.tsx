@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import type { EnemySpriteId } from '../../game/assetRegistry';
 import type {
   AppearanceConfig,
@@ -7,13 +7,60 @@ import type {
   WeaponVisualStyle,
 } from '../../game/types';
 import { useVfx } from '../vfx/VfxContext';
-import { ShinobiSprite } from './ShinobiSprite';
+import { ShinobiSprite, type ShinobiAnimState } from './ShinobiSprite';
 import { SHINOBI_INK } from './animeFaceSystem';
-import { useShinobiRigPose, type RigAnimState } from './shinobiRigEngine';
+
+function useEnemyPulseMotion(
+  animState: ShinobiAnimState,
+  staticMode: boolean,
+  playbackRate: number
+) {
+  const [phase, setPhase] = useState(0);
+  useEffect(() => {
+    if (staticMode) {
+      setPhase(0);
+      return;
+    }
+    const fps = 12 * Math.max(0.25, playbackRate);
+    const stepMs = Math.max(32, Math.round(1000 / fps));
+    const timer = window.setInterval(() => {
+      setPhase((p) => (p + 1) % 24);
+    }, stepMs);
+    return () => window.clearInterval(timer);
+  }, [staticMode, playbackRate]);
+
+  if (staticMode) {
+    return { hipY: 0, hipX: 0, torsoRot: 0, headRot: 0, farUpperArmRot: 0 };
+  }
+  const rad = (phase / 24) * Math.PI * 2;
+  if (animState === 'attack' || animState === 'cast') {
+    const lunge = Math.sin(rad * 2);
+    return {
+      hipY: -Math.abs(lunge) * 3.5,
+      hipX: lunge * 8,
+      torsoRot: lunge * 10,
+      headRot: lunge * 5,
+      farUpperArmRot: lunge * 28,
+    };
+  }
+  if (animState === 'hit') {
+    return { hipY: 1, hipX: -5, torsoRot: -12, headRot: -8, farUpperArmRot: -16 };
+  }
+  if (animState === 'dead') {
+    return { hipY: 4, hipX: 0, torsoRot: 0, headRot: 0, farUpperArmRot: 0 };
+  }
+  return {
+    hipY: Math.sin(rad) * 2.6,
+    hipX: Math.cos(rad) * 1.2,
+    torsoRot: Math.sin(rad) * 2.4,
+    headRot: Math.sin(rad) * 1.8,
+    farUpperArmRot: Math.sin(rad) * 7,
+  };
+}
 
 export interface HdEnemyVectorRigProps {
   spriteId: EnemySpriteId;
-  animState?: RigAnimState;
+  animState?: ShinobiAnimState;
   facing?: 'left' | 'right';
   size?: number;
   scaleOverride?: number;
@@ -528,17 +575,12 @@ export const HdEnemyVectorRig: React.FC<HdEnemyVectorRigProps> = ({
 
   const humanoid = HUMANOID_ENEMY_BLUEPRINTS[spriteId];
 
-  // Always call pose hook unconditionally so hooks order never changes
-  const pose = useShinobiRigPose(animState, {
-    staticMode: isStatic,
-    playbackRate,
-  });
+  // Always call motion hook unconditionally so hooks order never changes
+  const pose = useEnemyPulseMotion(animState, isStatic, playbackRate);
 
   if (humanoid) {
     const finalScale = scaleOverride ?? humanoid.scale ?? 1.0;
-    const renderSize = Math.round(size * Math.min(1.22, Math.max(0.84, finalScale)));
-    const sx = humanoid.bodyScaleX ?? 1;
-    const sy = humanoid.bodyScaleY ?? 1;
+    const renderSize = Math.round(size * Math.min(1.1, Math.max(0.94, finalScale)));
     const isHumanoidAttack = animState === 'attack' || animState === 'cast';
     const isPoison = spriteId === 'ene_04';
     const isFireMace = spriteId === 'ene_02';
@@ -598,30 +640,21 @@ export const HdEnemyVectorRig: React.FC<HdEnemyVectorRigProps> = ({
           </svg>
         )}
 
-        <div
-          style={{
-            transform: sx !== 1 || sy !== 1 ? `scale(${sx}, ${sy})` : undefined,
-            transformOrigin: 'bottom center',
-          }}
-        >
-          <ShinobiSprite
-            appearance={humanoid.appearance}
-            element={humanoid.element}
-            outfitPrimary={humanoid.outfitPrimary}
-            outfitAccent={humanoid.outfitAccent}
-            weaponStyle={humanoid.weaponStyle}
-            backStyle={humanoid.backStyle}
-            bloodlineColor={humanoid.bloodlineColor}
-            facing={facing}
-            animState={animState}
-            size={renderSize}
-            staticPreview={staticPreview}
-            forceRig
-            hitFlash={hitFlash}
-            silhouetteMode={silhouetteMode}
-            rigOptions={{ playbackRate }}
-          />
-        </div>
+        <ShinobiSprite
+          appearance={humanoid.appearance}
+          element={humanoid.element}
+          outfitPrimary={humanoid.outfitPrimary}
+          outfitAccent={humanoid.outfitAccent}
+          weaponStyle={humanoid.weaponStyle}
+          backStyle={humanoid.backStyle}
+          bloodlineColor={humanoid.bloodlineColor}
+          facing={facing}
+          animState={animState}
+          size={renderSize}
+          staticPreview={staticPreview}
+          hitFlash={hitFlash}
+          silhouetteMode={silhouetteMode}
+        />
       </div>
     );
   }

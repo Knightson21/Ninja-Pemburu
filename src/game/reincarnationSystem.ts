@@ -368,6 +368,7 @@ export function executeReincarnation(profile: NinjaProfile): {
     vambrace: isCustomId(profile.equipped.vambrace) ? profile.equipped.vambrace : 'v_balut_pemula',
     greaves: isCustomId(profile.equipped.greaves) ? profile.equipped.greaves : 'g_sandal_pemula',
     senjata: isCustomId(profile.equipped.senjata) ? profile.equipped.senjata : 'w_kunai_besi',
+    aksesori: undefined as string | undefined,
   };
 
   const previewProfileWithNextReinc: NinjaProfile = {

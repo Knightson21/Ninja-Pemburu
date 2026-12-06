@@ -6,7 +6,7 @@ import {
   Sparkles,
   CheckCircle2,
   Grid2x2,
-} from 'lucide-react';
+} from '../sprites/NinjaSagaIcons';
 import { ELEMENT_INFO } from '../../game/catalog';
 import { soundFx } from '../../game/sound';
 import type { AppearanceConfig, ElementType } from '../../game/types';

@@ -15,7 +15,7 @@ import {
   Swords,
   Timer,
   Users,
-} from 'lucide-react';
+} from '../sprites/NinjaSagaIcons';
 import { ELEMENT_INFO } from '../../game/catalog';
 import { applyXpAndRewards, hasRequiredRank } from '../../game/engine';
 import { soundFx } from '../../game/sound';
@@ -33,6 +33,7 @@ import {
 } from '../../game/storySystem';
 import type { BattleConfig, NinjaProfile } from '../../game/types';
 import { ElementEmblem } from '../sprites/ElementEmblem';
+import { NpcHostBanner } from '../sprites/NpcPortrait';
 import { ModalShell } from '../ui/ModalShell';
 import { ImpactButton, MotionCard, useVfx } from '../vfx';
 
@@ -269,7 +270,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
       onClose={onClose}
       rightSlot={
         <div className="flex items-center gap-3 text-xs font-bold">
-          <span className="inline-flex items-center gap-1 rounded bg-[#1E293B] px-2.5 py-1 text-[#FDE047]">
+          <span className="inline-flex items-center gap-1 rounded bg-[#5E381B] px-2.5 py-1 text-[#FDE047]">
             <Crown className="h-3.5 w-3.5" />
             Reputasi Kage: {storyState.kageReputation}
           </span>
@@ -279,14 +280,16 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
         </div>
       }
     >
+      <NpcHostBanner buildingId="kisah" className="mb-3" />
+
       {/* CANDIDATE STATUS STRIP */}
-      <div className="mb-4 grid grid-cols-1 gap-2.5 rounded-xl border border-[#CBD5E1] bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#0F172A] p-3.5 text-xs text-white sm:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-2.5 rounded-xl border border-[#8A653E] bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#0F172A] p-3.5 text-xs text-white sm:grid-cols-3">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#DC2626]/20 border border-[#DC2626]/60 text-[#FCA5A5]">
             <BookOpen className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-[11px] text-[#94A3B8]">Syarat Story Ujian Chunin</div>
+            <div className="text-[11px] text-[#E7CFA7]">Syarat Story Ujian Chunin</div>
             <div className="font-bold text-white">
               Babak I: {chuninProg.done}/{chuninProg.total} Bab{' '}
               {chuninProg.done === chuninProg.total ? '✓ Siap' : '(Bab 1–3)'}
@@ -299,7 +302,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
             <Award className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-[11px] text-[#94A3B8]">Syarat Story Ujian Jounin</div>
+            <div className="text-[11px] text-[#E7CFA7]">Syarat Story Ujian Jounin</div>
             <div className="font-bold text-white">
               Babak II: {jouninProg.done}/{jouninProg.total} Bab{' '}
               {jouninProg.done === jouninProg.total ? '✓ Siap' : '(Bab 4–6)'}
@@ -312,7 +315,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
             <Crown className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-[11px] text-[#94A3B8]">Status Gelar Kage</div>
+            <div className="text-[11px] text-[#E7CFA7]">Status Gelar Kage</div>
             <div className="font-bold text-[#FDE047]">
               {profile.rank === 'Kage' || storyState.kageCandidateUnlocked
                 ? 'Kage Desa Pemburu · Prestige Terbuka!'
@@ -325,7 +328,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
       {/* MODE 1: CHAPTER LIST */}
       {phase.mode === 'list' && (
         <>
-          <div className="flex flex-wrap gap-2 border-b border-[#CBD5E1] pb-3">
+          <div className="flex flex-wrap gap-2 border-b border-[#8A653E] pb-3">
             {[
               { act: 1 as const, label: 'Babak I · Syarat Chunin (Lv.1–20)' },
               { act: 2 as const, label: 'Babak II · Syarat Jounin (Lv.22–40)' },
@@ -341,7 +344,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                 className={`rounded-lg px-3.5 py-2 text-xs font-bold cursor-pointer transition-colors ${
                   actFilter === tab.act
                     ? 'bg-[#DC2626] text-white'
-                    : 'bg-[#E6EDF6] text-[#0F172A] hover:bg-[#CBD5E1]'
+                    : 'bg-[#DFC496] text-[#1A120B] hover:bg-[#CBD5E1]'
                 }`}
               >
                 {tab.label}
@@ -364,8 +367,8 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                     done
                       ? 'border-[#15803D]/55 bg-[#F0FDF4]'
                       : lock.unlocked
-                      ? 'border-[#CBD5E1] bg-white'
-                      : 'border-[#CBD5E1] bg-[#F1F5F9] opacity-85'
+                      ? 'border-[#8A653E] bg-[#FAF0D7]'
+                      : 'border-[#8A653E] bg-[#F1F5F9] opacity-85'
                   }`}
                 >
                   <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
@@ -378,7 +381,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                           <IconComp className="h-3.5 w-3.5" />
                           {meta.label}
                         </span>
-                        <span className="font-mono-num text-[#475569]">
+                        <span className="font-mono-num text-[#5C3A21]">
                           Min Lv.{chapter.minLevel}
                           {chapter.requiredRank ? ` · Pangkat ${chapter.requiredRank}` : ''}
                         </span>
@@ -390,13 +393,13 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                         )}
                       </div>
 
-                      <h3 className="mt-1.5 font-display text-lg font-extrabold text-[#0F172A]">
+                      <h3 className="mt-1.5 font-display text-lg font-extrabold text-[#1A120B]">
                         {chapter.title}
                       </h3>
-                      <p className="mt-0.5 text-xs font-semibold text-[#475569]">
+                      <p className="mt-0.5 text-xs font-semibold text-[#5C3A21]">
                         {chapter.subtitle}
                       </p>
-                      <p className="mt-1.5 text-xs text-[#334155] leading-relaxed">
+                      <p className="mt-1.5 text-xs text-[#3A2315] leading-relaxed">
                         {chapter.narrativeIntro}
                       </p>
 
@@ -423,7 +426,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
 
                     <div className="flex shrink-0 flex-col items-end gap-2">
                       {chapter.huntBattle?.enemies[0]?.hdPortraitUrl && (
-                        <div className="h-20 w-28 overflow-hidden rounded-lg border-2 border-[#D99B26] bg-[#0F172A] shadow">
+                        <div className="h-20 w-28 overflow-hidden rounded-lg border-2 border-[#D99B26] bg-[#432612] shadow">
                           <img
                             src={chapter.huntBattle.enemies[0].hdPortraitUrl}
                             alt={chapter.huntBattle.enemies[0].name}
@@ -470,20 +473,20 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
 
       {/* MODE 2: STORY BRIEFING */}
       {phase.mode === 'briefing' && (
-        <div className="rounded-2xl border-2 border-[#1E293B] bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+        <div className="rounded-2xl border-2 border-[#1E293B] bg-[#FAF0D7] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#C8A575] pb-3">
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-[#DC2626]">
                 {phase.chapter.actTitle}
               </div>
-              <h3 className="font-display text-xl font-extrabold text-[#0F172A]">
+              <h3 className="font-display text-xl font-extrabold text-[#1A120B]">
                 {phase.chapter.title}
               </h3>
             </div>
             <button
               type="button"
               onClick={() => setPhase({ mode: 'list' })}
-              className="rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#334155] hover:bg-[#E2E8F0] cursor-pointer"
+              className="rounded-lg border border-[#8A653E] bg-[#F5E6C8] px-3 py-1.5 text-xs font-bold text-[#3A2315] hover:bg-[#E2E8F0] cursor-pointer"
             >
               ← Daftar Bab
             </button>
@@ -491,7 +494,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
 
           <div className="mt-4 flex flex-col gap-4 md:flex-row">
             {phase.chapter.huntBattle?.enemies[0]?.hdPortraitUrl && (
-              <div className="w-full shrink-0 overflow-hidden rounded-xl border-2 border-[#D99B26] bg-[#0F172A] md:w-64">
+              <div className="w-full shrink-0 overflow-hidden rounded-xl border-2 border-[#D99B26] bg-[#432612] md:w-64">
                 <img
                   src={phase.chapter.huntBattle.enemies[0].hdPortraitUrl}
                   alt={phase.chapter.huntBattle.enemies[0].name}
@@ -502,7 +505,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                   <div className="font-bold text-[#FDE047]">
                     {phase.chapter.huntBattle.monsterClass}
                   </div>
-                  <div className="mt-1 flex items-center gap-1.5 text-[#CBD5E1]">
+                  <div className="mt-1 flex items-center gap-1.5 text-[#F5D6A3]">
                     <span>Kelemahan:</span>
                     <ElementEmblem category={phase.chapter.huntBattle.weaknessElement} size={16} />
                     <strong className="text-white">
@@ -517,7 +520,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
             )}
 
             <div className="flex-1">
-              <p className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-sm leading-relaxed text-[#1E293B]">
+              <p className="rounded-xl border border-[#C8A575] bg-[#F5E6C8] p-4 text-sm leading-relaxed text-[#24160B]">
                 “{phase.chapter.narrativeIntro}”
               </p>
 
@@ -588,17 +591,17 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
         const passTarget = phase.chapter.politicalPassTotal ?? 165;
 
         return (
-          <div className="rounded-2xl border-2 border-[#1E293B] bg-white p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+          <div className="rounded-2xl border-2 border-[#1E293B] bg-[#FAF0D7] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#C8A575] pb-3">
               <div>
                 <div className="text-xs font-bold uppercase text-[#B45309]">
                   Sidang Politik Dewan Tetua · Agenda {Math.min(phase.dilemmaIdx + 1, dilemmas.length)}/{dilemmas.length}
                 </div>
-                <h3 className="font-display text-lg font-extrabold text-[#0F172A]">
+                <h3 className="font-display text-lg font-extrabold text-[#1A120B]">
                   {phase.chapter.title}
                 </h3>
               </div>
-              <div className="font-mono-num text-xs font-extrabold text-[#0F172A]">
+              <div className="font-mono-num text-xs font-extrabold text-[#1A120B]">
                 Skor Dewan: <span className={totalScore >= passTarget ? 'text-[#15803D]' : 'text-[#DC2626]'}>{totalScore}</span> / {passTarget} (Syarat Lulus)
               </div>
             </div>
@@ -612,8 +615,8 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
               ].map((m) => {
                 const IconM = m.icon;
                 return (
-                  <div key={m.label} className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3">
-                    <div className="flex items-center justify-between text-xs font-bold text-[#1E293B]">
+                  <div key={m.label} className="rounded-xl border border-[#8A653E] bg-[#F5E6C8] p-3">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#24160B]">
                       <span className="inline-flex items-center gap-1.5">
                         <IconM className="h-3.5 w-3.5" style={{ color: m.color }} />
                         {m.label}
@@ -660,7 +663,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setPhase({ mode: 'list' })}
-                    className="rounded-lg border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-bold text-[#334155] cursor-pointer"
+                    className="rounded-lg border border-[#8A653E] bg-[#FAF0D7] px-4 py-2 text-xs font-bold text-[#3A2315] cursor-pointer"
                   >
                     Kembali
                   </button>
@@ -669,9 +672,9 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
             ) : (
               current && (
                 <div className="mt-5">
-                  <div className="rounded-xl border border-[#1E293B] bg-[#0F172A] p-4 text-white">
+                  <div className="rounded-xl border border-[#1E293B] bg-[#432612] p-4 text-white">
                     <div className="text-xs font-bold text-[#FDE047]">
-                      {current.speaker} · <span className="text-[#94A3B8]">{current.role}</span>
+                      {current.speaker} · <span className="text-[#E7CFA7]">{current.role}</span>
                     </div>
                     <p className="mt-1.5 text-sm leading-relaxed text-[#F1F5F9]">
                       “{current.situation}”
@@ -684,12 +687,12 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                         key={ch.label}
                         type="button"
                         onClick={() => handlePoliticalChoice(ch)}
-                        className="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#F8FAFC] p-3.5 text-left transition-all hover:border-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+                        className="w-full rounded-xl border-2 border-[#8A653E] bg-[#F5E6C8] p-3.5 text-left transition-all hover:border-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
                       >
-                        <div className="font-display text-sm font-extrabold text-[#0F172A]">
+                        <div className="font-display text-sm font-extrabold text-[#1A120B]">
                           {ch.label}
                         </div>
-                        <div className="mt-0.5 text-xs text-[#475569]">{ch.summary}</div>
+                        <div className="mt-0.5 text-xs text-[#5C3A21]">{ch.summary}</div>
                       </button>
                     ))}
                   </div>
@@ -708,7 +711,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
         const pctTime = Math.max(0, Math.round((timeLeft / currentRound.timeLimitSec) * 100));
 
         return (
-          <div className="rounded-2xl border-2 border-[#1E293B] bg-[#0F172A] p-5 text-white">
+          <div className="rounded-2xl border-2 border-[#1E293B] bg-[#432612] p-5 text-white">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#334155] pb-3">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-[#38BDF8]">
@@ -717,16 +720,16 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                 <h3 className="font-display text-lg font-extrabold text-white">
                   {currentRound.jutsuTitle}
                 </h3>
-                <p className="text-xs text-[#94A3B8]">{currentRound.description}</p>
+                <p className="text-xs text-[#E7CFA7]">{currentRound.description}</p>
               </div>
               <div className="flex items-center gap-3 font-mono-num text-xs font-bold">
-                <span className="inline-flex items-center gap-1 rounded bg-[#1E293B] px-2.5 py-1 text-[#FDE047]">
+                <span className="inline-flex items-center gap-1 rounded bg-[#5E381B] px-2.5 py-1 text-[#FDE047]">
                   <Flame className="h-3.5 w-3.5 text-[#F97316]" />
                   Kombo: {streak}x
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded px-2.5 py-1 ${
-                    timeLeft <= 5 ? 'bg-[#DC2626] text-white animate-pulse' : 'bg-[#1E293B] text-[#7DD3FC]'
+                    timeLeft <= 5 ? 'bg-[#DC2626] text-white animate-pulse' : 'bg-[#5E381B] text-[#7DD3FC]'
                   }`}
                 >
                   <Timer className="h-3.5 w-3.5" />
@@ -736,7 +739,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
             </div>
 
             {/* Timer Bar */}
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#1E293B]">
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#5E381B]">
               <div
                 className="h-full transition-all duration-300"
                 style={{
@@ -751,7 +754,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
               className={`mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border-2 p-4 ${
                 wrongFlash
                   ? 'border-[#EF4444] bg-[#450A0A]/70'
-                  : 'border-[#334155] bg-[#111827]'
+                  : 'border-[#334155] bg-[#3E2412]'
               }`}
             >
               {currentRound.sequence.map((sealId, idx) => {
@@ -765,8 +768,8 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                       completed
                         ? 'border-[#22C55E] bg-[#14532D]/80 text-[#BBF7D0]'
                         : active
-                        ? 'scale-105 border-[#FACC15] bg-[#1E293B] text-white shadow-[0_0_16px_rgba(250,204,21,0.45)]'
-                        : 'border-[#334155] bg-[#0B1120] text-[#64748B]'
+                        ? 'scale-105 border-[#FACC15] bg-[#5E381B] text-white shadow-[0_0_16px_rgba(250,204,21,0.45)]'
+                        : 'border-[#334155] bg-[#0B1120] text-[#7C4A22]'
                     }`}
                   >
                     <span className="font-display text-2xl font-black leading-none">
@@ -803,7 +806,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setPhase({ mode: 'list' })}
-                    className="rounded-lg border border-[#475569] bg-[#1E293B] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                    className="rounded-lg border border-[#475569] bg-[#5E381B] px-4 py-2 text-xs font-bold text-white cursor-pointer"
                   >
                     Kembali
                   </button>
@@ -811,7 +814,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
               </div>
             ) : (
               <>
-                <div className="mt-4 text-center text-xs font-semibold text-[#CBD5E1]">
+                <div className="mt-4 text-center text-xs font-semibold text-[#F5D6A3]">
                   Klik segel yang disorot emas:{' '}
                   <strong className="text-[#FDE047]">
                     {HAND_SEAL_BY_ID[currentRound.sequence[stepIdx]]?.romaji} (
@@ -826,7 +829,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                       key={seal.id}
                       type="button"
                       onClick={() => handleSealClick(seal.id)}
-                      className="group flex flex-col items-center rounded-xl border border-[#334155] bg-[#1E293B] px-2 py-2.5 text-center transition-all hover:-translate-y-0.5 hover:border-[#FACC15] hover:bg-[#273449] active:scale-95 cursor-pointer"
+                      className="group flex flex-col items-center rounded-xl border border-[#334155] bg-[#5E381B] px-2 py-2.5 text-center transition-all hover:-translate-y-0.5 hover:border-[#FACC15] hover:bg-[#273449] active:scale-95 cursor-pointer"
                     >
                       <span
                         className="flex h-9 w-9 items-center justify-center rounded-lg text-lg font-black text-white shadow"
@@ -835,7 +838,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
                         {seal.kanji}
                       </span>
                       <span className="mt-1 text-xs font-extrabold text-white">{seal.romaji}</span>
-                      <span className="text-[10px] text-[#94A3B8]">{seal.indoName}</span>
+                      <span className="text-[10px] text-[#E7CFA7]">{seal.indoName}</span>
                     </button>
                   ))}
                 </div>
@@ -856,7 +859,7 @@ export const StoryCampaignModal: React.FC<StoryCampaignModalProps> = ({
             “{phase.summaryText}”
           </p>
           {phase.firstClear && (
-            <div className="mt-4 inline-flex flex-wrap justify-center gap-3 rounded-xl border border-[#86EFAC] bg-white px-4 py-2.5 font-mono-num text-xs font-extrabold text-[#15803D]">
+            <div className="mt-4 inline-flex flex-wrap justify-center gap-3 rounded-xl border border-[#86EFAC] bg-[#FAF0D7] px-4 py-2.5 font-mono-num text-xs font-extrabold text-[#15803D]">
               <span>+{phase.chapter.rewardXp.toLocaleString('id-ID')} XP</span>
               <span>+{phase.chapter.rewardGold.toLocaleString('id-ID')} Gold</span>
               <span>+{phase.chapter.rewardTp} TP</span>

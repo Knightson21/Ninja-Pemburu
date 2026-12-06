@@ -66,7 +66,7 @@ export interface JutsuDef {
   isUtility?: boolean;
 }
 
-export type EquipmentSlot = 'kepala' | 'badan' | 'vambrace' | 'greaves' | 'senjata';
+export type EquipmentSlot = 'kepala' | 'badan' | 'vambrace' | 'greaves' | 'senjata' | 'aksesori';
 export type WeaponVisualStyle =
   | 'kunai'
   | 'katana'
@@ -75,7 +75,15 @@ export type WeaponVisualStyle =
   | 'sabit_gelap'
   | 'pedang_petir'
   | 'pedang_api'
-  | 'tombak_naga';
+  | 'tombak_naga'
+  | 'pedang_besar'
+  | 'tongkat_bo'
+  | 'shuriken_fuma'
+  | 'cakar_besi'
+  | 'kusarigama'
+  | 'naginata'
+  | 'katana_ganda'
+  | 'palu_petir';
 
 export type VambraceVisualStyle =
   | 'balut_kain'
@@ -99,7 +107,22 @@ export type BackVisualStyle =
   | 'pedang_punggung'
   | 'jubah_angin'
   | 'sayap_api'
-  | 'cincin_petir';
+  | 'cincin_petir'
+  | 'sayap_gagak'
+  | 'labu_pasir'
+  | 'kipas_perang'
+  | 'perisai_genbu'
+  | 'ekor_kitsune'
+  | 'panji_shogun'
+  | 'rantai_jiwa'
+  | 'drum_raijin'
+  | 'sayap_naga'
+  | 'aura_pedang_terbang'
+  | 'lentera_roh'
+  | 'shuriken_punggung'
+  | 'jubah_api_suci'
+  | 'kendi_sake_oni'
+  | 'sayap_kristal';
 
 export type MonsterPartSlot = 'head' | 'body' | 'tail';
 export type MonsterPhase = 'normal' | 'rage' | 'critical';
@@ -133,6 +156,8 @@ export interface FinalRagdollTrigger {
   brokenOnFinishingBlow?: boolean;
 }
 
+export type EquipmentBgTier = 'putih' | 'emas';
+
 export interface GearPassiveSkill {
   id: string;
   name: string;
@@ -144,6 +169,14 @@ export interface GearPassiveSkill {
   bonusMaxCpPct?: number;
   bonusDodgePct?: number;
   bonusMonsterDamagePct?: number;
+  /** Active combat effects (signature of Premium / Gold-background Ninja Saga gear) */
+  burnChancePct?: number;
+  poisonChancePct?: number;
+  stunChancePct?: number;
+  lifestealPct?: number;
+  hpRegenPerTurnPct?: number;
+  cpRegenPerTurnPct?: number;
+  cpCostDiscountPct?: number;
 }
 
 export interface EquipmentDef {
@@ -155,6 +188,10 @@ export interface EquipmentDef {
   priceTrophies?: number;
   craftRecipe?: { materialId: string; count: number }[];
   source: 'toko' | 'boss' | 'arena' | 'kustom';
+  /** Classic Ninja Saga slot visual tier: 'putih' (standard) vs 'emas' (premium with active effect) */
+  bgTier?: EquipmentBgTier;
+  /** Links a Baju item directly to one of the 18 authentic Ninja Saga PNG costume sets */
+  ninjaSagaCostumeId?: string;
   description: string;
   bonusDamage: number;
   bonusMaxHp: number;
@@ -174,7 +211,7 @@ export interface EquipmentDef {
   /** Monster set identifier for 2-piece & 4-piece set bonus */
   armorSetId?: string;
   armorSetName?: string;
-  /** Outlanders-inspired forge passive skill */
+  /** Outlanders-inspired / Ninja Saga passive & combat skill */
   passiveSkill?: GearPassiveSkill;
   /** Custom Atelier equipment fields */
   isCustom?: boolean;
@@ -205,6 +242,8 @@ export interface MaterialDef {
   partSlot?: MonsterPartSlot;
   sellValueGold?: number;
   sourceSpecies?: MonsterRigSpecies;
+  isClassicHuntMaterial?: boolean;
+  isClassicTrophy?: boolean;
 }
 
 export type FaceAccessoryType =
@@ -235,7 +274,13 @@ export type ArmorStyleType =
   | 'zirah_samurai'
   | 'jubah_anbu'
   | 'zirah_tenno'
-  | 'jubah_kage';
+  | 'jubah_kage'
+  | 'jubah_akatsuki'
+  | 'zirah_naga_api'
+  | 'jubah_raijin'
+  | 'zirah_oni_besi'
+  | 'kimono_kitsune'
+  | 'baju_bayangan_anbu';
 
 export type ArenaTimeTheme = 'sunset' | 'dusk' | 'crimson';
 
@@ -243,8 +288,10 @@ export type Gender = 'pria' | 'wanita';
 
 export interface AppearanceConfig {
   gender: Gender;
-  hairStyle: number; // 0..9
+  hairStyle: number; // 0..9 (10 Gaya per Gender)
   hairColor: string;
+  /** Warna ujung rambut opsional untuk efek ombre dua-nada khas tiap gaya rambut */
+  hairTipColor?: string;
   skinColor: string;
   headbandColor: string;
   faceStyle?: number; // 0..7 (8 Pilihan Wajah 3/4 Ninja Saga)
@@ -303,6 +350,13 @@ export interface PetSpeciesDef {
   evolvedName: string;
   element: ElementType;
   visualType: PetVisualType;
+  /** Authentic transparent PNG or chroma-keyed Classic Ninja Saga Pet sprite */
+  spriteImageUrl?: string;
+  /** Optional chroma-key backdrop color to strip cleanly on canvas */
+  spriteChromaKey?: 'green' | 'magenta';
+  origin?: 'original' | 'classic_ns';
+  /** Classic Hunting House boss IDs that can drop/unlock this Pet on victory */
+  unlockBossIds?: string[];
   primaryColor: string;
   accentColor: string;
   priceGold: number;
@@ -413,18 +467,36 @@ export interface EnemyTemplate {
   spriteId?: EnemySpriteId;
   spriteScale?: number;
   hdPortraitUrl?: string;
+  /** Authentic transparent PNG cutout for Classic Ninja Saga Hunting House Bosses */
+  classicSpriteUrl?: string;
   monsterRigSpecies?: MonsterRigSpecies;
   monsterSize?: 'small' | 'large';
   breakablePartLabel?: string;
   starRank?: number;
   variantTier?: MonsterVariantTier;
+  /** True for stationary training dummies (Enemy 01) that never attack back */
+  cannotAttack?: boolean;
 }
 
 export type BattleBackdrop = 'forest' | 'volcano' | 'arena';
 
+export type MissionCategory = 'peringkat' | 'event_spesial' | 'harian' | 'latihan_tp';
+
+export interface MissionDialogueLine {
+  speaker: string;
+  role?: string;
+  text: string;
+  tone?: 'npc' | 'ally' | 'enemy' | 'narrator';
+}
+
 export interface MissionDef {
   id: string;
+  missionCode?: string;
   rank: 'D' | 'C' | 'B' | 'A' | 'S';
+  category?: MissionCategory;
+  arcName?: string;
+  clientName?: string;
+  clientRole?: string;
   title: string;
   minLevel: number;
   requiredRank?: NinjaRank;
@@ -434,8 +506,11 @@ export interface MissionDef {
   rewardXp: number;
   rewardGold: number;
   rewardTp: number;
+  rewardScrolls?: number;
   dropMaterialId?: string;
   dropChance?: number;
+  introDialogue?: MissionDialogueLine[];
+  outroDialogue?: MissionDialogueLine[];
 }
 
 export interface BossDef {
@@ -454,6 +529,17 @@ export interface BossDef {
   dropCountMin: number;
   dropCountMax: number;
   hdPortraitUrl?: string;
+  /** Transparent PNG cutout URL for Classic Ninja Saga Hunting House bosses */
+  classicSpriteUrl?: string;
+  origin?: 'original' | 'classic_ns';
+  trophyMaterialId?: string;
+  dropPetSpeciesId?: string;
+  dropPetChance?: number;
+  dropAccessoryId?: string;
+  dropAccessoryChance?: number;
+  /** Pool perlengkapan bos (Armor, Senjata, Back Item) yang bisa drop langsung dari bos ini */
+  dropEquipmentPool?: string[];
+  dropEquipmentChance?: number;
   hunterRankStars?: number;
   monsterClass?: string;
   weaknessElement?: ElementType;
@@ -552,6 +638,7 @@ export interface DailyState {
   streakClaimedToday: boolean;
   freeSpinsLeft: number;
   paidSpinsToday: number;
+  completedDailyMissionIds?: string[];
 }
 
 export interface DailyTaskDef {
@@ -640,12 +727,15 @@ export interface NinjaProfile {
   learnedJutsuIds: string[];
   equippedJutsuIds: string[];
   ownedEquipmentIds: string[];
+  /** Special shop-purchased Ninja Saga headgears (topeng & animated 6-frame); classic hairs are always free */
+  ownedHairIds?: string[];
   equipped: {
     kepala: string;
     badan: string;
     vambrace: string;
     greaves: string;
     senjata: string;
+    aksesori?: string;
   };
   consumables: Record<string, number>;
   materials: Record<string, number>;
@@ -689,6 +779,12 @@ export interface ComputedStats {
   dodgeChance: number;
   hpRegenPerTurn: number;
   cpRegenPerTurn: number;
+  /** Active combat effects aggregated from equipped gold-tier Baju, Senjata, & Headgear */
+  burnChancePct?: number;
+  poisonChancePct?: number;
+  stunChancePct?: number;
+  lifestealPct?: number;
+  cpCostDiscountPct?: number;
 }
 
 export interface BattleUnit {
@@ -743,6 +839,7 @@ export interface BattleUnit {
     | 'dead';
   // Visual fields (5-Slot Equipment: Kepala, Badan, Vambrace, Greaves, Senjata Melee)
   appearance?: AppearanceConfig;
+  weaponId?: string;
   weaponStyle?: WeaponVisualStyle;
   weaponPrimaryColor?: string;
   weaponAccentColor?: string;
@@ -779,6 +876,7 @@ export interface BattleUnit {
   spriteId?: EnemySpriteId;
   spriteScale?: number;
   hdPortraitUrl?: string;
+  classicSpriteUrl?: string;
   monsterRigSpecies?: MonsterRigSpecies;
   monsterSize?: 'small' | 'large';
   breakablePartLabel?: string;
@@ -794,6 +892,13 @@ export interface BattleUnit {
   activeTelegraph?: MonsterTelegraphState | null;
   reincarnationCount?: number;
   bonusMonsterDamagePct?: number;
+  burnChancePct?: number;
+  poisonChancePct?: number;
+  stunChancePct?: number;
+  lifestealPct?: number;
+  cpCostDiscountPct?: number;
+  /** True for stationary training dummies (Enemy 01) that never attack back */
+  cannotAttack?: boolean;
 }
 
 export type BattleSourceKind =
@@ -823,6 +928,21 @@ export interface BattleConfig {
   dropChance?: number;
   dropCountMin?: number;
   dropCountMax?: number;
+  classicTrophyMaterialId?: string;
+  dropPetSpeciesId?: string;
+  dropPetChance?: number;
+  dropAccessoryId?: string;
+  dropAccessoryChance?: number;
+  dropEquipmentPool?: string[];
+  dropEquipmentChance?: number;
+  missionDialogue?: {
+    arcName?: string;
+    clientName?: string;
+    clientRole?: string;
+    intro: MissionDialogueLine[];
+    outro: MissionDialogueLine[];
+  };
+  isDailyMissionBonus?: boolean;
   source: BattleSourceKind;
 }
 
@@ -882,6 +1002,14 @@ export interface BattleResultSummary {
   kageCrownedNow?: boolean;
   partsBrokenCount?: number;
   brokenPartNames?: string[];
+  dailyMissionBonusApplied?: boolean;
+  unlockedPetSpeciesId?: string;
+  unlockedPetName?: string;
+  unlockedAccessoryId?: string;
+  unlockedAccessoryName?: string;
+  unlockedEquipmentId?: string;
+  unlockedEquipmentName?: string;
+  unlockedEquipmentSlot?: EquipmentSlot;
 }
 
 export interface FloatingText {
@@ -895,6 +1023,7 @@ export interface VfxEvent {
   id: string;
   targetUid: string;
   category: JutsuCategory | 'heal' | 'slash';
+  jutsuId?: string;
   skillAssetId?: SkillAssetId;
   deliveryMode?: JutsuDeliveryMode;
   fromSide?: 'pemain' | 'musuh';
@@ -908,6 +1037,7 @@ export type VillageBuildingId =
   | 'dojo_idle'
   | 'akademi'
   | 'toko'
+  | 'bengkel'
   | 'rekrut'
   | 'pet'
   | 'perburuan'

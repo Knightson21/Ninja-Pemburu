@@ -1,13 +1,13 @@
 import React from 'react';
 import { ELEMENT_INFO } from '../../game/catalog';
 import type { ElementType } from '../../game/types';
-import type { RigAnimState } from './shinobiRigEngine';
+import type { ShinobiAnimState } from './ShinobiSprite';
 
 interface MonsterHuntStageSpriteProps {
   name: string;
   imageUrl: string;
   element: ElementType;
-  animState: RigAnimState;
+  animState: ShinobiAnimState;
   hpRatio: number;
   hitFlash?: boolean;
   silhouetteMode?: boolean;

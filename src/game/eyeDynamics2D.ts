@@ -1,6 +1,5 @@
-import type { AnimeExpression } from '../components/sprites/animeFaceSystem';
-import type { RigAnimState } from '../components/sprites/shinobiRigEngine';
-import type { StudioLightAngle } from './shinobi3dTypes';
+import type { AnimeExpression, StudioLightAngle } from '../components/sprites/animeFaceSystem';
+import type { ShinobiAnimState } from './shinobiSpritesheetEngine';
 
 /**
  * ============================================================================
@@ -80,7 +79,7 @@ export interface EvaluateEyeDynamics2DParams {
   timeSec: number;
   /** Time spent in the current animation state (seconds) */
   stateTimeSec: number;
-  animState: RigAnimState;
+  animState: ShinobiAnimState;
   expression: AnimeExpression;
   /** Combined world head rotation (torsoRot + headRot) in degrees */
   headRotDeg: number;

@@ -1,4 +1,4 @@
-import type { Gender, LootRarity } from './types';
+import type { GearPassiveSkill, Gender, LootRarity } from './types';
 
 /**
  * ============================================================================
@@ -485,6 +485,144 @@ export const NINJA_SAGA_HAIRS: NinjaSagaHairDef[] = [
 export const NINJA_SAGA_HAIR_BY_ID: Record<string, NinjaSagaHairDef> = Object.fromEntries(
   NINJA_SAGA_HAIRS.map((h) => [h.id, h])
 );
+
+export interface NinjaSagaHairShopMeta {
+  isShopItem: boolean;
+  bgTier: 'putih' | 'emas';
+  minLevel: number;
+  priceGold: number;
+  bonusDamage: number;
+  bonusMaxHp: number;
+  bonusMaxCp: number;
+  bonusCrit: number;
+  bonusDodge: number;
+  bonusSpeed: number;
+  description?: string;
+  effectLabel?: string;
+  passiveSkill?: GearPassiveSkill;
+  burnChancePct?: number;
+  poisonChancePct?: number;
+  stunChancePct?: number;
+  lifestealPct?: number;
+  hpRegenPerTurnPct?: number;
+  cpRegenPerTurnPct?: number;
+  cpCostDiscountPct?: number;
+}
+
+const TOPENG_SHOP_TABLE: Record<string, Omit<NinjaSagaHairShopMeta, 'isShopItem' | 'bgTier'>> = {
+  '150_0': { minLevel: 10, priceGold: 750, bonusDamage: 0, bonusMaxHp: 0, bonusMaxCp: 0, bonusCrit: 0, bonusDodge: 0, bonusSpeed: 0, description: 'Topeng klasik bergaya shinobi (Bg Putih kosmetik).' },
+  '187_0': { minLevel: 10, priceGold: 900, bonusDamage: 0, bonusMaxHp: 0, bonusMaxCp: 0, bonusCrit: 0, bonusDodge: 0, bonusSpeed: 0, description: 'Penutup kepala ringan bergaya desa (Bg Putih kosmetik).' },
+  '168_0': { minLevel: 10, priceGold: 1350, bonusDamage: 6, bonusMaxHp: 35, bonusMaxCp: 20, bonusCrit: 2, bonusDodge: 2, bonusSpeed: 2, description: 'Topeng tempur pemula dengan peningkatan serangan & ketahanan.' },
+  '166_0': { minLevel: 20, priceGold: 2600, bonusDamage: 12, bonusMaxHp: 70, bonusMaxCp: 35, bonusCrit: 4, bonusDodge: 3, bonusSpeed: 3, description: 'Topeng pengintai Chunin penambah presisi dan ketangkasan.' },
+  '243_0': { minLevel: 20, priceGold: 2900, bonusDamage: 14, bonusMaxHp: 60, bonusMaxCp: 45, bonusCrit: 5, bonusDodge: 4, bonusSpeed: 4, description: 'Topeng regu cepat dengan fokus kritis & kecepatan.' },
+  '283_0': { minLevel: 20, priceGold: 3100, bonusDamage: 16, bonusMaxHp: 65, bonusMaxCp: 45, bonusCrit: 5, bonusDodge: 3, bonusSpeed: 4, description: 'Topeng besi ringan penajam serangan dasar.' },
+  '294_0': { minLevel: 30, priceGold: 5400, bonusDamage: 22, bonusMaxHp: 110, bonusMaxCp: 65, bonusCrit: 6, bonusDodge: 5, bonusSpeed: 5, description: 'Topeng taktis Jounin untuk keseimbangan tempur.' },
+  '318_0': { minLevel: 30, priceGold: 5800, bonusDamage: 26, bonusMaxHp: 120, bonusMaxCp: 60, bonusCrit: 7, bonusDodge: 4, bonusSpeed: 5, description: 'Topeng pemburu elit penambah daya dobrak.' },
+  '319_0': { minLevel: 30, priceGold: 6100, bonusDamage: 20, bonusMaxHp: 155, bonusMaxCp: 70, bonusCrit: 5, bonusDodge: 4, bonusSpeed: 4, description: 'Topeng zirah pelindung dengan bonus HP tinggi.' },
+  '320_0': { minLevel: 40, priceGold: 9800, bonusDamage: 32, bonusMaxHp: 170, bonusMaxCp: 90, bonusCrit: 8, bonusDodge: 6, bonusSpeed: 7, description: 'Topeng bayangan kelas master untuk pertempuran cepat.' },
+  '326_0': { minLevel: 40, priceGold: 10400, bonusDamage: 36, bonusMaxHp: 210, bonusMaxCp: 85, bonusCrit: 7, bonusDodge: 4, bonusSpeed: 5, description: 'Topeng perang baja dengan kekuatan serangan dan HP tinggi.' },
+  '346_0': { minLevel: 40, priceGold: 10800, bonusDamage: 34, bonusMaxHp: 165, bonusMaxCp: 105, bonusCrit: 9, bonusDodge: 7, bonusSpeed: 7, description: 'Topeng pengawal elit berfokus chakra & kritis.' },
+  '375_0': { minLevel: 50, priceGold: 16800, bonusDamage: 46, bonusMaxHp: 260, bonusMaxCp: 120, bonusCrit: 10, bonusDodge: 5, bonusSpeed: 7, description: 'Topeng veteran tingkat tinggi dengan daya tahan kokoh.' },
+  '377_0': { minLevel: 50, priceGold: 17500, bonusDamage: 50, bonusMaxHp: 220, bonusMaxCp: 135, bonusCrit: 11, bonusDodge: 7, bonusSpeed: 8, description: 'Topeng komandan tempur penambah daya serang besar.' },
+  '392_0': { minLevel: 50, priceGold: 18200, bonusDamage: 48, bonusMaxHp: 230, bonusMaxCp: 125, bonusCrit: 11, bonusDodge: 8, bonusSpeed: 9, description: 'Topeng grandmaster berkecepatan dan kelincahan tinggi.' },
+};
+
+const ANIM_HEAD_SHOP_TABLE: Record<string, Omit<NinjaSagaHairShopMeta, 'isShopItem' | 'bgTier'>> = {
+  '301_0': { minLevel: 20, priceGold: 5800, bonusDamage: 20, bonusMaxHp: 90, bonusMaxCp: 60, bonusCrit: 6, bonusDodge: 4, bonusSpeed: 5, effectLabel: 'Visor Fokus: Hemat 8% biaya CP semua jurus', cpCostDiscountPct: 8 },
+  '350_0': { minLevel: 20, priceGold: 6200, bonusDamage: 18, bonusMaxHp: 100, bonusMaxCp: 80, bonusCrit: 5, bonusDodge: 6, bonusSpeed: 5, effectLabel: 'Kitsune Sian: Pulih +3% CP setiap giliran', cpRegenPerTurnPct: 3 },
+  '293_0': { minLevel: 30, priceGold: 10800, bonusDamage: 28, bonusMaxHp: 145, bonusMaxCp: 95, bonusCrit: 7, bonusDodge: 6, bonusSpeed: 6, effectLabel: 'Tirai Emas: Pulih +3% HP & +3% CP tiap giliran', hpRegenPerTurnPct: 3, cpRegenPerTurnPct: 3 },
+  '302_0': { minLevel: 30, priceGold: 11400, bonusDamage: 32, bonusMaxHp: 135, bonusMaxCp: 90, bonusCrit: 8, bonusDodge: 7, bonusSpeed: 7, effectLabel: 'Kabut Kasa: 18% peluang Racun saat menyerang', poisonChancePct: 18 },
+  '355_0': { minLevel: 30, priceGold: 11900, bonusDamage: 34, bonusMaxHp: 130, bonusMaxCp: 95, bonusCrit: 9, bonusDodge: 6, bonusSpeed: 8, effectLabel: 'Kilat Jambul: 16% peluang Pingsan saat menyerang', stunChancePct: 16 },
+  '349_0': { minLevel: 40, priceGold: 18500, bonusDamage: 42, bonusMaxHp: 195, bonusMaxCp: 120, bonusCrit: 10, bonusDodge: 6, bonusSpeed: 7, effectLabel: 'Topeng Iblis: 10% Lifesteal HP setiap serangan', lifestealPct: 10 },
+  '358_0': { minLevel: 40, priceGold: 19200, bonusDamage: 44, bonusMaxHp: 185, bonusMaxCp: 125, bonusCrit: 11, bonusDodge: 7, bonusSpeed: 8, effectLabel: 'Rubah Api: 22% peluang Bakar saat menyerang', burnChancePct: 22 },
+  '360_0': { minLevel: 40, priceGold: 19800, bonusDamage: 38, bonusMaxHp: 220, bonusMaxCp: 140, bonusCrit: 9, bonusDodge: 8, bonusSpeed: 8, effectLabel: 'Giok Rimba: Pulih +4% HP tiap giliran & 18% Racun', hpRegenPerTurnPct: 4, poisonChancePct: 18 },
+  '171_0': { minLevel: 50, priceGold: 29500, bonusDamage: 56, bonusMaxHp: 250, bonusMaxCp: 160, bonusCrit: 12, bonusDodge: 7, bonusSpeed: 9, effectLabel: 'Aura Api Emas: 26% peluang Bakar & +4% Regen CP', burnChancePct: 26, cpRegenPerTurnPct: 4 },
+  '359_0': { minLevel: 50, priceGold: 31200, bonusDamage: 60, bonusMaxHp: 280, bonusMaxCp: 155, bonusCrit: 13, bonusDodge: 6, bonusSpeed: 8, effectLabel: 'Naga Merah: 12% Lifesteal & 22% peluang Bakar', lifestealPct: 12, burnChancePct: 22 },
+  '364_0': { minLevel: 60, priceGold: 43500, bonusDamage: 68, bonusMaxHp: 310, bonusMaxCp: 190, bonusCrit: 14, bonusDodge: 9, bonusSpeed: 11, effectLabel: 'Rajawali Emas: 20% peluang Pingsan & Hemat 12% CP', stunChancePct: 20, cpCostDiscountPct: 12 },
+  '365_0': { minLevel: 60, priceGold: 45800, bonusDamage: 72, bonusMaxHp: 345, bonusMaxCp: 185, bonusCrit: 14, bonusDodge: 8, bonusSpeed: 10, effectLabel: 'Ksatria Bara: Pulih +5% HP/giliran & 25% peluang Bakar', hpRegenPerTurnPct: 5, burnChancePct: 25 },
+  '388_0': { minLevel: 70, priceGold: 62000, bonusDamage: 84, bonusMaxHp: 390, bonusMaxCp: 225, bonusCrit: 16, bonusDodge: 10, bonusSpeed: 12, effectLabel: 'Mecha Merah: Hemat 16% CP & 22% peluang Pingsan', cpCostDiscountPct: 16, stunChancePct: 22 },
+  '309_0': { minLevel: 70, priceGold: 66000, bonusDamage: 88, bonusMaxHp: 410, bonusMaxCp: 240, bonusCrit: 17, bonusDodge: 10, bonusSpeed: 12, effectLabel: 'Mahkota Bara Dewa: 14% Lifesteal, 28% Bakar & +5% Regen CP', lifestealPct: 14, burnChancePct: 28, cpRegenPerTurnPct: 5 },
+};
+
+export function isFreeClassicHair(hairId?: string): boolean {
+  if (!hairId) return true;
+  const def = NINJA_SAGA_HAIR_BY_ID[hairId];
+  if (!def) return true;
+  return def.category === 'klasik' || def.category === 'kunoichi';
+}
+
+const FREE_HAIR_META: NinjaSagaHairShopMeta = {
+  isShopItem: false,
+  bgTier: 'putih',
+  minLevel: 1,
+  priceGold: 0,
+  bonusDamage: 0,
+  bonusMaxHp: 0,
+  bonusMaxCp: 0,
+  bonusCrit: 0,
+  bonusDodge: 0,
+  bonusSpeed: 0,
+  description: 'Gaya rambut klasik gratis di Rumah Shinobi.',
+};
+
+export function getNinjaSagaHairShopMeta(
+  hairOrId: NinjaSagaHairDef | string | undefined
+): NinjaSagaHairShopMeta {
+  const hair =
+    typeof hairOrId === 'string'
+      ? NINJA_SAGA_HAIR_BY_ID[hairOrId]
+      : hairOrId;
+  if (!hair || hair.category === 'klasik' || hair.category === 'kunoichi') {
+    return FREE_HAIR_META;
+  }
+  if (hair.category === 'animasi') {
+    const row = ANIM_HEAD_SHOP_TABLE[hair.id] ?? {
+      minLevel: 30,
+      priceGold: 12000,
+      bonusDamage: 30,
+      bonusMaxHp: 140,
+      bonusMaxCp: 90,
+      bonusCrit: 8,
+      bonusDodge: 6,
+      bonusSpeed: 6,
+      effectLabel: 'Aura Emas: +3% Regen HP & CP tiap giliran',
+      hpRegenPerTurnPct: 3,
+      cpRegenPerTurnPct: 3,
+    };
+    const [rawName, ...rest] = (row.effectLabel ?? 'Efek Premium: Aura aktif di pertempuran').split(':');
+    const passiveSkill: GearPassiveSkill = {
+      id: `hair_passive_${hair.id}`,
+      name: rawName.trim(),
+      description: rest.join(':').trim() || row.effectLabel || 'Efek tempur aktif',
+      burnChancePct: row.burnChancePct,
+      poisonChancePct: row.poisonChancePct,
+      stunChancePct: row.stunChancePct,
+      lifestealPct: row.lifestealPct,
+      hpRegenPerTurnPct: row.hpRegenPerTurnPct,
+      cpRegenPerTurnPct: row.cpRegenPerTurnPct,
+      cpCostDiscountPct: row.cpCostDiscountPct,
+    };
+    return {
+      isShopItem: true,
+      bgTier: 'emas',
+      description: row.effectLabel ?? 'Headgear animasi 6-frame premium (Bg Emas ★).',
+      passiveSkill,
+      ...row,
+    };
+  }
+  const row = TOPENG_SHOP_TABLE[hair.id] ?? {
+    minLevel: 20,
+    priceGold: 2800,
+    bonusDamage: 12,
+    bonusMaxHp: 65,
+    bonusMaxCp: 35,
+    bonusCrit: 4,
+    bonusDodge: 3,
+    bonusSpeed: 3,
+    description: 'Topeng tempur standar Toko Desa (Bg Putih).',
+  };
+  return { isShopItem: true, bgTier: 'putih', ...row };
+}
 
 export function getDefaultNinjaSagaCostume(gender: Gender): NinjaSagaCostumeId {
   return gender === 'wanita' ? 'set_01_1' : 'set_01_0';

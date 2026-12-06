@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FlipHorizontal2, Gauge, Play, RotateCcw } from 'lucide-react';
+import { FlipHorizontal2, Gauge, Play, RotateCcw } from '../sprites/NinjaSagaIcons';
 import {
   ENEMY_SPRITE_LIST,
   SKILL_ASSET_LIST,

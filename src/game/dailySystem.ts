@@ -191,6 +191,7 @@ export function createFreshDailyState(now: Date = new Date()): DailyState {
     streakClaimedToday: false,
     freeSpinsLeft: 1,
     paidSpinsToday: 0,
+    completedDailyMissionIds: [],
   };
 }
 
@@ -210,6 +211,7 @@ export function normalizeDailyState(state?: DailyState, now: Date = new Date()):
       claimedTaskIds: state.claimedTaskIds ?? [],
       freeSpinsLeft: state.freeSpinsLeft ?? 1,
       paidSpinsToday: state.paidSpinsToday ?? 0,
+      completedDailyMissionIds: state.completedDailyMissionIds ?? [],
     };
   }
 
@@ -233,6 +235,28 @@ export function normalizeDailyState(state?: DailyState, now: Date = new Date()):
     streakClaimedToday: false,
     freeSpinsLeft: 1,
     paidSpinsToday: 0,
+    completedDailyMissionIds: [],
+  };
+}
+
+export function markDailyMissionCompleted(
+  profile: NinjaProfile,
+  missionId: string
+): { nextProfile: NinjaProfile; wasFirstToday: boolean } {
+  const daily = normalizeDailyState(profile.dailyState);
+  const completed = daily.completedDailyMissionIds ?? [];
+  if (completed.includes(missionId)) {
+    return { nextProfile: { ...profile, dailyState: daily }, wasFirstToday: false };
+  }
+  return {
+    nextProfile: {
+      ...profile,
+      dailyState: {
+        ...daily,
+        completedDailyMissionIds: [...completed, missionId],
+      },
+    },
+    wasFirstToday: true,
   };
 }
 

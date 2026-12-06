@@ -462,7 +462,8 @@ export function buildSmallMonsterHuntConfig(
 export function buildLargeMonsterHuntConfig(boss: BossDef, rawStar: number): BattleConfig {
   const { star, band, hpMult, atkMult, defMult, rewardMult } = getStarMultipliers(rawStar);
   const meta = getStarRankMeta(star);
-  const rigSpecies = getBossRigSpecies(boss.id);
+  const isClassicBoss = Boolean(boss.classicSpriteUrl);
+  const rigSpecies = isClassicBoss ? undefined : getBossRigSpecies(boss.id);
   const variantTier =
     star >= 21 ? 'legenda' : star >= 16 ? 'apex' : star >= 11 ? 'tetua' : star >= 6 ? 'alfa' : 'standar';
 
@@ -477,7 +478,8 @@ export function buildLargeMonsterHuntConfig(boss: BossDef, rawStar: number): Bat
     speed: Math.round(u.speed + (star - 1) * 2.5),
     critChance: Math.min(55, u.critChance + (star - 1) * 2),
     hdPortraitUrl: u.isBoss ? boss.hdPortraitUrl ?? u.hdPortraitUrl : u.hdPortraitUrl,
-    monsterRigSpecies: u.isBoss ? rigSpecies : u.monsterRigSpecies,
+    classicSpriteUrl: u.isBoss ? boss.classicSpriteUrl ?? u.classicSpriteUrl : u.classicSpriteUrl,
+    monsterRigSpecies: isClassicBoss ? undefined : u.isBoss ? rigSpecies : u.monsterRigSpecies,
     monsterSize: u.isBoss ? 'large' : 'small',
     breakablePartLabel: u.isBoss ? boss.breakablePart ?? 'Tanduk & Zirah' : undefined,
     starRank: star,
@@ -486,9 +488,44 @@ export function buildLargeMonsterHuntConfig(boss: BossDef, rawStar: number): Bat
 
   const enemies = [scaleUnit(boss.enemy), ...(boss.minions ?? []).map(scaleUnit)];
 
+  const BOSS_ACCESSORY_DROPS = [
+    'acc_boss_perisai_genbu',
+    'acc_boss_gulungan_baja',
+    'acc_boss_ekor_kitsune',
+    'acc_boss_sayap_api',
+    'acc_boss_panji_shogun',
+    'acc_boss_cincin_raijin_kage',
+  ] as const;
+  const fallbackAccId =
+    boss.dropAccessoryId ??
+    (boss.minLevel >= 40
+      ? 'acc_boss_cincin_raijin_kage'
+      : boss.minLevel >= 30
+      ? 'acc_boss_panji_shogun'
+      : boss.minLevel >= 24
+      ? 'acc_boss_sayap_api'
+      : boss.minLevel >= 18
+      ? 'acc_boss_ekor_kitsune'
+      : boss.minLevel >= 12
+      ? 'acc_boss_gulungan_baja'
+      : BOSS_ACCESSORY_DROPS[0]);
+
+  const fallbackEquipmentPool: string[] =
+    boss.dropEquipmentPool && boss.dropEquipmentPool.length > 0
+      ? boss.dropEquipmentPool
+      : boss.minLevel >= 55
+      ? ['a_ns_jubah_raijin', 'w_ns_palu_petir', 'acc_ns_drum_raijin', 'acc_ns_jubah_api_suci']
+      : boss.minLevel >= 40
+      ? ['a_ns_zirah_naga_api', 'w_ns_katana_ganda', 'acc_ns_sayap_naga', 'acc_ns_sayap_kristal']
+      : boss.minLevel >= 28
+      ? ['a_ns_zirah_oni_besi', 'w_ns_pedang_besar', 'acc_ns_aura_pedang_terbang', 'a_ns_kimono_kitsune']
+      : boss.minLevel >= 18
+      ? ['a_ns_jubah_akatsuki', 'w_ns_naginata', 'w_ns_kusarigama', 'acc_ns_kendi_sake_oni']
+      : ['a_ns_baju_bayangan_anbu', 'w_ns_cakar_besi', 'w_ns_shuriken_fuma', 'acc_ns_shuriken_punggung'];
+
   return {
-    title: `Large Monster · ${boss.name} (★${star})`,
-    subtitle: `${meta.tierName} · Pecahkan ${boss.breakablePart ?? 'bagian tubuhnya'} untuk menjatuhkan material langka!`,
+    title: `${isClassicBoss ? 'Bos Klasik Ninja Saga' : 'Large Monster'} · ${boss.name} (★${star})`,
+    subtitle: `${meta.tierName} · Pecahkan ${boss.breakablePart ?? 'bagian tubuhnya'} untuk menjatuhkan material, trofi & perlengkapan bos langka!`,
     backdrop: boss.backdrop,
     enemies,
     allowParty: true,
@@ -502,6 +539,13 @@ export function buildLargeMonsterHuntConfig(boss: BossDef, rawStar: number): Bat
     dropChance: 1.0,
     dropCountMin: boss.dropCountMin + Math.floor((star - 1) * 0.7),
     dropCountMax: boss.dropCountMax + Math.floor((star - 1) * 1.25),
+    classicTrophyMaterialId: boss.trophyMaterialId,
+    dropPetSpeciesId: boss.dropPetSpeciesId,
+    dropPetChance: boss.dropPetChance,
+    dropAccessoryId: fallbackAccId,
+    dropAccessoryChance: boss.dropAccessoryChance ?? 0.2,
+    dropEquipmentPool: fallbackEquipmentPool,
+    dropEquipmentChance: boss.dropEquipmentChance ?? 0.24,
     source: { type: 'boss', bossId: boss.id, tier: star, huntKind: 'large', starRank: star },
   };
 }

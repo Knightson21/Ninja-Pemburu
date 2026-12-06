@@ -1,4 +1,4 @@
-import type { RigAnimState } from '../components/sprites/shinobiRigEngine';
+import type { ShinobiAnimState } from './shinobiSpritesheetEngine';
 import type { JutsuDef, JutsuDeliveryMode } from './types';
 
 export type JutsuApproachMode =
@@ -12,7 +12,7 @@ export type JutsuSealPose = 'guard_seal' | 'crouch_charge' | 'cast' | 'none';
 
 export interface JutsuChoreographySpec {
   /** Primary body pose executed when unleashing the jutsu */
-  rigPose: RigAnimState;
+  rigPose: ShinobiAnimState;
   /** Whether the shinobi dashes up to the enemy (with back-hop return) or casts in place */
   approach: JutsuApproachMode;
   /** Optional quick preparatory hand-seal or stance before unleashing */

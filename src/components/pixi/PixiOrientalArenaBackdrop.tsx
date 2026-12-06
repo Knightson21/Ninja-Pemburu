@@ -9,6 +9,8 @@ export interface OrientalArenaBackdropHandle {
 export interface PixiOrientalArenaBackdropProps {
   theme: ArenaTimeTheme;
   backdropUrl?: string;
+  mirrorX?: boolean;
+  filterCss?: string;
   className?: string;
 }
 
@@ -224,7 +226,7 @@ function drawToriiGate(
 export const PixiOrientalArenaBackdrop = forwardRef<
   OrientalArenaBackdropHandle,
   PixiOrientalArenaBackdropProps
->(({ theme, backdropUrl, className = '' }, ref) => {
+>(({ theme, backdropUrl, mirrorX = false, filterCss, className = '' }, ref) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { effectiveQuality, prefersReducedMotion } = useVfx();
   const skyDarkenRef = useRef(0);
@@ -506,7 +508,11 @@ export const PixiOrientalArenaBackdrop = forwardRef<
             alt=""
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            className="absolute inset-0 h-full w-full object-cover object-center"
+            className="absolute inset-0 h-full w-full object-cover object-bottom"
+            style={{
+              transform: mirrorX ? 'scaleX(-1)' : undefined,
+              filter: filterCss,
+            }}
             draggable={false}
           />
           <div className="absolute inset-0" style={{ background: themeOverlayStyle }} />

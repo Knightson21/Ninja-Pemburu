@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, BookOpen, CheckCircle2, Lock, ScrollText, Swords } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, Lock, ScrollText, Swords } from '../sprites/NinjaSagaIcons';
 import {
   CHUNIN_EXAM_QUESTIONS,
   EXAM_BATTLES,
@@ -15,6 +15,7 @@ import {
   hasCompletedJouninStory,
 } from '../../game/storySystem';
 import type { BattleConfig, NinjaProfile } from '../../game/types';
+import { NpcHostBanner } from '../sprites/NpcPortrait';
 import { ModalShell } from '../ui/ModalShell';
 
 interface ExamModalProps {
@@ -141,8 +142,10 @@ export const ExamModal: React.FC<ExamModalProps> = ({
         </span>
       }
     >
+      <NpcHostBanner buildingId="ujian" className="mb-3" />
+
       {/* Exam Switcher */}
-      <div className="flex flex-wrap gap-2 border-b border-[#CBD5E1] pb-4">
+      <div className="flex flex-wrap gap-2 border-b border-[#8A653E] pb-4">
         <button
           type="button"
           onClick={() => {
@@ -152,7 +155,7 @@ export const ExamModal: React.FC<ExamModalProps> = ({
             setQuizResult(null);
           }}
           className={`rounded-lg px-4 py-2 text-xs font-bold cursor-pointer ${
-            activeExam === 'chunin' ? 'bg-[#DC2626] text-white' : 'bg-[#E6EDF6] text-[#0F172A]'
+            activeExam === 'chunin' ? 'bg-[#DC2626] text-white' : 'bg-[#DFC496] text-[#1A120B]'
           }`}
         >
           Ujian Chunin (Min Lv.{CHUNIN_REQUIRED_LEVEL} + Kisah Bab 1–3)
@@ -166,7 +169,7 @@ export const ExamModal: React.FC<ExamModalProps> = ({
             setQuizResult(null);
           }}
           className={`rounded-lg px-4 py-2 text-xs font-bold cursor-pointer ${
-            activeExam === 'jounin' ? 'bg-[#141D2F] text-[#F4F7FB]' : 'bg-[#E6EDF6] text-[#0F172A]'
+            activeExam === 'jounin' ? 'bg-[#141D2F] text-[#F4F7FB]' : 'bg-[#DFC496] text-[#1A120B]'
           }`}
         >
           Ujian Jounin (Min Lv.{JOUNIN_REQUIRED_LEVEL} + Kisah Bab 4–6)
@@ -175,8 +178,8 @@ export const ExamModal: React.FC<ExamModalProps> = ({
 
       {/* Interactive Quiz Mode */}
       {quizActive ? (
-        <div className="mt-5 rounded-xl border-2 border-[#1E293B] bg-white p-6">
-          <div className="flex items-center justify-between text-xs font-bold text-[#475569]">
+        <div className="mt-5 rounded-xl border-2 border-[#1E293B] bg-[#FAF0D7] p-6">
+          <div className="flex items-center justify-between text-xs font-bold text-[#5C3A21]">
             <span>
               Babak 1 · Ujian Tulis {activeExam === 'chunin' ? 'Chunin' : 'Jounin'}
             </span>
@@ -184,7 +187,7 @@ export const ExamModal: React.FC<ExamModalProps> = ({
               Soal {questionIdx + 1} / {questions.length} (Benar: {correctCount})
             </span>
           </div>
-          <h3 className="mt-3 font-display text-xl font-bold text-[#0F172A]">
+          <h3 className="mt-3 font-display text-xl font-bold text-[#1A120B]">
             {questions[questionIdx].question}
           </h3>
           <div className="mt-4 grid grid-cols-1 gap-2.5">
@@ -193,7 +196,7 @@ export const ExamModal: React.FC<ExamModalProps> = ({
                 key={opt}
                 type="button"
                 onClick={() => handleAnswer(idx)}
-                className="rounded-lg border border-[#CBD5E1] bg-[#F4F7FB] px-4 py-3 text-left text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
+                className="rounded-lg border border-[#8A653E] bg-[#F4F7FB] px-4 py-3 text-left text-sm font-semibold text-[#1A120B] transition-colors hover:border-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
               >
                 {String.fromCharCode(65 + idx)}. {opt}
               </button>
@@ -230,9 +233,9 @@ export const ExamModal: React.FC<ExamModalProps> = ({
 
           {/* PREREQUISITES CHECKLIST (LEVEL + RANK + STORY CAMPAIGN) */}
           {!alreadyPassed && (
-            <div className="rounded-xl border border-[#CBD5E1] bg-white p-4">
+            <div className="rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="font-display text-sm font-extrabold text-[#0F172A]">
+                <h4 className="font-display text-sm font-extrabold text-[#1A120B]">
                   Syarat Kelayakan Ujian {activeExam === 'chunin' ? 'Chunin' : 'Jounin'}
                 </h4>
                 {!storyMet && onOpenStory && (
@@ -308,16 +311,16 @@ export const ExamModal: React.FC<ExamModalProps> = ({
           {/* 3 Stages */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {/* Stage 1 */}
-            <div className="flex flex-col justify-between rounded-xl border border-[#CBD5E1] bg-white p-4">
+            <div className="flex flex-col justify-between rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4">
               <div>
-                <div className="flex items-center justify-between text-xs font-bold text-[#475569]">
+                <div className="flex items-center justify-between text-xs font-bold text-[#5C3A21]">
                   <span>Babak 1</span>
                   {stage >= 1 && <CheckCircle2 className="h-4 w-4 text-[#15803D]" />}
                 </div>
-                <h3 className="mt-1 font-display text-base font-bold text-[#0F172A]">
+                <h3 className="mt-1 font-display text-base font-bold text-[#1A120B]">
                   Ujian Politik, Segel & Perburuan
                 </h3>
-                <p className="mt-1 text-xs text-[#475569]">
+                <p className="mt-1 text-xs text-[#5C3A21]">
                   Jawab minimal 4 dari 5 soal strategi Segel Tangan, tata politik desa, dan kelemahan monster.
                 </p>
               </div>
@@ -337,16 +340,16 @@ export const ExamModal: React.FC<ExamModalProps> = ({
             </div>
 
             {/* Stage 2 */}
-            <div className="flex flex-col justify-between rounded-xl border border-[#CBD5E1] bg-white p-4">
+            <div className="flex flex-col justify-between rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4">
               <div>
-                <div className="flex items-center justify-between text-xs font-bold text-[#475569]">
+                <div className="flex items-center justify-between text-xs font-bold text-[#5C3A21]">
                   <span>Babak 2</span>
                   {stage >= 2 && <CheckCircle2 className="h-4 w-4 text-[#15803D]" />}
                 </div>
-                <h3 className="mt-1 font-display text-base font-bold text-[#0F172A]">
+                <h3 className="mt-1 font-display text-base font-bold text-[#1A120B]">
                   Pertarungan Bertahan (Lv.{requiredLv})
                 </h3>
-                <p className="mt-1 text-xs text-[#475569]">
+                <p className="mt-1 text-xs text-[#5C3A21]">
                   Kalahkan duo penantang elit Lv.{requiredLv} bersama rekan AI dan Pet-mu.
                 </p>
               </div>
@@ -366,16 +369,16 @@ export const ExamModal: React.FC<ExamModalProps> = ({
             </div>
 
             {/* Stage 3 */}
-            <div className="flex flex-col justify-between rounded-xl border border-[#CBD5E1] bg-white p-4">
+            <div className="flex flex-col justify-between rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4">
               <div>
-                <div className="flex items-center justify-between text-xs font-bold text-[#475569]">
+                <div className="flex items-center justify-between text-xs font-bold text-[#5C3A21]">
                   <span>Babak Final</span>
                   {alreadyPassed && <CheckCircle2 className="h-4 w-4 text-[#15803D]" />}
                 </div>
-                <h3 className="mt-1 font-display text-base font-bold text-[#0F172A]">
+                <h3 className="mt-1 font-display text-base font-bold text-[#1A120B]">
                   Duel Penguji Desa
                 </h3>
-                <p className="mt-1 text-xs text-[#475569]">
+                <p className="mt-1 text-xs text-[#5C3A21]">
                   Duel kehormatan (Shinobi + Pet, tanpa NPC) melawan Penguji resmi untuk naik pangkat!
                 </p>
               </div>

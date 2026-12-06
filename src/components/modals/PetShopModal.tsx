@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Check, Edit3, Flame, Sparkles, X } from 'lucide-react';
-import { ELEMENT_INFO, PET_SPECIES_CATALOG } from '../../game/catalog';
+import React, { useMemo, useState } from 'react';
+import { Check, Edit3, Flame, Sparkles, Swords, X } from '../sprites/NinjaSagaIcons';
+import { BOSS_CATALOG, ELEMENT_INFO, PET_BY_ID, PET_SPECIES_CATALOG } from '../../game/catalog';
 import { petXpForNextLevel } from '../../game/engine';
 import {
   getBulkPetEnhanceCost,
@@ -11,6 +11,7 @@ import {
 import { soundFx } from '../../game/sound';
 import type { NinjaProfile, OwnedPet, PetSpeciesDef } from '../../game/types';
 import { PetSprite } from '../sprites/CreatureSprite';
+import { NpcHostBanner } from '../sprites/NpcPortrait';
 import { ModalShell } from '../ui/ModalShell';
 import { AnimatedCounter, ImpactButton, MotionCard, SakugaButton, useVfx } from '../vfx';
 
@@ -29,10 +30,47 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
 }) => {
   const { pushToast } = useVfx();
   const [notice, setNotice] = useState<string | null>(null);
+  const [petFilter, setPetFilter] = useState<'all' | 'owned' | 'classic_ns' | 'original'>('all');
   const [poseBySpecies, setPoseBySpecies] = useState<Record<string, PetPreviewPose>>({});
   const [previewEvoBySpecies, setPreviewEvoBySpecies] = useState<Record<string, boolean>>({});
   const [editingNicknameId, setEditingNicknameId] = useState<string | null>(null);
   const [nicknameDraft, setNicknameDraft] = useState('');
+
+  const activeOwnedPet = profile.activePetSpeciesId
+    ? profile.ownedPets.find((p) => p.speciesId === profile.activePetSpeciesId)
+    : undefined;
+  const activePetSpec = activeOwnedPet ? PET_BY_ID[activeOwnedPet.speciesId] : undefined;
+  const activePetStats =
+    activeOwnedPet && activePetSpec
+      ? getPetEffectiveStats(activePetSpec, activeOwnedPet)
+      : undefined;
+  const activePetPassive =
+    activeOwnedPet && activePetSpec
+      ? getPetOwnerPassiveBonuses(activePetSpec, activeOwnedPet)
+      : undefined;
+
+  const classicPetsCount = useMemo(
+    () => PET_SPECIES_CATALOG.filter((p) => p.origin === 'classic_ns').length,
+    []
+  );
+  const originalPetsCount = PET_SPECIES_CATALOG.length - classicPetsCount;
+
+  const filteredPets = useMemo(() => {
+    return PET_SPECIES_CATALOG.filter((species) => {
+      if (petFilter === 'owned') {
+        return profile.ownedPets.some((p) => p.speciesId === species.id);
+      }
+      if (petFilter === 'classic_ns') return species.origin === 'classic_ns';
+      if (petFilter === 'original') return species.origin !== 'classic_ns';
+      return true;
+    });
+  }, [petFilter, profile.ownedPets]);
+
+  const bossNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const b of BOSS_CATALOG) map[b.id] = b.name;
+    return map;
+  }, []);
 
   const handleAdopt = (species: PetSpeciesDef) => {
     if (profile.ownedPets.some((p) => p.speciesId === species.id)) return;
@@ -190,14 +228,152 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
         </div>
       }
     >
+      <NpcHostBanner buildingId="pet" className="mb-3" />
+
       {notice && (
         <div className="mb-4 rounded-lg border border-[#15803D] bg-[#EAF7EE] px-4 py-2 text-sm font-semibold text-[#14532D]">
           {notice}
         </div>
       )}
 
+      {/* Active Companion Hero Summary */}
+      {activeOwnedPet && activePetSpec && activePetStats && (
+        <div className="mb-4 rounded-xl border-2 border-[#7E22CE]/65 bg-gradient-to-r from-[#241335] via-[#2F1847] to-[#1D112B] p-4 text-[#FFF5DD] shadow-md">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center">
+            <div className="flex h-28 w-28 shrink-0 items-center justify-center self-center rounded-xl border border-[#A855F7]/50 bg-[#120A1E]/80 md:self-auto">
+              <PetSprite
+                visualType={activePetSpec.visualType}
+                primaryColor={activePetSpec.primaryColor}
+                accentColor={activePetSpec.accentColor}
+                spriteImageUrl={activePetSpec.spriteImageUrl}
+                spriteChromaKey={activePetSpec.spriteChromaKey}
+                evolved={activeOwnedPet.evolved}
+                enhanceLevel={getPetEnhanceLevel(activeOwnedPet)}
+                animState="idle"
+                size={96}
+              />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#FDE047]">
+                    Pendamping Aktif · {activePetSpec.origin === 'classic_ns' ? 'Pet Klasik Ninja Saga' : 'Pet Orisinal Desa'}
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-white">
+                    {activeOwnedPet.nickname} —{' '}
+                    {activeOwnedPet.evolved ? activePetSpec.evolvedName : activePetSpec.name}
+                    {getPetEnhanceLevel(activeOwnedPet) > 0 && (
+                      <span className="ml-1.5 font-mono-num text-base text-[#FACC15]">
+                        +{getPetEnhanceLevel(activeOwnedPet)}
+                      </span>
+                    )}
+                  </h3>
+                </div>
+                <div className="font-mono-num text-xs font-bold text-[#E9D5FF] whitespace-nowrap">
+                  Lv.{activeOwnedPet.level} · {activeOwnedPet.xp}/
+                  {petXpForNextLevel(activeOwnedPet.level)} XP
+                </div>
+              </div>
+
+              <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#3B1E59]">
+                <div
+                  className="h-full bg-gradient-to-r from-[#A855F7] to-[#FACC15] transition-all duration-300"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round(
+                        (activeOwnedPet.xp / Math.max(1, petXpForNextLevel(activeOwnedPet.level))) *
+                          100
+                      )
+                    )}%`,
+                  }}
+                />
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-num text-xs text-[#F3E8FF]">
+                <span>
+                  HP <strong className="text-[#FCA5A5]">{activePetStats.maxHp}</strong>
+                </span>
+                <span>
+                  ATK <strong className="text-white">{activePetStats.attack}</strong>
+                </span>
+                <span>
+                  SPD <strong className="text-[#7DD3FC]">{activePetStats.speed}</strong>
+                </span>
+                <span>
+                  Dojo Idle <strong className="text-[#86EFAC]">+{activePetStats.idleBonusPercent}%</strong>
+                </span>
+                {activePetPassive && (
+                  <span className="text-[#FDE047]">
+                    Pasif: {activePetPassive.summaryText}
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-[#DDD6FE]">
+                <span className="inline-flex items-center gap-1 font-bold text-[#FDE047]">
+                  <Swords className="h-3.5 w-3.5" />
+                  Jurus Aktif Tempur (Bisa dikendalikan manual di Arena):
+                </span>
+                {activePetSpec.skills.map((sk, sIdx) => {
+                  const open = activeOwnedPet.level >= sk.unlockLevel;
+                  return (
+                    <React.Fragment key={sk.id}>
+                      {sIdx > 0 && <span className="text-[#7E22CE]">·</span>}
+                      <span className={open ? 'font-bold text-white' : 'text-[#A78BFA]/70'}>
+                        {sk.name}
+                        {!open ? ` (Lv.${sk.unlockLevel})` : ''}
+                      </span>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pet Filter Strip */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#8A653E] bg-[#F5E6C8] px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'all', label: `Semua Pet (${PET_SPECIES_CATALOG.length})` },
+              { id: 'owned', label: `Dimiliki (${profile.ownedPets.length})` },
+              { id: 'classic_ns', label: `Klasik Ninja Saga (${classicPetsCount})` },
+              { id: 'original', label: `Orisinal Desa (${originalPetsCount})` },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => {
+                soundFx.playClick();
+                setPetFilter(f.id);
+              }}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                petFilter === f.id
+                  ? 'bg-[#54341C] text-[#FDE047]'
+                  : 'bg-[#FAF0D7] text-[#3A2315] hover:bg-[#EBD3AA]'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <span className="text-[11px] font-semibold text-[#5C3A21]">
+          4 Pet Klasik bisa didapat gratis dari drop Bos Klasik Balai Perburuan atau diadopsi langsung.
+        </span>
+      </div>
+
       <div className="space-y-4">
-        {PET_SPECIES_CATALOG.map((species, idx) => {
+        {filteredPets.length === 0 ? (
+          <div className="rounded-xl border border-[#8A653E] bg-[#FAF0D7] px-5 py-8 text-center text-sm font-bold text-[#3A2315]">
+            Belum ada Pet di kategori ini. Adopsi Pet atau buru Bos Klasik Ninja Saga untuk membuka Pet gratis!
+          </div>
+        ) : (
+          filteredPets.map((species, idx) => {
           const owned = profile.ownedPets.find((p) => p.speciesId === species.id);
           const isActive = profile.activePetSpeciesId === species.id;
           const unlocked = profile.level >= species.minLevel;
@@ -233,6 +409,9 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
           );
 
           const displayName = previewEvolved ? species.evolvedName : species.name;
+          const dropBossNames = (species.unlockBossIds ?? [])
+            .map((bid) => bossNameById[bid])
+            .filter(Boolean);
 
           return (
             <MotionCard
@@ -241,7 +420,7 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
               className={`rounded-xl border p-4 ${
                 isActive
                   ? 'border-[#DC2626] bg-[#FEF2F2]/75'
-                  : 'border-[#CBD5E1] bg-white'
+                  : 'border-[#8A653E] bg-[#FAF0D7]'
               }`}
             >
               <div className="flex flex-col gap-4 lg:flex-row">
@@ -261,16 +440,18 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
                       visualType={species.visualType}
                       primaryColor={species.primaryColor}
                       accentColor={species.accentColor}
+                      spriteImageUrl={species.spriteImageUrl}
+                      spriteChromaKey={species.spriteChromaKey}
                       evolved={previewEvolved}
                       enhanceLevel={enhanceLv}
                       animState={activePose}
-                      size={104}
+                      size={102}
                     />
                   </div>
 
                   {/* Interactive Pose & Evolution Preview Controls */}
                   <div className="w-full space-y-1.5">
-                    <div className="grid grid-cols-3 gap-1 rounded-md border border-[#334155] bg-[#090D16] p-0.5">
+                    <div className="grid grid-cols-3 gap-1 rounded-md border border-[#334155] bg-[#54341C] p-0.5">
                       {(
                         [
                           { id: 'idle', label: 'Siaga' },
@@ -288,7 +469,7 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
                           className={`rounded py-0.5 text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                             activePose === p.id
                               ? 'bg-[#DC2626] text-white'
-                              : 'text-[#94A3B8] hover:text-white'
+                              : 'text-[#E7CFA7] hover:text-white'
                           }`}
                         >
                           {p.label}
@@ -309,7 +490,7 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
                         className={`w-full rounded-md border py-1 text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                           previewEvolved
                             ? 'border-[#FACC15] bg-[#713F12]/50 text-[#FEF08A]'
-                            : 'border-[#334155] bg-[#1E293B] text-[#CBD5E1] hover:border-[#FACC15] hover:text-white'
+                            : 'border-[#334155] bg-[#5E381B] text-[#F5D6A3] hover:border-[#FACC15] hover:text-white'
                         }`}
                       >
                         {previewEvolved ? 'Pratinjau: Evolusi Tahap 2' : 'Lihat Wujud Evolusi Lv.10'}
@@ -322,7 +503,8 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-mono-num text-xs font-semibold text-[#475569]">
+                      <div className="font-mono-num text-xs font-semibold text-[#5C3A21]">
+                        {species.origin === 'classic_ns' ? 'Klasik Ninja Saga · ' : ''}
                         Min Lv.{species.minLevel} · Dojo Idle +{effectiveStats.idleBonusPercent}%
                         {owned?.evolved ? ' · Evolusi Tahap 2 Aktif' : ' · Evolusi di Lv.10'}
                       </div>
@@ -339,7 +521,7 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
                                 if (e.key === 'Enter') handleSaveNickname(species.id);
                                 if (e.key === 'Escape') setEditingNicknameId(null);
                               }}
-                              className="w-40 rounded border border-[#DC2626] bg-white px-2 py-0.5 text-sm font-bold text-[#0F172A] focus:outline-none"
+                              className="w-40 rounded border border-[#DC2626] bg-[#FAF0D7] px-2 py-0.5 text-sm font-bold text-[#1A120B] focus:outline-none"
                               autoFocus
                             />
                             <button
@@ -353,7 +535,7 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
                             <button
                               type="button"
                               onClick={() => setEditingNicknameId(null)}
-                              className="rounded border border-[#CBD5E1] bg-[#F8FAFC] p-1 text-[#475569] cursor-pointer"
+                              className="rounded border border-[#8A653E] bg-[#F5E6C8] p-1 text-[#5C3A21] cursor-pointer"
                               aria-label="Batal ubah nama"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -361,7 +543,7 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
                           </div>
                         ) : (
                           <>
-                            <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                            <h3 className="font-display text-lg font-bold text-[#1A120B]">
                               {owned ? `${owned.nickname} — ${displayName}` : displayName}
                               {enhanceLv > 0 && (
                                 <span className="ml-1.5 font-mono-num text-base font-extrabold text-[#B45309]">
@@ -378,7 +560,7 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
                                   setNicknameDraft(owned.nickname);
                                 }}
                                 title="Ubah nama panggilan Pet"
-                                className="rounded p-1 text-[#64748B] hover:bg-[#E6EDF6] hover:text-[#0F172A] cursor-pointer"
+                                className="rounded p-1 text-[#7C4A22] hover:bg-[#DFC496] hover:text-[#1A120B] cursor-pointer"
                                 aria-label="Ubah nama panggilan Pet"
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
@@ -400,40 +582,47 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
                     )}
                   </div>
 
-                  <p className="mt-1 text-xs text-[#475569]">{species.description}</p>
+                  <p className="mt-1 text-xs text-[#5C3A21]">{species.description}</p>
+
+                  {dropBossNames.length > 0 && !owned && (
+                    <div className="mt-1 text-[11px] font-bold text-[#6B21A8]">
+                      Drop Gratis Balai Perburuan: {dropBossNames.slice(0, 3).join(', ')}
+                      {dropBossNames.length > 3 ? ` (+${dropBossNames.length - 3} Bos)` : ''}
+                    </div>
+                  )}
 
                   {/* Live Battle Stat Strip (Plain Inline Monospace) */}
                   <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 border-y border-[#E6EDF6] py-2 font-mono-num text-xs">
-                    <span className="text-[#334155]">
+                    <span className="text-[#3A2315]">
                       HP <strong className="text-[#DC2626]">{effectiveStats.maxHp}</strong>
                     </span>
-                    <span className="text-[#334155]">
-                      ATK <strong className="text-[#0F172A]">{effectiveStats.attack}</strong>
+                    <span className="text-[#3A2315]">
+                      ATK <strong className="text-[#1A120B]">{effectiveStats.attack}</strong>
                     </span>
-                    <span className="text-[#334155]">
-                      DEF <strong className="text-[#0F172A]">{effectiveStats.defense}</strong>
+                    <span className="text-[#3A2315]">
+                      DEF <strong className="text-[#1A120B]">{effectiveStats.defense}</strong>
                     </span>
-                    <span className="text-[#334155]">
+                    <span className="text-[#3A2315]">
                       SPD <strong className="text-[#0284C7]">{effectiveStats.speed}</strong>
                     </span>
-                    <span className="text-[#334155]">
+                    <span className="text-[#3A2315]">
                       Kritis <strong className="text-[#B45309]">{effectiveStats.critChance}%</strong>
                     </span>
-                    <span className="text-[#334155]">
+                    <span className="text-[#3A2315]">
                       Hindar <strong className="text-[#15803D]">{effectiveStats.dodgeChance}%</strong>
                     </span>
                   </div>
 
                   {/* Owner Passive Synergy Line */}
                   {ownerBonus && (
-                    <div className="mt-2 text-xs text-[#334155]">
+                    <div className="mt-2 text-xs text-[#3A2315]">
                       <span className="font-extrabold text-[#7E22CE]">
                         Pasif Pemilik · {ownerBonus.name}:
                       </span>{' '}
-                      <span className="font-mono-num font-bold text-[#0F172A]">
+                      <span className="font-mono-num font-bold text-[#1A120B]">
                         {ownerBonus.summaryText}
                       </span>{' '}
-                      <span className="text-[11px] text-[#64748B]">
+                      <span className="text-[11px] text-[#7C4A22]">
                         (Aktif ke Shinobi saat Pet ini mendampingi; meningkat lewat Evolusi &amp; Tempa Ikatan)
                       </span>
                     </div>
@@ -448,8 +637,8 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
                           key={sk.id}
                           className={`rounded-lg border px-2.5 py-1.5 text-xs ${
                             skillUnlocked
-                              ? 'border-[#CBD5E1] bg-[#F4F7FB] text-[#0F172A]'
-                              : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]'
+                              ? 'border-[#8A653E] bg-[#F4F7FB] text-[#1A120B]'
+                              : 'border-[#C8A575] bg-[#F5E6C8] text-[#7C4A22]'
                           }`}
                         >
                           <div className="flex justify-between gap-2 font-bold">
@@ -534,7 +723,8 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
               </div>
             </MotionCard>
           );
-        })}
+          })
+        )}
       </div>
     </ModalShell>
   );

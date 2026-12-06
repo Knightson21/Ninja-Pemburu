@@ -113,17 +113,14 @@ export const ElementEmblem: React.FC<ElementEmblemProps> = ({
         </radialGradient>
       </defs>
 
-      {/* Outer ink rim & metallic ring */}
-      <circle cx="14" cy="14" r="12.6" fill="#090D16" />
-      <circle cx="14" cy="14" r="11.4" fill={`url(#${gradId})`} stroke={pal.ring} strokeWidth="1.6" />
-      {/* Top specular highlight arc */}
+      {/* Bold Classic Ninja Saga Flash ink rim & glossy metallic bevel */}
+      <circle cx="14" cy="14" r="13.2" fill="#16100C" />
+      <circle cx="14" cy="14" r="11.2" fill={`url(#${gradId})`} stroke={pal.ring} strokeWidth="2.1" />
+      {/* Glossy Flash upper half highlight */}
       <path
-        d="M7.5 7.8 A 9 9 0 0 1 20.5 7.8"
-        fill="none"
-        stroke="#FFFFFF"
-        strokeOpacity="0.24"
-        strokeWidth="1.1"
-        strokeLinecap="round"
+        d="M5.2 11.5 A 9.4 9.4 0 0 1 22.8 11.5 C 19.5 8.8, 8.5 8.8, 5.2 11.5 Z"
+        fill="#FFFFFF"
+        fillOpacity="0.34"
       />
 
       {category === 'api' && (

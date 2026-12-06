@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ParticleBurst, type SakugaThemeColor, Shockwave } from './SakugaPrimitives';
 import { useVfx } from './VfxContext';
+import { soundFx } from '../../game/sound';
 
 /* ============================================================================
  * 1. SakugaButton — Tactile anticipation press, spring rebound & ink sweep
@@ -31,21 +32,21 @@ export const SakugaButton: React.FC<SakugaButtonProps> = ({
 
   const variantClasses =
     variant === 'primary'
-      ? 'bg-[#DC2626] text-white border-2 border-[#0F172A] hover:bg-[#B91C1C] shadow-[0_3px_0_#070B14]'
+      ? 'ns-btn-crimson ns-outline-sm'
       : variant === 'cedar'
-      ? 'bg-[#141D2F] text-[#F4F7FB] border-2 border-[#334155] hover:bg-[#1E293B] shadow-[0_3px_0_#070B14]'
+      ? 'ns-btn-wood ns-outline-sm'
       : variant === 'danger'
-      ? 'bg-[#B91C1C] text-white border-2 border-[#450A0A] hover:bg-[#991B1B]'
+      ? 'ns-btn-crimson ns-outline-sm brightness-90'
       : variant === 'ghost'
-      ? 'bg-transparent text-current border border-transparent hover:bg-black/10'
-      : 'bg-[#E6EDF6] text-[#0F172A] border-2 border-[#CBD5E1] hover:bg-[#DCE6F2]';
+      ? 'bg-transparent text-current border border-transparent hover:bg-[#3E220E]/12'
+      : 'ns-btn-parchment';
 
   const sizeClasses =
     size === 'sm'
       ? 'px-3 py-1.5 text-xs'
       : size === 'lg'
       ? 'px-6 py-3.5 text-base'
-      : 'px-4 py-2.5 text-sm';
+      : 'px-4 py-2 text-sm';
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (disabled) return;
@@ -67,7 +68,7 @@ export const SakugaButton: React.FC<SakugaButtonProps> = ({
           : { scaleX: 1.04, scaleY: 0.93, y: 1.5 }
       }
       transition={{ type: 'spring', stiffness: 580, damping: 24, mass: 0.5 }}
-      className={`relative inline-flex items-center justify-center gap-2 overflow-visible rounded-lg font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] ${variantClasses} ${sizeClasses} ${className}`}
+      className={`relative inline-flex items-center justify-center gap-2 overflow-visible rounded-lg font-bold transition-all disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDE047] ${variantClasses} ${sizeClasses} ${className}`}
       {...rest}
     >
       {children}
@@ -109,7 +110,7 @@ export const ImpactButton: React.FC<ImpactButtonProps> = ({
   };
 
   const sizeClass =
-    size === 'lg' ? 'px-6 py-3.5 text-base font-display' : 'px-4 py-2.5 text-sm';
+    size === 'lg' ? 'px-6 py-3.5 text-base font-ns-title' : 'px-4 py-2.5 text-sm font-ns-title';
 
   return (
     <motion.button
@@ -123,7 +124,7 @@ export const ImpactButton: React.FC<ImpactButtonProps> = ({
           : { scaleX: 1.07, scaleY: 0.9, y: 2 }
       }
       transition={{ type: 'spring', stiffness: 620, damping: 20, mass: 0.55 }}
-      className={`group relative inline-flex items-center justify-center gap-2 overflow-visible rounded-xl border-2 border-[#0F172A] bg-[#DC2626] font-extrabold text-white shadow-[0_4px_0_#070B14] transition-colors hover:bg-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDE047] ${sizeClass} ${className}`}
+      className={`group ns-btn-crimson ns-outline-sm relative inline-flex items-center justify-center gap-2 overflow-visible rounded-xl font-extrabold transition-all disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDE047] ${sizeClass} ${className}`}
       {...rest}
     >
       <span className="relative z-10 inline-flex items-center gap-2">{children}</span>
@@ -294,12 +295,16 @@ export const AnimatedToggle: React.FC<AnimatedToggleProps> = ({
       role="switch"
       aria-checked={checked}
       disabled={disabled}
-      onClick={() => !disabled && onChange(!checked)}
-      className={`inline-flex items-center gap-2.5 rounded-lg border border-[#334155] px-3 py-1.5 text-xs font-bold transition-colors disabled:opacity-45 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] ${className}`}
+      onClick={() => {
+        if (disabled) return;
+        soundFx.playToggle(!checked);
+        onChange(!checked);
+      }}
+      className={`inline-flex items-center gap-2.5 rounded-lg border-2 border-[#4A2B13] bg-[#F2E2C2] px-3 py-1.5 text-xs font-bold text-[#241308] shadow-[inset_0_1px_0_rgba(255,250,236,0.7)] transition-colors disabled:opacity-45 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] ${className}`}
     >
       <span
-        style={{ backgroundColor: checked ? activeColor : '#475569' }}
-        className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-[#0F172A] p-0.5 transition-colors"
+        style={{ backgroundColor: checked ? activeColor : '#6B492D' }}
+        className="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-[#1A0F07] p-0.5 transition-colors shadow-inner"
       >
         <motion.span
           layout={!noMotion}
@@ -321,7 +326,7 @@ export const AnimatedToggle: React.FC<AnimatedToggleProps> = ({
                   scaleY: [1, 0.85, 1],
                 }
           }
-          className="h-3.5 w-3.5 rounded-full bg-[#F4F7FB] shadow-sm"
+          className="h-3.5 w-3.5 rounded-full border border-[#1A0F07] bg-[#FFF8EB] shadow-sm"
         />
       </span>
       <span>{label}</span>

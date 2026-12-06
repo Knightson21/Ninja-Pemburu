@@ -6,7 +6,7 @@ import {
   Layers,
   Play,
   Sparkles,
-} from 'lucide-react';
+} from '../sprites/NinjaSagaIcons';
 import { ELEMENT_INFO } from '../../game/catalog';
 import { soundFx } from '../../game/sound';
 import type { ElementType, JutsuCategory } from '../../game/types';

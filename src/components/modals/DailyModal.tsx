@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarCheck, CheckCircle2, Disc3, Gift, ScrollText, Sparkles } from 'lucide-react';
+import { CalendarCheck, CheckCircle2, Disc3, Gift, ScrollText, Sparkles } from '../sprites/NinjaSagaIcons';
 import { CONSUMABLE_BY_ID, MATERIAL_BY_ID } from '../../game/catalog';
 import {
   DAILY_SPIN_WEDGES,
@@ -14,6 +14,7 @@ import {
 import { applyXpAndRewards } from '../../game/engine';
 import { soundFx } from '../../game/sound';
 import type { DailySpinWedge, DailyTaskDef, NinjaProfile } from '../../game/types';
+import { NpcHostBanner } from '../sprites/NpcPortrait';
 import { ModalShell } from '../ui/ModalShell';
 import { AnimatedCounter, ImpactButton, MotionCard, SakugaButton, useVfx } from '../vfx';
 
@@ -232,6 +233,8 @@ export const DailyModal: React.FC<DailyModalProps> = ({
         </div>
       }
     >
+      <NpcHostBanner buildingId="harian" className="mb-3" />
+
       {notice && (
         <div className="mb-4 rounded-lg border border-[#15803D] bg-[#EAF7EE] px-4 py-2 text-sm font-semibold text-[#14532D]">
           {notice}
@@ -239,7 +242,7 @@ export const DailyModal: React.FC<DailyModalProps> = ({
       )}
 
       {/* Top Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#CBD5E1] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#8A653E] pb-4">
         <div className="flex gap-2">
           <button
             type="button"
@@ -248,7 +251,7 @@ export const DailyModal: React.FC<DailyModalProps> = ({
               setTab('misi');
             }}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold cursor-pointer whitespace-nowrap ${
-              tab === 'misi' ? 'bg-[#141D2F] text-[#F4F7FB]' : 'bg-[#E6EDF6] text-[#0F172A]'
+              tab === 'misi' ? 'bg-[#141D2F] text-[#F4F7FB]' : 'bg-[#DFC496] text-[#1A120B]'
             }`}
           >
             <CalendarCheck className="h-4 w-4" />
@@ -261,7 +264,7 @@ export const DailyModal: React.FC<DailyModalProps> = ({
               setTab('spin');
             }}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold cursor-pointer whitespace-nowrap ${
-              tab === 'spin' ? 'bg-[#B91C1C] text-white' : 'bg-[#E6EDF6] text-[#0F172A]'
+              tab === 'spin' ? 'bg-[#B91C1C] text-white' : 'bg-[#DFC496] text-[#1A120B]'
             }`}
           >
             <Disc3 className="h-4 w-4" />
@@ -269,7 +272,7 @@ export const DailyModal: React.FC<DailyModalProps> = ({
           </button>
         </div>
 
-        <div className="text-xs font-semibold text-[#475569]">
+        <div className="text-xs font-semibold text-[#5C3A21]">
           Gulungan Rahasia digunakan di Akademi untuk membuka <strong className="text-[#7E22CE]">Jurus Kinjutsu</strong>.
         </div>
       </div>
@@ -310,10 +313,10 @@ export const DailyModal: React.FC<DailyModalProps> = ({
                     key={day.day}
                     className={`rounded-lg border-2 p-2.5 text-center transition-colors ${
                       isToday && !daily.streakClaimedToday
-                        ? 'border-[#DC2626] bg-white shadow-sm'
+                        ? 'border-[#DC2626] bg-[#FAF0D7] shadow-sm'
                         : isPast
                         ? 'border-[#16A34A] bg-[#EAF7EE]'
-                        : 'border-[#D6C3AC] bg-white/75'
+                        : 'border-[#D6C3AC] bg-[#FAF0D7]/75'
                     }`}
                   >
                     <div className="flex items-center justify-center gap-1 text-[11px] font-extrabold text-[#1E1614]">
@@ -354,19 +357,19 @@ export const DailyModal: React.FC<DailyModalProps> = ({
                       ? 'border-[#86EFAC] bg-[#F0FDF4]'
                       : ready
                       ? 'border-[#D9A74A] bg-[#FFFBEB]'
-                      : 'border-[#CBD5E1] bg-white'
+                      : 'border-[#8A653E] bg-[#FAF0D7]'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <h4 className="font-display text-base font-bold text-[#0F172A]">
+                      <h4 className="font-display text-base font-bold text-[#1A120B]">
                         {task.title}
                       </h4>
-                      <span className="font-mono-num text-xs font-extrabold text-[#1E293B]">
+                      <span className="font-mono-num text-xs font-extrabold text-[#24160B]">
                         {cur}/{task.target}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#475569]">{task.description}</p>
+                    <p className="mt-1 text-xs text-[#5C3A21]">{task.description}</p>
 
                     <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
                       <div
@@ -381,13 +384,13 @@ export const DailyModal: React.FC<DailyModalProps> = ({
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6EDF6] pt-3">
                     <div className="font-mono-num text-xs font-bold">
                       <span className="text-[#15803D]">+{task.rewardXp} XP</span>
-                      <span className="mx-1 text-[#94A3B8]">·</span>
+                      <span className="mx-1 text-[#E7CFA7]">·</span>
                       <span className="text-[#B45309]">+{task.rewardGold}G</span>
-                      <span className="mx-1 text-[#94A3B8]">·</span>
+                      <span className="mx-1 text-[#E7CFA7]">·</span>
                       <span className="text-[#0284C7]">+{task.rewardTp} TP</span>
                       {task.rewardScrolls ? (
                         <>
-                          <span className="mx-1 text-[#94A3B8]">·</span>
+                          <span className="mx-1 text-[#E7CFA7]">·</span>
                           <span className="text-[#7E22CE]">+{task.rewardScrolls} Gulungan</span>
                         </>
                       ) : null}
@@ -537,11 +540,11 @@ export const DailyModal: React.FC<DailyModalProps> = ({
           </div>
 
           {/* Right: Prize Pool Breakdown */}
-          <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 lg:col-span-6">
-            <h3 className="font-display text-base font-extrabold text-[#0F172A]">
+          <div className="rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4 lg:col-span-6">
+            <h3 className="font-display text-base font-extrabold text-[#1A120B]">
               Daftar Hadiah Roda Keberuntungan
             </h3>
-            <p className="mt-0.5 text-xs text-[#475569]">
+            <p className="mt-0.5 text-xs text-[#5C3A21]">
               Setiap hari kamu mendapat 1 putaran gratis dan hingga 3 putaran tambahan dengan Gold Desa.
             </p>
 
@@ -560,7 +563,7 @@ export const DailyModal: React.FC<DailyModalProps> = ({
                     className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
                       lastWonWedge?.id === w.id
                         ? 'border-[#DC2626] bg-[#FEF2F2]'
-                        : 'border-[#E2E8F0] bg-[#F8FAFC]'
+                        : 'border-[#C8A575] bg-[#F5E6C8]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -569,11 +572,11 @@ export const DailyModal: React.FC<DailyModalProps> = ({
                         style={{ backgroundColor: w.color }}
                       />
                       <div className="min-w-0">
-                        <div className="font-bold text-[#0F172A] truncate">{w.label}</div>
-                        <div className="text-[11px] text-[#64748B] truncate">{extraDesc}</div>
+                        <div className="font-bold text-[#1A120B] truncate">{w.label}</div>
+                        <div className="text-[11px] text-[#7C4A22] truncate">{extraDesc}</div>
                       </div>
                     </div>
-                    <span className="font-mono-num text-[11px] font-bold text-[#475569] shrink-0">
+                    <span className="font-mono-num text-[11px] font-bold text-[#5C3A21] shrink-0">
                       {w.weight}%
                     </span>
                   </div>

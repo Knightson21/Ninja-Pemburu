@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { BookOpen, Play, Shield, Sparkles, Swords } from 'lucide-react';
+import { BookOpen, Play, Shield, Sparkles, Swords } from '../sprites/NinjaSagaIcons';
 import {
   ENEMY_SPRITE_LIST,
   SKILL_ASSET_LIST,
@@ -28,7 +28,7 @@ import {
 } from '../battle/HandSealCutInBox';
 import { UnitStatusVisualOverlay } from '../battle/UnitStatusVisualOverlay';
 import { ElementEmblem } from '../sprites/ElementEmblem';
-import { HdEnemyVectorRig } from '../sprites/HdEnemyVectorRig';
+import { EnemySheetSprite, type EnemySpriteAnimState } from '../sprites/EnemySheetSprite';
 import { ShinobiSprite } from '../sprites/ShinobiSprite';
 import { SkillIcon } from '../sprites/SkillAssetComponents';
 import { StatusEffectIcon } from '../sprites/StatusEffectIcon';
@@ -86,7 +86,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
   // Tab 1: 30 Enemies Bestiary
   const [enemyFilter, setEnemyFilter] = useState<EnemyFilter>('semua');
   const [selectedEnemy, setSelectedEnemy] = useState<EnemySpriteMeta>(ENEMY_SPRITE_LIST[0]);
-  const [enemyAnim, setEnemyAnim] = useState<BattleUnit['animState']>('idle');
+  const [enemyAnim, setEnemyAnim] = useState<EnemySpriteAnimState>('idle');
 
   // Tab 2: 40 Classic Skills
   const [skillFilter, setSkillFilter] = useState<SkillFilter>('semua');
@@ -198,9 +198,9 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
       rightSlot={
         <div className="flex items-center gap-3 font-mono-num text-xs font-bold text-[#FDE047]">
           <span>30 Musuh</span>
-          <span className="text-[#94A3B8]">·</span>
+          <span className="text-[#E7CFA7]">·</span>
           <span>{learnedClassicCount}/40 Jurus</span>
-          <span className="text-[#94A3B8]">·</span>
+          <span className="text-[#E7CFA7]">·</span>
           <span>
             {ownedShowcaseCount}/{showcaseGearCatalog.length} Baju &amp; Senjata
           </span>
@@ -208,7 +208,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
       }
     >
       {/* Top Section Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#CBD5E1] pb-4">
+      <div className="flex flex-wrap gap-2 border-b border-[#8A653E] pb-4">
         {(
           [
             { id: 'musuh', label: 'Bestiari 30 Musuh', icon: Swords },
@@ -231,8 +231,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                 active
-                  ? 'border-[#D99B26] bg-[#090D16] text-[#FACC15]'
-                  : 'border-[#CBD5E1] bg-white text-[#090D16] hover:bg-[#E6EDF6]'
+                  ? 'border-[#D99B26] bg-[#54341C] text-[#FACC15]'
+                  : 'border-[#8A653E] bg-[#FAF0D7] text-[#1A120B] hover:bg-[#DFC496]'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -259,7 +259,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                   className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                     enemyFilter === f
                       ? 'bg-[#991B1B] text-[#FEF2F2]'
-                      : 'bg-[#E6EDF6] text-[#0F172A] hover:bg-[#DCE6F2]'
+                      : 'bg-[#DFC496] text-[#1A120B] hover:bg-[#EBD3AA]'
                   }`}
                 >
                   {ENEMY_FILTER_LABELS[f]}
@@ -282,19 +282,19 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                     className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
                       isSelected
                         ? 'border-[#DC2626] bg-[#FEF2F2]'
-                        : 'border-[#CBD5E1] bg-white hover:bg-[#F1F5F9]'
+                        : 'border-[#8A653E] bg-[#FAF0D7] hover:bg-[#F1F5F9]'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-1">
-                      <span className="font-mono-num text-[10px] font-extrabold text-[#64748B]">
+                      <span className="font-mono-num text-[10px] font-extrabold text-[#7C4A22]">
                         {ene.id}
                       </span>
                       <ElementEmblem category={ene.element} size={15} />
                     </div>
-                    <div className="mt-1 line-clamp-2 font-display text-xs font-bold text-[#0F172A]">
+                    <div className="mt-1 line-clamp-2 font-display text-xs font-bold text-[#1A120B]">
                       {ene.name}
                     </div>
-                    <div className="mt-1 text-[10px] font-semibold capitalize text-[#475569]">
+                    <div className="mt-1 text-[10px] font-semibold capitalize text-[#5C3A21]">
                       {ene.category}
                     </div>
                   </button>
@@ -304,25 +304,25 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
           </div>
 
           {/* Right: Interactive HD Enemy Preview & Anim Tester */}
-          <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 lg:col-span-5">
+          <div className="rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono-num text-xs font-extrabold text-[#991B1B]">
                 {selectedEnemy.id.toUpperCase()} · {selectedEnemy.category.toUpperCase()}
               </span>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#334155]">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#3A2315]">
                 <ElementEmblem category={selectedEnemy.element} size={16} />
                 <span>{ELEMENT_INFO[selectedEnemy.element].name}</span>
               </div>
             </div>
 
-            <h3 className="mt-1 font-display text-lg font-extrabold text-[#0F172A]">
+            <h3 className="mt-1 font-display text-lg font-extrabold text-[#1A120B]">
               {selectedEnemy.name}
             </h3>
 
             {/* Live Stage Preview Box */}
             <div className="relative mt-3 flex h-[226px] items-center justify-center overflow-hidden rounded-xl border-2 border-[#273248] bg-gradient-to-b from-[#090D16] via-[#131D31] to-[#0B1220]">
               <div className={`relative ${enemyAnim === 'stunned' ? 'anim-stun-wobble' : ''}`}>
-                <HdEnemyVectorRig
+                <EnemySheetSprite
                   spriteId={selectedEnemy.id}
                   animState={enemyAnim}
                   facing="left"
@@ -347,7 +347,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                   { state: 'hit', label: 'Terkena' },
                   { state: 'stunned', label: 'Pingsan' },
                   { state: 'dead', label: 'KO' },
-                ] as { state: BattleUnit['animState']; label: string }[]
+                ] as { state: EnemySpriteAnimState; label: string }[]
               ).map((btn) => (
                 <button
                   key={btn.state}
@@ -364,8 +364,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                     enemyAnim === btn.state
                       ? btn.state === 'stunned'
                         ? 'border-[#C084FC] bg-[#4C1D95] text-[#FDE047]'
-                        : 'border-[#D99B26] bg-[#090D16] text-[#FACC15]'
-                      : 'border-[#CBD5E1] bg-[#E6EDF6] text-[#090D16] hover:bg-[#DCE6F2]'
+                        : 'border-[#D99B26] bg-[#54341C] text-[#FACC15]'
+                      : 'border-[#8A653E] bg-[#DFC496] text-[#1A120B] hover:bg-[#EBD3AA]'
                   }`}
                 >
                   {btn.label}
@@ -373,7 +373,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
               ))}
             </div>
 
-            <p className="mt-3 text-xs leading-relaxed text-[#334155]">
+            <p className="mt-3 text-xs leading-relaxed text-[#3A2315]">
               {selectedEnemy.description}
             </p>
 
@@ -383,7 +383,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
               </div>
             )}
 
-            <div className="mt-2.5 border-t border-[#E2E8F0] pt-2 text-[11px] font-semibold text-[#475569]">
+            <div className="mt-2.5 border-t border-[#C8A575] pt-2 text-[11px] font-semibold text-[#5C3A21]">
               <strong>Lokasi Muncul:</strong> {selectedEnemy.locations}
             </div>
           </div>
@@ -408,8 +408,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                     skillFilter === f
                       ? f === 'genjutsu'
                         ? 'border-[#C084FC] bg-[#4C1D95] text-[#F5D0FE]'
-                        : 'border-[#D99B26] bg-[#090D16] text-[#FACC15]'
-                      : 'border-[#CBD5E1] bg-white text-[#090D16] hover:bg-[#E6EDF6]'
+                        : 'border-[#D99B26] bg-[#54341C] text-[#FACC15]'
+                      : 'border-[#8A653E] bg-[#FAF0D7] text-[#1A120B] hover:bg-[#DFC496]'
                   }`}
                 >
                   {SKILL_FILTER_LABELS[f]}
@@ -445,7 +445,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                     className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
                       isSelected
                         ? 'border-[#DC2626] bg-[#FEF2F2]'
-                        : 'border-[#CBD5E1] bg-white hover:bg-[#F1F5F9]'
+                        : 'border-[#8A653E] bg-[#FAF0D7] hover:bg-[#F1F5F9]'
                     }`}
                   >
                     <SkillIcon
@@ -456,16 +456,16 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                       alt={linked?.name ?? skill.label}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-[#64748B]">
+                      <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-[#7C4A22]">
                         <span className="font-mono-num">{skill.id}</span>
-                        <span className={learned ? 'text-[#15803D]' : 'text-[#64748B]'}>
+                        <span className={learned ? 'text-[#15803D]' : 'text-[#7C4A22]'}>
                           {learned ? 'Dikuasai' : 'Belum'}
                         </span>
                       </div>
-                      <div className="truncate font-display text-xs font-bold text-[#090D16]">
+                      <div className="truncate font-display text-xs font-bold text-[#1A120B]">
                         {linked?.name ?? skill.label}
                       </div>
-                      <div className="truncate text-[10px] font-semibold text-[#475569]">
+                      <div className="truncate text-[10px] font-semibold text-[#5C3A21]">
                         {CATEGORY_LABELS[skill.element]} · {DELIVERY_MODE_LABELS[skill.deliveryMode]}
                       </div>
                     </div>
@@ -504,7 +504,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                 : ELEMENT_INFO[selectedSkill.element].color;
 
             return (
-              <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 lg:col-span-5">
+              <div className="rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4 lg:col-span-5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono-num text-xs font-extrabold text-[#1E3A8A]">
                     {selectedSkill.id.toUpperCase()} · {CATEGORY_LABELS[selectedSkill.element]}
@@ -516,7 +516,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                   )}
                 </div>
 
-                <h3 className="mt-1 font-display text-lg font-extrabold text-[#090D16]">
+                <h3 className="mt-1 font-display text-lg font-extrabold text-[#1A120B]">
                   {selectedJutsu?.name ?? selectedSkill.label}
                 </h3>
 
@@ -561,6 +561,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                       vambracePrimaryColor={gearVisuals.vambracePrimaryColor}
                       greavesStyle={gearVisuals.greavesStyle}
                       greavesPrimaryColor={gearVisuals.greavesPrimaryColor}
+                      weaponId={gearVisuals.weaponId}
                       weaponStyle={gearVisuals.weaponStyle}
                       weaponPrimaryColor={gearVisuals.weaponPrimaryColor}
                       facing="right"
@@ -584,7 +585,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                       previewPhase === 'burst' && isGenjutsu ? 'anim-stun-wobble' : ''
                     }`}
                   >
-                    <HdEnemyVectorRig
+                    <EnemySheetSprite
                       spriteId="ene_01"
                       animState={targetAnim}
                       facing="left"
@@ -623,13 +624,13 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                   </div>
                 </div>
 
-                <p className="mt-3 text-xs leading-relaxed text-[#334155]">
+                <p className="mt-3 text-xs leading-relaxed text-[#3A2315]">
                   {selectedJutsu?.description ??
                     `Teknik klasik ${selectedSkill.label} bergaya ${DELIVERY_MODE_LABELS[selectedSkill.deliveryMode]}.`}
                 </p>
 
                 {selectedJutsu && (
-                  <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 font-mono-num text-xs font-semibold text-[#1E293B]">
+                  <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-[#C8A575] bg-[#F5E6C8] p-2.5 font-mono-num text-xs font-semibold text-[#24160B]">
                     <div>Biaya: {selectedJutsu.cpCost} CP</div>
                     <div>Cooldown: {selectedJutsu.cooldown} giliran</div>
                     <div>
@@ -660,15 +661,15 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
       {tab === 'kustomisasi' && (
         <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Left: 5-Slot Shinobi Rig Architecture & Male (_0) vs Female (_1) Comparison */}
-          <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 lg:col-span-6">
+          <div className="rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4 lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <BookOpen className="h-4 w-4 text-[#DC2626]" />
-                <h3 className="font-display text-base font-extrabold text-[#0F172A]">
+                <h3 className="font-display text-base font-extrabold text-[#1A120B]">
                   Arsitektur Rig 5-Slot &amp; Varian Pria / Wanita
                 </h3>
               </div>
-              <div className="flex rounded-lg border border-[#CBD5E1] bg-[#E6EDF6] p-0.5 text-[11px] font-bold">
+              <div className="flex rounded-lg border border-[#8A653E] bg-[#DFC496] p-0.5 text-[11px] font-bold">
                 {(
                   [
                     { id: 'keduanya', label: 'Bandingkan' },
@@ -685,8 +686,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                     }}
                     className={`rounded-md px-2 py-0.5 cursor-pointer ${
                       previewOutfitGender === m.id
-                        ? 'bg-[#090D16] text-[#FACC15]'
-                        : 'text-[#475569] hover:text-[#090D16]'
+                        ? 'bg-[#54341C] text-[#FACC15]'
+                        : 'text-[#5C3A21] hover:text-[#1A120B]'
                     }`}
                   >
                     {m.label}
@@ -695,7 +696,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
               </div>
             </div>
 
-            <div className="blueprint-grid-bg mt-3 flex items-end justify-around rounded-xl border border-[#CBD5E1] py-4">
+            <div className="blueprint-grid-bg mt-3 flex items-end justify-around rounded-xl border border-[#8A653E] py-4">
               {(previewOutfitGender === 'keduanya' || previewOutfitGender === 'pria') && (
                 <div className="flex flex-col items-center">
                   <ShinobiSprite
@@ -717,6 +718,11 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                       previewGear?.slot === 'badan'
                         ? previewGear.visualAccentColor ?? gearVisuals.outfitAccent
                         : gearVisuals.outfitAccent
+                    }
+                    weaponId={
+                      previewGear?.slot === 'senjata'
+                        ? previewGear.id
+                        : gearVisuals.weaponId
                     }
                     weaponStyle={
                       previewGear?.slot === 'senjata'
@@ -741,7 +747,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                     animState="stand"
                     size={148}
                   />
-                  <span className="mt-1 font-mono-num text-[11px] font-bold text-[#0F172A]">
+                  <span className="mt-1 font-mono-num text-[11px] font-bold text-[#1A120B]">
                     Varian Pria (_0)
                   </span>
                 </div>
@@ -768,6 +774,11 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                         ? previewGear.visualAccentColor ?? gearVisuals.outfitAccent
                         : gearVisuals.outfitAccent
                     }
+                    weaponId={
+                      previewGear?.slot === 'senjata'
+                        ? previewGear.id
+                        : gearVisuals.weaponId
+                    }
                     weaponStyle={
                       previewGear?.slot === 'senjata'
                         ? previewGear.visualWeapon ?? gearVisuals.weaponStyle
@@ -791,7 +802,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                     animState="stand"
                     size={148}
                   />
-                  <span className="mt-1 font-mono-num text-[11px] font-bold text-[#0F172A]">
+                  <span className="mt-1 font-mono-num text-[11px] font-bold text-[#1A120B]">
                     Varian Wanita (_1)
                   </span>
                 </div>
@@ -802,26 +813,26 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
               {RIG_16_PARTS.map((part) => (
                 <div
                   key={part.code}
-                  className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-[11px]"
+                  className="rounded-lg border border-[#C8A575] bg-[#F5E6C8] px-2.5 py-1.5 text-[11px]"
                 >
                   <div className="font-mono-num font-bold text-[#B45309]">{part.code}</div>
-                  <div className="text-[#334155]">{part.label}</div>
+                  <div className="text-[#3A2315]">{part.label}</div>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Right: 5-Slot Monster & Arena Gear Catalog */}
-          <div className="rounded-xl border border-[#CBD5E1] bg-white p-4 lg:col-span-6">
+          <div className="rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4 lg:col-span-6">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-extrabold text-[#0F172A]">
+              <h3 className="font-display text-base font-extrabold text-[#1A120B]">
                 Katalog Baju &amp; Senjata Monster &amp; Arena
               </h3>
               <span className="font-mono-num text-xs font-bold text-[#15803D]">
                 Dimiliki: {ownedShowcaseCount}/{showcaseGearCatalog.length}
               </span>
             </div>
-            <p className="mt-1 text-xs text-[#475569]">
+            <p className="mt-1 text-xs text-[#5C3A21]">
               Klik perlengkapan di bawah untuk mempratinjau visualnya langsung pada karakter shinobi
               di sebelah kiri.
             </p>
@@ -843,7 +854,7 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                     className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                       selected
                         ? 'border-[#D97706] bg-[#FFFBEB]'
-                        : 'border-[#CBD5E1] bg-white hover:bg-[#F8FAFC]'
+                        : 'border-[#8A653E] bg-[#FAF0D7] hover:bg-[#F5E6C8]'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
@@ -852,14 +863,14 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                           className="h-3.5 w-3.5 shrink-0 rounded-sm border border-[#1E1614]"
                           style={{ backgroundColor: eq.visualPrimaryColor ?? '#94A3B8' }}
                         />
-                        <span className="font-mono-num text-[10px] font-bold text-[#64748B]">
+                        <span className="font-mono-num text-[10px] font-bold text-[#7C4A22]">
                           {SLOT_LABELS[eq.slot]}
                         </span>
-                        <span className="font-display text-xs font-extrabold text-[#0F172A] truncate">
+                        <span className="font-display text-xs font-extrabold text-[#1A120B] truncate">
                           {eq.name}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] text-[#475569]">{eq.description}</p>
+                      <p className="mt-1 text-[11px] text-[#5C3A21]">{eq.description}</p>
                       <div className="mt-1 font-mono-num text-[11px] font-semibold text-[#15803D]">
                         {eq.bonusDamage > 0 ? `+${eq.bonusDamage} ATK · ` : ''}
                         {eq.bonusMaxHp > 0 ? `+${eq.bonusMaxHp} HP · ` : ''}
@@ -870,8 +881,8 @@ export const EncyclopediaModal: React.FC<EncyclopediaModalProps> = ({ profile, o
                       </div>
                     </div>
                     <div className="shrink-0 text-right text-[11px]">
-                      <div className="font-bold text-[#334155]">{sourceLabel}</div>
-                      <div className={owned ? 'font-bold text-[#15803D]' : 'text-[#64748B]'}>
+                      <div className="font-bold text-[#3A2315]">{sourceLabel}</div>
+                      <div className={owned ? 'font-bold text-[#15803D]' : 'text-[#7C4A22]'}>
                         {owned ? 'Dimiliki' : `Min Lv.${eq.minLevel}`}
                       </div>
                     </div>

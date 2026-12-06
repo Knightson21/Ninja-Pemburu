@@ -1,10 +1,10 @@
 /**
  * ============================================================================
- * NINJA SAGA ORIGINAL SKILL SOUND EFFECTS CATALOG (39 AUTHENTIC MP3 CUES)
+ * NINJA SAGA ORIGINAL SKILL SOUND EFFECTS CATALOG (38 AUTHENTIC MP3 CUES)
  * ============================================================================
- * Maps all 39 uploaded Ninja Saga MP3 audio clips directly to specific jutsu IDs,
+ * Maps all 38 uploaded Ninja Saga MP3 audio clips directly to specific jutsu IDs,
  * elemental pools, weapon slashes, critical hits, genjutsu flute cues, heals,
- * seals, beast telegraphs, and victory fanfare.
+ * seals, and beast telegraphs.
  */
 
 export const NINJA_SAGA_SKILL_MP3 = {
@@ -56,8 +56,7 @@ export const NINJA_SAGA_SKILL_MP3 = {
   groundSlam: '/assets/aistudio/skill_855_snd114_6d62a77a.mp3',
   subBassBoom: '/assets/aistudio/skill_877_snd85_6ea9d93f.mp3',
 
-  // Genjutsu, Seal, Heal, Aura, Boss Roar & Fanfare
-  fanfare: '/assets/aistudio/skill_553_snd61_30abe047.mp3',
+  // Genjutsu, Seal, Heal, Aura & Boss Roar
   genjutsuFlute: '/assets/aistudio/skill_851_snd76_94ac1691.mp3',
   shrineBell: '/assets/aistudio/skill_857_snd72_033fbb20.mp3',
   beastRoar: '/assets/aistudio/skill_877_snd79_3d0e4bb1.mp3',
@@ -186,7 +185,7 @@ export const SKILL_ID_SOUND_MAP: Record<string, SkillSoundCueStep[]> = {
   air_berkah_samudra: [
     { key: 'shrineBell', volume: 0.66, playbackRate: 1.02 },
     { key: 'waterWave', delayMs: 110, volume: 0.54, playbackRate: 1.08 },
-    { key: 'fanfare', delayMs: 210, volume: 0.56, playbackRate: 1.05 },
+    { key: 'auraSurge', delayMs: 210, volume: 0.58, playbackRate: 1.08 },
   ],
 
   // === PETIR / LIGHTNING (8) ===

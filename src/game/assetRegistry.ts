@@ -30,7 +30,26 @@ export type EnemySpriteId =
   | 'ene_116'
   | 'ene_117'
   | 'ene_118'
-  | 'ene_119';
+  | 'ene_119'
+  | 'ene_shin_clone'
+  | 'ene_vadar_spirit'
+  | 'ene_mantra_sixrealms'
+  | 'ene_kojima_snake'
+  | 'ene_undead_skeleton'
+  | 'ene_dire_wolf'
+  | 'ene_evil_monk'
+  | 'ene_pirate_ninja'
+  | 'ene_cursed_samurai'
+  | 'ene_hanjiro'
+  | 'ene_tsuki'
+  | 'ene_genan'
+  | 'ene_bull_general'
+  | 'ene_snow_ninja'
+  | 'ene_kage_illusion'
+  | 'ene_realm_illusion'
+  | 'ene_realm_defense'
+  | 'ene_village_fire'
+  | 'ene_village_wind';
 
 export type EnemyBestiaryCategory = 'latihan' | 'bandit' | 'shinobi' | 'samurai' | 'boss';
 
@@ -55,11 +74,12 @@ export interface EnemySpriteMeta {
 export const ENEMY_SPRITE_LIST: EnemySpriteMeta[] = [
   {
     id: 'ene_01',
-    sheetUrl: '/assets/aistudio/ene_01_be94e115.png',
+    sheetUrl: '/assets/aistudio/1_66506386.png',
     name: 'Orang-Orangan Latihan',
     category: 'latihan',
     element: 'tanah',
-    description: 'Boneka jerami bertarget merah yang dipakai Genin pemula untuk melatih ketepatan kunai dan jurus.',
+    description:
+      'Boneka jerami bertarget merah yang dipakai Genin pemula untuk melatih ketepatan kunai dan jurus. Pasif dan tidak menyerang balik.',
     locations: 'Misi Rank D: Latihan Dasar Akademi',
     scale: 1.05,
   },
@@ -357,8 +377,210 @@ export const ENEMY_SPRITE_LIST: EnemySpriteMeta[] = [
     category: 'boss',
     element: 'api',
     description: 'Entitas iblis mungil berkepala labu yang memanggil labu raksasa meledak dari langit.',
-    locations: 'Rumah Perburuan: Boss Raja Labu Malam',
+    locations: 'Event Halloween: Malam Raja Iblis Labu',
     scale: 1.15,
+  },
+  {
+    id: 'ene_shin_clone',
+    sheetUrl: '/src/assets/images/enemy_shin_clone_1796288801714.jpg',
+    name: 'Kloning Bayangan Shin',
+    category: 'shinobi',
+    element: 'api',
+    description:
+      'Kloning bayangan autentik Sensei Shin dengan rompi merah taktis ikonik dan teknik taijutsu-ninjutsu dasar akademi.',
+    locations: 'Misi Rank D: Ujian Kloning Bayangan Shin',
+    signatureAttack: 'Kage Bunshin & Pukulan Kilat Shin',
+    scale: 1.08,
+  },
+  {
+    id: 'ene_vadar_spirit',
+    sheetUrl: '/src/assets/images/enemy_vadar_spirit_1796288802508.jpg',
+    name: 'Vadar (Penyatuan Roh)',
+    category: 'boss',
+    element: 'api',
+    description:
+      'Panglima kegelapan berjubah merah marun yang menguasai Kinjutsu Penyatuan Roh dan tebasan katana terkutuk.',
+    locations: 'Misi Rank A: Kinjutsu Penyatuan Roh (Duel Vadar)',
+    signatureAttack: 'Tebasan Penyatuan Roh Terkutuk',
+    scale: 1.24,
+  },
+  {
+    id: 'ene_mantra_sixrealms',
+    sheetUrl: '/src/assets/images/enemy_mantra_sixrealms_1796288804180.jpg',
+    name: 'Mantra (Dalang Enam Alam)',
+    category: 'boss',
+    element: 'petir',
+    description:
+      'Penguasa tertinggi Enam Alam yang melayang dengan cincin segel mistis dan tongkat cakra obsidian-emas.',
+    locations: 'Misi Rank S: Menara Iblis Alam Deva & Puncak Mantra',
+    signatureAttack: 'Penghakiman Enam Alam',
+    scale: 1.28,
+  },
+  {
+    id: 'ene_kojima_snake',
+    sheetUrl: '/src/assets/images/enemy_kojima_snake_1796288812399.jpg',
+    name: 'Kojima Pengendali Ular',
+    category: 'boss',
+    element: 'air',
+    description:
+      'Shinobi bayangan pemburu Gulungan Orochi yang memanggil ular cakra ungu beracun dari lengan jubahnya.',
+    locations: 'Misi Rank A: Jejak Kojima & Gulungan Orochi',
+    signatureAttack: 'Belitan Ular Bayangan',
+    scale: 1.18,
+  },
+  {
+    id: 'ene_undead_skeleton',
+    sheetUrl: '/src/assets/images/enemy_undead_skeleton_1796288807786.jpg',
+    name: 'Prajurit Tengkorak Hidup',
+    category: 'boss',
+    element: 'tanah',
+    description:
+      'Kerangka prajurit terkutuk dan boneka mayat hidup yang bangkit dengan zirah samurai usang serta katana berkarat.',
+    locations: 'Misi Boneka Mayat Hidup Ken & Kebangkitan Pasukan Tengkorak',
+    signatureAttack: 'Tebasan Tulang Terkutuk',
+    scale: 1.14,
+  },
+  {
+    id: 'ene_dire_wolf',
+    sheetUrl: '/src/assets/images/enemy_dire_wolf_1796288808921.jpg',
+    name: 'Serigala Bayangan Rimba',
+    category: 'bandit',
+    element: 'angin',
+    description:
+      'Hewan buas rimba dan makhluk panggilan Alam Hewan dengan taring tajam, mata menyala, dan menerjang cepat.',
+    locations: 'Misi Hewan Liar, Perburuan Taring Serigala & Invasi Alam Hewan',
+    signatureAttack: 'Terkaman Taring Bayangan',
+    scale: 1.14,
+  },
+  {
+    id: 'ene_evil_monk',
+    sheetUrl: '/assets/aistudio/ene_08_960eb0f8.png',
+    name: 'Biksu Pengembara Kuil',
+    category: 'samurai',
+    element: 'tanah',
+    description: 'Biksu petarung berjubah safron gelap bersenjata tombak naginata kuil.',
+    locations: 'Misi Rank D: Biksu Pengembara di Kuil Suci',
+    scale: 1.06,
+  },
+  {
+    id: 'ene_pirate_ninja',
+    sheetUrl: '/assets/aistudio/ene_107_106f1e67.png',
+    name: 'Bajak Laut Ninja',
+    category: 'bandit',
+    element: 'air',
+    description: 'Perompak laut dan pemeras dermaga berseragam biru laut-merah dengan belati kembar.',
+    locations: 'Misi Rank D: Pemeras Pelabuhan & Serbuan Bajak Laut Ninja',
+    scale: 1.05,
+  },
+  {
+    id: 'ene_cursed_samurai',
+    sheetUrl: '/assets/aistudio/ene_07_bf5ffcb3.png',
+    name: 'Samurai Terkutuk Kanesada',
+    category: 'samurai',
+    element: 'api',
+    description: 'Pendekar berzirah hitam-merah yang dikuasai aura gelap pedang terkutuk Kanesada.',
+    locations: 'Misi Rank B: Triloginya Pedang Terkutuk Kanesada',
+    scale: 1.1,
+  },
+  {
+    id: 'ene_hanjiro',
+    sheetUrl: '/assets/aistudio/ene_111_afdf3853.png',
+    name: 'Hanjiro sang Pemberontak',
+    category: 'boss',
+    element: 'api',
+    description: 'Mantan elit pemberontak berjubah zamrud gelap dengan syal merah dan pedang api.',
+    locations: 'Misi Rank B: Pelarian & Penyergapan Terakhir Hanjiro',
+    scale: 1.14,
+  },
+  {
+    id: 'ene_tsuki',
+    sheetUrl: '/assets/aistudio/ene_12_23e00fac.png',
+    name: 'Tsuki sang Pengendali',
+    category: 'boss',
+    element: 'air',
+    description: 'Kunoichi pengendali ilusi bulan berambut perak-ungu dengan sepasang belati terkutuk.',
+    locations: 'Misi Rank A: Penyergapan Tsuki di Kuil Ular',
+    scale: 1.12,
+  },
+  {
+    id: 'ene_genan',
+    sheetUrl: '/assets/aistudio/ene_03_21ee9a70.png',
+    name: 'Komandan Genan',
+    category: 'boss',
+    element: 'petir',
+    description: 'Komandan divisi serangan mendadak pasukan Vadar berzirah baja biru gelap dan pedang petir.',
+    locations: 'Misi Rank A: Perang Jounin Divisi Serangan Mendadak',
+    scale: 1.16,
+  },
+  {
+    id: 'ene_bull_general',
+    sheetUrl: '/assets/aistudio/ene_07_bf5ffcb3.png',
+    name: 'Jenderal Topeng Banteng',
+    category: 'boss',
+    element: 'tanah',
+    description: 'Panglima perang lapis baja berat bertanduk milik Vadar dengan pedang raksasa berapi.',
+    locations: 'Misi Rank A: Serangan Malam Topeng Banteng Vadar',
+    scale: 1.22,
+  },
+  {
+    id: 'ene_snow_ninja',
+    sheetUrl: '/assets/aistudio/ene_10_72d68b68.png',
+    name: 'Shinobi Desa Salju Zuka',
+    category: 'shinobi',
+    element: 'air',
+    description: 'Penyerbu berjubah putih es dan biru gletser yang mahir bertarung di badai salju.',
+    locations: 'Misi Rank B: Desa Salju Zuka & Event Malam Natal',
+    scale: 1.06,
+  },
+  {
+    id: 'ene_kage_illusion',
+    sheetUrl: '/assets/aistudio/ene_100_834282ea.png',
+    name: 'Ilusi Segel Kage',
+    category: 'boss',
+    element: 'api',
+    description: 'Bayangan penjaga berjubah upacara merah-putih Kage dengan aura api keemasan.',
+    locations: 'Misi Rank S: Bulan Hitam & Puncak Pelatihan TP Kage',
+    scale: 1.16,
+  },
+  {
+    id: 'ene_realm_illusion',
+    sheetUrl: '/assets/aistudio/ene_100_834282ea.png',
+    name: 'Penguasa Alam Ilusi',
+    category: 'boss',
+    element: 'air',
+    description: 'Entitas bertopeng dari Enam Alam yang merajut kabut genjutsu dan mengisap cakra pikiran.',
+    locations: 'Misi Rank S: Alam Ilusi & Alam Pengisap Pikiran',
+    scale: 1.18,
+  },
+  {
+    id: 'ene_realm_defense',
+    sheetUrl: '/assets/aistudio/ene_111_afdf3853.png',
+    name: 'Titan Alam Pertahanan',
+    category: 'boss',
+    element: 'tanah',
+    description: 'Ksatria raksasa Enam Alam berlapis baja obsidian-emas dengan pertahanan tak tertembus.',
+    locations: 'Misi Rank S: Benteng Alam Pertahanan Mutlak',
+    scale: 1.24,
+  },
+  {
+    id: 'ene_village_fire',
+    sheetUrl: '/assets/aistudio/ene_09_af94aa19.png',
+    name: 'Shinobi Perwakilan Desa Api',
+    category: 'shinobi',
+    element: 'api',
+    description: 'Perwakilan elit Desa Api berseragam rompi merah-hijau klasik dalam latih tanding lima desa.',
+    locations: 'Misi Rank B: Latih Tanding Pertukaran Lima Desa',
+    scale: 1.04,
+  },
+  {
+    id: 'ene_village_wind',
+    sheetUrl: '/assets/aistudio/ene_103_cd7646be.png',
+    name: 'Shinobi Perwakilan Desa Angin',
+    category: 'shinobi',
+    element: 'angin',
+    description: 'Perwakilan elit Desa Angin berjubah pasir-zamrud bersenjata kipas perang raksasa.',
+    locations: 'Misi Rank B: Latih Tanding Pertukaran Lima Desa',
+    scale: 1.04,
   },
 ];
 

@@ -1,30 +1,43 @@
 @import "tailwindcss";
 
 :root {
-  --bg-lacquer: #090d16;
-  --surface-cedar: #111827;
-  --surface-navy-mid: #1e293b;
-  --surface-parchment: #f5f7fa;
-  --surface-parchment-deep: #e8eef5;
-  --ink-dark: #0f172a;
-  --ink-muted: #475569;
-  --ink-stroke: #273248;
-  --accent-crimson: #dc2626;
-  --accent-cobalt: #0284c7;
-  --accent-gold: #d99b26;
-  --accent-jade: #16a34a;
-  --accent-genjutsu: #9333ea;
+  --bg-lacquer: #23150c;
+  --surface-cedar: #4a2a14;
+  --surface-cedar-dark: #321b0c;
+  --surface-cedar-light: #714524;
+  --surface-parchment: #d9b382;
+  --surface-parchment-light: #efdfc0;
+  --surface-parchment-deep: #c79a66;
+  --surface-recessed: #b18253;
+  --surface-recessed-dark: #986b3f;
+  --surface-ivory: #f4ebd4;
+  --steel-light: #93a7b8;
+  --steel-mid: #687e91;
+  --steel-dark: #3f5060;
+  --ink-dark: #1a0f07;
+  --ink-muted: #55341c;
+  --ink-stroke: #7a5230;
+  --accent-crimson: #c63022;
+  --accent-cobalt: #225ca8;
+  --accent-gold: #e5a928;
+  --accent-jade: #248a34;
+  --accent-genjutsu: #8a2be2;
 }
 
 body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   background-color: var(--bg-lacquer);
-  color: var(--surface-parchment);
+  color: var(--surface-parchment-light);
   overflow-x: hidden;
 }
 
 .font-display {
-  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-family: 'Fredoka', 'Bricolage Grotesque', system-ui, sans-serif;
+}
+
+.font-ns-title {
+  font-family: 'Fredoka', 'Bricolage Grotesque', system-ui, sans-serif;
+  letter-spacing: 0.01em;
 }
 
 .font-mono-num {
@@ -32,40 +45,235 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Classic Ninja Saga Warm Parchment, Walnut Wood & Ink Frames */
+/* Crisp Ninja Saga dark-ink text outlines (clean multi-direction strokes) */
+.ns-outline-sm {
+  text-shadow:
+    -1px -1px 0 #1a0f07,
+    1px -1px 0 #1a0f07,
+    -1px 1px 0 #1a0f07,
+    1px 1px 0 #1a0f07,
+    0 1.5px 1px rgba(15, 7, 2, 0.72);
+}
+
+.ns-outline {
+  text-shadow:
+    -1.5px -1.5px 0 #1a0f07,
+    1.5px -1.5px 0 #1a0f07,
+    -1.5px 1.5px 0 #1a0f07,
+    1.5px 1.5px 0 #1a0f07,
+    0 -1.5px 0 #1a0f07,
+    0 1.5px 0 #1a0f07,
+    -1.5px 0 0 #1a0f07,
+    1.5px 0 0 #1a0f07,
+    0 2.5px 2px rgba(15, 7, 2, 0.65);
+}
+
+.ns-outline-lg {
+  text-shadow:
+    -2px -2px 0 #1a0f07,
+    2px -2px 0 #1a0f07,
+    -2px 2px 0 #1a0f07,
+    2px 2px 0 #1a0f07,
+    0 -2px 0 #1a0f07,
+    0 2px 0 #1a0f07,
+    -2px 0 0 #1a0f07,
+    2px 0 0 #1a0f07,
+    0 3.5px 3px rgba(12, 6, 2, 0.75);
+}
+
+/* Classic Ninja Saga Warm Kraft Parchment, Walnut Wood & Recessed Boxes */
 .shinobi-frame {
-  border: 2px solid #1a120b;
-  box-shadow: 0 10px 28px rgba(15, 9, 4, 0.55);
+  border: 2px solid #1a0f07;
+  box-shadow: 0 10px 28px rgba(12, 6, 2, 0.62);
+}
+
+.ns-wood-frame {
+  background: linear-gradient(180deg, #744725 0%, #563218 48%, #3c210e 100%);
+  border: 2.5px solid #1a0f07;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 224, 174, 0.32),
+    inset 0 -2px 0 rgba(20, 9, 3, 0.55),
+    0 18px 48px rgba(8, 4, 1, 0.78);
+}
+
+.ns-wood-dock {
+  background: linear-gradient(180deg, #683f20 0%, #4b2b14 50%, #341c0b 100%);
+  border: 2px solid #1a0f07;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 224, 170, 0.28),
+    inset 0 -2px 0 rgba(16, 8, 2, 0.6),
+    0 -4px 18px rgba(0, 0, 0, 0.55);
+}
+
+.ns-parchment-canvas {
+  background-color: #d6ae7e;
+  background-image:
+    radial-gradient(ellipse at 18% 12%, rgba(255, 241, 212, 0.36) 0%, transparent 52%),
+    radial-gradient(ellipse at 86% 88%, rgba(128, 76, 36, 0.22) 0%, transparent 56%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(90, 52, 22, 0.028) 0px,
+      rgba(90, 52, 22, 0.028) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(180deg, #deba8d 0%, #d2a674 52%, #c69662 100%);
+  color: #241308;
+}
+
+.ns-parchment-card {
+  background: linear-gradient(180deg, #f3e4c6 0%, #e7cfa3 100%);
+  color: #241308;
+  border: 2px solid #5d381c;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 238, 0.72),
+    0 2px 5px rgba(26, 15, 7, 0.22);
+}
+
+.ns-recessed-box {
+  background: linear-gradient(180deg, #b88a5a 0%, #ab7c4d 100%);
+  border: 2px solid #563319;
+  box-shadow:
+    inset 0 2px 5px rgba(32, 16, 5, 0.34),
+    0 1px 0 rgba(255, 236, 200, 0.38);
+  color: #231207;
+}
+
+.ns-recessed-dark {
+  background: linear-gradient(180deg, #9d6f43 0%, #8e6137 100%);
+  border: 2px solid #472812;
+  box-shadow:
+    inset 0 2px 6px rgba(26, 12, 4, 0.42),
+    0 1px 0 rgba(255, 232, 192, 0.3);
+  color: #fff6e5;
+}
+
+.ns-ivory-field {
+  background: linear-gradient(180deg, #f7efdc 0%, #eadbbf 100%);
+  border: 1.5px solid #4e2f16;
+  box-shadow: inset 0 1.5px 3px rgba(52, 28, 10, 0.22);
+  color: #1f1208;
 }
 
 .parchment-panel {
-  background-color: #e7cfa7;
-  color: #24160b;
-  border: 2px solid #1a120b;
+  background-color: #d6ae7e;
+  color: #241308;
+  border: 2.5px solid #1a0f07;
   box-shadow:
-    inset 0 0 0 2px #f6e7cb,
-    0 20px 52px rgba(12, 7, 3, 0.72);
+    inset 0 0 0 2px #f2dec0,
+    0 20px 52px rgba(10, 5, 2, 0.76);
 }
 
 .blueprint-grid-bg {
-  background: radial-gradient(circle at 50% 35%, #f5e6c8 0%, #d4b07f 100%);
+  background: radial-gradient(circle at 50% 35%, #f5e6c8 0%, #d0a470 100%);
 }
 
-/* Custom thin wood scrollbars inside modals */
+/* Classic Beveled Tactile Ninja Saga Buttons */
+.ns-btn-crimson {
+  background: linear-gradient(180deg, #ef5c49 0%, #cf2e1f 52%, #9a180d 100%);
+  color: #ffffff;
+  border: 2px solid #1a0f07;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 224, 214, 0.55),
+    inset 0 -2px 0 rgba(70, 8, 4, 0.55),
+    0 2.5px 0 #1a0f07;
+}
+.ns-btn-crimson:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.ns-btn-emerald {
+  background: linear-gradient(180deg, #52c44d 0%, #2b932b 52%, #19681b 100%);
+  color: #ffffff;
+  border: 2px solid #1a0f07;
+  box-shadow:
+    inset 0 1.5px 0 rgba(215, 255, 210, 0.58),
+    inset 0 -2px 0 rgba(10, 48, 12, 0.55),
+    0 2.5px 0 #1a0f07;
+}
+.ns-btn-emerald:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.ns-btn-steel {
+  background: linear-gradient(180deg, #9eb5c8 0%, #688299 52%, #44596b 100%);
+  color: #ffffff;
+  border: 2px solid #1a0f07;
+  box-shadow:
+    inset 0 1.5px 0 rgba(236, 246, 255, 0.6),
+    inset 0 -2px 0 rgba(22, 32, 42, 0.55),
+    0 2px 0 #1a0f07;
+}
+.ns-btn-steel:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.ns-btn-wood {
+  background: linear-gradient(180deg, #7f512c 0%, #5b361a 52%, #3f220e 100%);
+  color: #fff6e5;
+  border: 2px solid #1a0f07;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 226, 178, 0.34),
+    inset 0 -2px 0 rgba(20, 9, 3, 0.55),
+    0 2.5px 0 #1a0f07;
+}
+.ns-btn-wood:hover:not(:disabled) {
+  filter: brightness(1.09);
+}
+
+.ns-btn-parchment {
+  background: linear-gradient(180deg, #f6e7c9 0%, #e1c493 58%, #caa46e 100%);
+  color: #241308;
+  border: 2px solid #4b2d15;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 250, 238, 0.72),
+    inset 0 -2px 0 rgba(100, 62, 28, 0.35),
+    0 2px 0 #261409;
+}
+.ns-btn-parchment:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+/* Classic Ninja Saga Progress Bar Track + Specular Fill */
+.ns-bar-track {
+  background: linear-gradient(180deg, #321f12 0%, #4e331f 100%);
+  border: 1.5px solid #1a0f07;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.58);
+}
+
+.ns-bar-sheen {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.28);
+}
+
+/* Riveted Steel Slot Border (Jutsu Detail & 8-Slot Hotbar) */
+.ns-steel-slot {
+  background: linear-gradient(180deg, #4b2b14 0%, #2d180a 100%);
+  border: 2.5px solid #6c8194;
+  outline: 1.5px solid #1a0f07;
+  box-shadow:
+    inset 0 0 0 1.5px #1a0f07,
+    inset 0 2px 5px rgba(0, 0, 0, 0.65),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* Custom warm wood scrollbars inside modals */
 .shinobi-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
 }
 .shinobi-scroll::-webkit-scrollbar-track {
-  background: #d8be94;
+  background: #ba8f5f;
+  border-left: 1px solid #6b4322;
 }
 .shinobi-scroll::-webkit-scrollbar-thumb {
-  background: #7c5230;
+  background: linear-gradient(180deg, #7c502c 0%, #573318 100%);
   border-radius: 4px;
-  border: 1px solid #3a2315;
+  border: 1.5px solid #241308;
 }
 .shinobi-scroll::-webkit-scrollbar-thumb:hover {
-  background: #5c3a21;
+  background: #4b2a12;
 }
 
 /* Combat & Idle sprite animations (compositor-only: transform & opacity) */

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpCircle, Clock, Sparkles } from 'lucide-react';
+import { ArrowUpCircle, Clock, Sparkles } from '../sprites/NinjaSagaIcons';
 import {
   IDLE_ZONE_CATALOG,
   MATERIAL_BY_ID,
@@ -176,7 +176,7 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Live Animated Training Preview */}
         <div className="flex flex-col justify-between rounded-xl border-2 border-[#1E293B] bg-[#141D2F] p-5 text-[#F4F7FB] lg:col-span-5">
-          <div className="flex items-center justify-between text-xs text-[#94A3B8]">
+          <div className="flex items-center justify-between text-xs text-[#E7CFA7]">
             <span>Dojo Level {dojoLv} (Tanpa Batas ∞)</span>
             <span className="font-mono-num font-bold text-[#86EFAC]">
               Kecepatan {Math.round(preview.speedMultiplier * 100)}%
@@ -206,6 +206,7 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
               greavesAccentColor={gearVisuals.greavesAccentColor}
               greavesAuraColor={gearVisuals.greavesAuraColor}
               greavesTier={gearVisuals.greavesTier}
+              weaponId={gearVisuals.weaponId}
               weaponStyle={gearVisuals.weaponStyle}
               weaponPrimaryColor={gearVisuals.weaponPrimaryColor}
               weaponAccentColor={gearVisuals.weaponAccentColor}
@@ -218,12 +219,14 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
             {activeOwnedPet && activePetSpecies && (
               <PetSprite
                 visualType={activePetSpecies.visualType}
+                spriteImageUrl={activePetSpecies.spriteImageUrl}
+                spriteChromaKey={activePetSpecies.spriteChromaKey}
                 primaryColor={activePetSpecies.primaryColor}
                 accentColor={activePetSpecies.accentColor}
                 evolved={activeOwnedPet.evolved}
                 enhanceLevel={activeOwnedPet.enhanceLevel ?? 0}
                 animState={trainingSwing ? 'idle' : 'cast'}
-                size={80}
+                size={88}
               />
             )}
             {/* Wooden Training Dummy */}
@@ -237,7 +240,7 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
           </div>
 
           {/* Speed Bonuses Breakdown */}
-          <div className="space-y-1 text-xs text-[#94A3B8]">
+          <div className="space-y-1 text-xs text-[#E7CFA7]">
             <div className="flex justify-between">
               <span>Bonus Fasilitas Dojo (Lv.{dojoLv})</span>
               <span className="font-mono-num font-bold text-white">+{preview.dojoBonusPct}%</span>
@@ -262,17 +265,17 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
         </div>
 
         {/* Pending Rewards & Claim Controls */}
-        <div className="flex flex-col justify-between rounded-xl border border-[#CBD5E1] bg-white p-5 lg:col-span-7">
+        <div className="flex flex-col justify-between rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-5 lg:col-span-7">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#0F172A]">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#1A120B]">
                 <Clock className="h-4 w-4 text-[#DC2626]" />
                 <span>Durasi Terkumpul:</span>
                 <span className="font-mono-num text-[#DC2626]">
                   {formatDurationId(preview.cappedSeconds)}
                 </span>
               </div>
-              <span className="font-mono-num text-xs font-semibold text-[#475569]">
+              <span className="font-mono-num text-xs font-semibold text-[#5C3A21]">
                 Maks Penyimpanan Offline: {preview.maxCapHours} jam ({capProgressPct}%)
               </span>
             </div>
@@ -286,42 +289,42 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
 
             {/* Accumulated Counters */}
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg bg-[#F4F7FB] p-3 border border-[#CBD5E1]">
-                <div className="text-xs text-[#475569]">XP Karakter</div>
+              <div className="rounded-lg bg-[#F4F7FB] p-3 border border-[#8A653E]">
+                <div className="text-xs text-[#5C3A21]">XP Karakter</div>
                 <div className="mt-0.5 text-lg font-bold text-[#16A34A]">
                   <AnimatedCounter value={preview.pendingXp} prefix="+" durationMs={300} />
                 </div>
-                <div className="font-mono-num text-[11px] text-[#64748B]">
+                <div className="font-mono-num text-[11px] text-[#7C4A22]">
                   {preview.xpPerMin}/mnt
                 </div>
               </div>
 
-              <div className="rounded-lg bg-[#F4F7FB] p-3 border border-[#CBD5E1]">
-                <div className="text-xs text-[#475569]">Gold</div>
+              <div className="rounded-lg bg-[#F4F7FB] p-3 border border-[#8A653E]">
+                <div className="text-xs text-[#5C3A21]">Gold</div>
                 <div className="mt-0.5 text-lg font-bold text-[#B45309]">
                   <AnimatedCounter value={preview.pendingGold} prefix="+" durationMs={300} />
                 </div>
-                <div className="font-mono-num text-[11px] text-[#64748B]">
+                <div className="font-mono-num text-[11px] text-[#7C4A22]">
                   {preview.goldPerMin}/mnt
                 </div>
               </div>
 
-              <div className="rounded-lg bg-[#F4F7FB] p-3 border border-[#CBD5E1]">
-                <div className="text-xs text-[#475569]">Poin Bakat</div>
+              <div className="rounded-lg bg-[#F4F7FB] p-3 border border-[#8A653E]">
+                <div className="text-xs text-[#5C3A21]">Poin Bakat</div>
                 <div className="mt-0.5 text-lg font-bold text-[#0284C7]">
                   <AnimatedCounter value={preview.pendingTp} prefix="+" suffix=" TP" durationMs={300} />
                 </div>
-                <div className="font-mono-num text-[11px] text-[#64748B]">
+                <div className="font-mono-num text-[11px] text-[#7C4A22]">
                   {preview.tpPerMin}/mnt
                 </div>
               </div>
 
-              <div className="rounded-lg bg-[#F4F7FB] p-3 border border-[#CBD5E1]">
-                <div className="text-xs text-[#475569]">XP Pet Aktif</div>
+              <div className="rounded-lg bg-[#F4F7FB] p-3 border border-[#8A653E]">
+                <div className="text-xs text-[#5C3A21]">XP Pet Aktif</div>
                 <div className="mt-0.5 text-lg font-bold text-[#7E22CE]">
                   <AnimatedCounter value={preview.pendingPetXp} prefix="+" durationMs={300} />
                 </div>
-                <div className="font-mono-num text-[11px] text-[#64748B]">
+                <div className="font-mono-num text-[11px] text-[#7C4A22]">
                   {activeOwnedPet ? `${preview.petXpPerMin}/mnt` : 'Belum ada Pet'}
                 </div>
               </div>
@@ -363,10 +366,10 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
 
       {/* Zone Selector */}
       <div className="mt-6">
-        <h3 className="font-display text-lg font-bold text-[#0F172A]">
+        <h3 className="font-display text-lg font-bold text-[#1A120B]">
           Pilih Zona Latihan &amp; Patroli Otomatis
         </h3>
-        <p className="text-xs text-[#475569]">
+        <p className="text-xs text-[#5C3A21]">
           Mengganti zona akan otomatis mengklaim hasil yang sudah terkumpul agar tidak terbuang.
         </p>
 
@@ -383,21 +386,21 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
                 className={`flex flex-col justify-between rounded-xl border-2 p-4 transition-colors ${
                   isActive
                     ? 'border-[#DC2626] bg-[#FEF2F2]/75'
-                    : 'border-[#CBD5E1] bg-white'
+                    : 'border-[#8A653E] bg-[#FAF0D7]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-display text-base font-bold text-[#0F172A]">
+                    <h4 className="font-display text-base font-bold text-[#1A120B]">
                       {zone.name}
                     </h4>
-                    <span className="font-mono-num text-xs font-bold text-[#475569]">
+                    <span className="font-mono-num text-xs font-bold text-[#5C3A21]">
                       Min Lv.{zone.minLevel}
                       {zone.requiredRank ? ` · ${zone.requiredRank}` : ''}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-[#475569]">{zone.description}</p>
-                  <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 font-mono-num text-xs font-semibold text-[#0F172A]">
+                  <p className="mt-1 text-xs text-[#5C3A21]">{zone.description}</p>
+                  <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 font-mono-num text-xs font-semibold text-[#1A120B]">
                     <span>{Math.round(zone.xpPerMin * preview.speedMultiplier)} XP/mnt</span>
                     <span>{Math.round(zone.goldPerMin * preview.speedMultiplier)} Gold/mnt</span>
                     <span>{Math.round(zone.tpPerMin * preview.speedMultiplier)} TP/mnt</span>

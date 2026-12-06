@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Download, Plus, Sparkles, Trash2, Upload, Volume2, VolumeX } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Download, Plus, Sparkles, Trash2, Upload, Volume2, VolumeX } from './sprites/NinjaSagaIcons';
 import { ASSET_IMAGES, ELEMENT_INFO } from '../game/catalog';
 import {
   calculateIdlePreview,
@@ -22,6 +22,7 @@ import {
   useVfx,
 } from './vfx';
 import { SakugaGalleryModal } from './vfx/SakugaGalleryModal';
+import { RivetedCornerBrackets } from './ui/NinjaSagaChrome';
 
 interface TitleScreenProps {
   slots: SaveSlotsRecord;
@@ -43,6 +44,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [muted, setMuted] = useState(soundFx.isMuted());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return soundFx.subscribe(() => {
+      setMuted(soundFx.isMuted());
+    });
+  }, []);
 
   const handleExport = () => {
     soundFx.playCoin();
@@ -77,7 +84,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           tone: 'sukses',
         });
       } else {
-        soundFx.playDefeat();
+        soundFx.playError();
         pushToast({
           title: 'Gagal Mengimpor Save',
           description: result.error ?? 'Format file JSON tidak dikenali.',
@@ -90,24 +97,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   };
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#0B1120] p-4 sm:p-6">
-      <div className="relative w-full max-w-6xl overflow-hidden rounded-2xl border-2 border-[#1E293B] bg-[#141D2F] shadow-2xl">
-        {/* Background Village Illustration with measured Navy scrim */}
+    <div className="relative flex min-h-screen w-full flex-col items-center justify-center bg-[#1C1008] p-4 sm:p-6">
+      <div className="ns-wood-frame relative w-full max-w-6xl rounded-2xl p-[6px]">
+        <RivetedCornerBrackets size="lg" />
+        <div className="relative w-full overflow-hidden rounded-[10px] border-2 border-[#2C1709] bg-[#3E2412]">
+        {/* Bright Ninja Saga Village Illustration with warm readable scrim */}
         <div className="relative min-h-[640px] w-full">
           <img
             src={ASSET_IMAGES.village}
-            alt="Pemandangan Desa Pemburu"
+            alt="Pemandangan Desa Shinobi"
             referrerPolicy="no-referrer"
             className="absolute inset-0 h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0B1120]/88 via-[#141D2F]/68 to-[#0B1120]/94" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#23150C]/78 via-[#2E1A0E]/54 to-[#1A0E07]/88" />
 
           {/* Foreground Content */}
           <div className="relative z-10 flex min-h-[640px] flex-col justify-between p-6 sm:p-10">
             {/* Top Row */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-sm font-semibold text-[#CBD5E1]">
-                Desa Pemburu · Penyimpanan Lokal 100% Offline
+              <div className="text-sm font-bold text-[#FEF3C7] drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
+                Desa Shinobi · Penyimpanan Lokal 100% Offline
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <SakugaButton
@@ -116,7 +125,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   sparkOnClick
                   sparkTheme="emas"
                   onClick={() => {
-                    soundFx.playClick();
+                    soundFx.playScrollOpen();
                     setGalleryOpen(true);
                   }}
                 >
@@ -128,7 +137,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   variant="cedar"
                   size="sm"
                   onClick={() => {
-                    soundFx.playClick();
+                    soundFx.playTabSwitch();
                     cycleQuality();
                   }}
                 >
@@ -166,24 +175,32 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <SakugaButton
                   variant="cedar"
                   size="sm"
-                  className="!px-2.5"
+                  className={`!px-2 !gap-1 ${muted ? 'opacity-65' : ''}`}
                   onClick={() => setMuted(soundFx.toggleMute())}
-                  aria-label={muted ? 'Nyalakan suara' : 'Bisukan suara'}
+                  aria-label={muted ? 'Nyalakan efek suara SFX' : 'Bisukan efek suara SFX'}
+                  title={muted ? 'SFX Mati' : 'SFX Nyala'}
                 >
-                  {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                  {muted ? (
+                    <VolumeX className="h-3.5 w-3.5 text-[#B59C80]" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5 text-[#FFE56B]" />
+                  )}
+                  <span className={`text-[10.5px] font-extrabold ${muted ? 'line-through text-[#B59C80]' : ''}`}>
+                    SFX
+                  </span>
                 </SakugaButton>
               </div>
             </div>
 
             {/* Center Title Hero */}
             <div className="my-8 max-w-2xl">
-              <h1 className="font-display text-4xl font-extrabold tracking-tight text-white sm:text-6xl text-balance">
+              <h1 className="font-ns-title ns-outline-lg text-4xl font-bold tracking-tight text-[#FFF4D2] sm:text-6xl text-balance">
                 Ninja Pemburu
               </h1>
-              <p className="mt-3 text-base leading-relaxed text-[#CBD5E1] sm:text-lg">
-                RPG shinobi &amp; perburuan monster 100% offline. Buru Boss raksasa dengan sistem
-                pecah bagian tubuh, tempa &amp; desain 5 slot zirah kustom, tuntaskan kisah hingga
-                menjadi Kage, lalu tempuh jalur Prestige abadi.
+              <p className="mt-3 text-base font-medium leading-relaxed text-[#F5E6C8] drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] sm:text-lg">
+                RPG shinobi klasik 100% offline. Jelajahi Desa Shinobi, beli 18 Baju Ninja Saga &amp;
+                Senjata ber-efek di Toko, tempa Set Zirah Monster di Bengkel, buru Boss raksasa,
+                dan tempuh jalur Prestige hingga menjadi Kage.
               </p>
             </div>
 
@@ -196,12 +213,12 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     <MotionCard
                       key={slotId}
                       index={slotId}
-                      className="flex flex-col items-center justify-between rounded-xl border-2 border-dashed border-[#334155] bg-[#141D2F]/88 p-5 text-center"
+                      className="flex flex-col items-center justify-between rounded-xl border-2 border-dashed border-[#C8A575]/80 bg-[#3E2412]/88 p-5 text-center backdrop-blur-xs"
                     >
-                      <div className="text-xs font-semibold text-[#94A3B8]">
+                      <div className="text-xs font-bold text-[#F5D6A3]">
                         Slot Karakter {slotId + 1} · Kosong
                       </div>
-                      <div className="my-6 flex h-24 w-24 items-center justify-center rounded-full border-2 border-[#334155] bg-[#0B1120]/70 text-[#94A3B8]">
+                      <div className="my-6 flex h-24 w-24 items-center justify-center rounded-full border-2 border-[#8A653E] bg-[#261409]/80 text-[#F5D6A3]">
                         <Plus className="h-8 w-8" />
                       </div>
                       <SakugaButton
@@ -210,7 +227,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         sparkOnClick
                         sparkTheme="api"
                         onClick={() => {
-                          soundFx.playClick();
+                          soundFx.playMedallion();
                           onCreateInSlot(slotId);
                         }}
                       >
@@ -232,11 +249,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-[#475569]">
+                        <div className="text-xs font-bold text-[#5C3A21]">
                           Slot {slotId + 1} · {profile.rank} · Elemen{' '}
                           {ELEMENT_INFO[profile.primaryElement].name}
                         </div>
-                        <h3 className="mt-0.5 font-display text-xl font-bold text-[#0F172A] truncate">
+                        <h3 className="mt-0.5 font-display text-xl font-black text-[#1A120B] truncate">
                           {profile.name}
                         </h3>
                         {reincCount > 0 && (
@@ -245,13 +262,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                           </div>
                         )}
                       </div>
-                      <span className="font-mono-num text-sm font-bold text-[#DC2626] shrink-0">
+                      <span className="font-mono-num text-sm font-extrabold text-[#B91C1C] shrink-0">
                         Lv.{profile.level}
                       </span>
                     </div>
 
                     <div className="my-3 flex items-center gap-4">
-                      <div className="blueprint-grid-bg flex h-32 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#CBD5E1]">
+                      <div className="blueprint-grid-bg flex h-32 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 border-[#8A653E]">
                         <ShinobiSprite
                           appearance={gearVisuals.appearance}
                           element={profile.primaryElement}
@@ -273,6 +290,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                           greavesAccentColor={gearVisuals.greavesAccentColor}
                           greavesAuraColor={gearVisuals.greavesAuraColor}
                           greavesTier={gearVisuals.greavesTier}
+                          weaponId={gearVisuals.weaponId}
                           weaponStyle={gearVisuals.weaponStyle}
                           weaponPrimaryColor={gearVisuals.weaponPrimaryColor}
                           weaponAccentColor={gearVisuals.weaponAccentColor}
@@ -287,26 +305,26 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                           size={120}
                         />
                       </div>
-                      <div className="min-w-0 flex-1 space-y-1.5 text-xs text-[#334155]">
+                      <div className="min-w-0 flex-1 space-y-1.5 text-xs font-medium text-[#3A2315]">
                         <div className="flex justify-between">
                           <span>Gold</span>
                           <AnimatedCounter
                             value={profile.gold}
-                            className="font-bold text-[#B45309]"
+                            className="font-extrabold text-[#92400E]"
                           />
                         </div>
                         <div className="flex justify-between">
                           <span>Poin Bakat</span>
-                          <AnimatedCounter value={profile.tp} suffix=" TP" className="font-bold" />
+                          <AnimatedCounter value={profile.tp} suffix=" TP" className="font-extrabold" />
                         </div>
                         <div className="flex justify-between">
                           <span>Menara Abadi</span>
-                          <span className="font-mono-num font-bold text-[#7E22CE]">
+                          <span className="font-mono-num font-extrabold text-[#7E22CE]">
                             Lt.{profile.towerBestFloor ?? 0}
                           </span>
                         </div>
                         {idlePreview.cappedSeconds >= 60 && (
-                          <div className="pt-1 text-xs font-semibold text-[#16A34A]">
+                          <div className="pt-1 text-xs font-bold text-[#15803D]">
                             Hasil Idle siap: {formatDurationId(idlePreview.cappedSeconds)}
                           </div>
                         )}
@@ -314,14 +332,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                     </div>
 
                     {confirmDeleteSlot === slotId ? (
-                      <div className="flex items-center gap-2 pt-2 border-t border-[#CBD5E1]">
-                        <span className="text-xs font-semibold text-[#DC2626]">Hapus slot ini?</span>
+                      <div className="flex items-center gap-2 pt-2 border-t border-[#C8A575]">
+                        <span className="text-xs font-bold text-[#B91C1C]">Hapus slot ini?</span>
                         <SakugaButton
                           variant="danger"
                           size="sm"
                           className="ml-auto"
                           onClick={() => {
-                            soundFx.playClick();
+                            soundFx.playUnequip();
                             onDeleteSlot(slotId);
                             setConfirmDeleteSlot(null);
                           }}
@@ -331,18 +349,21 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                         <SakugaButton
                           variant="secondary"
                           size="sm"
-                          onClick={() => setConfirmDeleteSlot(null)}
+                          onClick={() => {
+                            soundFx.playModalClose();
+                            setConfirmDeleteSlot(null);
+                          }}
                         >
                           Batal
                         </SakugaButton>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-2 pt-2 border-t border-[#CBD5E1]">
+                      <div className="flex items-center gap-2 pt-2 border-t border-[#C8A575]">
                         <ImpactButton
                           theme={profile.primaryElement}
                           className="flex-1"
                           onClick={() => {
-                            soundFx.playClick();
+                            soundFx.playMedallion();
                             onSelectSlot(profile);
                           }}
                         >
@@ -367,6 +388,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               })}
             </div>
           </div>
+        </div>
         </div>
       </div>
 

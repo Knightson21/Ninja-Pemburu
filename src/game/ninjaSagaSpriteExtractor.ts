@@ -782,11 +782,15 @@ export function useNinjaSagaHeadBundle(
 }
 
 /** React hook: returns cropped preview thumbnail for Studio costume cards */
-export function useNinjaSagaCostumePreview(costumeId: NinjaSagaCostumeId): string {
+export function useNinjaSagaCostumePreview(costumeId?: string | null): string {
   const [url, setUrl] = useState('');
   useEffect(() => {
+    if (!costumeId || !(costumeId in NINJA_SAGA_COSTUME_BY_ID)) {
+      setUrl('');
+      return;
+    }
     let alive = true;
-    extractNinjaSagaCostumePreview(costumeId)
+    extractNinjaSagaCostumePreview(costumeId as NinjaSagaCostumeId)
       .then((u) => {
         if (alive) setUrl(u);
       })

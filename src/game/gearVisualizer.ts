@@ -165,6 +165,16 @@ export const SLOT_REPLACEMENT_SPECS: Record<EquipmentSlot, SlotReplacementSpec> 
     perspectiveRule: 'Dipasang tepat di tangan depan di bawah lapisan jari penggenggam (L11)',
     antiClippingGuard: 'Jari grip cap dirender di atas gagang sehingga senjata benar-benar tergenggam',
   },
+  aksesori: {
+    slot: 'aksesori',
+    slotLabel: 'Aksesori (Back Item)',
+    basePartReplaced: 'Punggung Belakang Karakter pada Semua 8 Strip Spritesheet',
+    replacesBasePart: true,
+    zLayerOrder: SHINOBI_Z_LAYERS.L1_BACK_GEAR_CLOAK,
+    zLayerName: 'L1_BACK_GEAR_CLOAK (Z-10)',
+    perspectiveRule: 'Dirender di belakang bahu & kostum pada tiap frame spritesheet 2D',
+    antiClippingGuard: 'Selalu di-composite pada lapisan paling belakang di bawah kostum dan kepala',
+  },
 };
 
 const BEAST_HEAD_STYLES = new Set<HeadgearType>(['tanduk_oni']);

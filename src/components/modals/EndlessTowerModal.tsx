@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Crown, Flame, ScrollText, Sparkles, Swords } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Crown, Flame, ScrollText, Sparkles, Swords } from '../sprites/NinjaSagaIcons';
 import { ELEMENT_INFO } from '../../game/catalog';
 import {
   buildEndlessTowerBattleConfig,
@@ -77,7 +77,7 @@ export const EndlessTowerModal: React.FC<EndlessTowerModalProps> = ({
             }}
             label="Auto-Farm Lantai"
             activeColor="#15803D"
-            className="bg-[#1E293B] text-[#F4F7FB]"
+            className="bg-[#5E381B] text-[#F4F7FB]"
           />
           <span className="font-mono-num text-sm font-bold text-[#FDE047] whitespace-nowrap">
             Rekor: Lt.{bestFloor}
@@ -98,7 +98,7 @@ export const EndlessTowerModal: React.FC<EndlessTowerModalProps> = ({
               {summary.isBossFloor ? (
                 <span className="text-sm text-[#FDE047]">· PENJAGA BOSS</span>
               ) : (
-                <span className="text-sm text-[#CBD5E1]">· Regu Menara</span>
+                <span className="text-sm text-[#F5D6A3]">· Regu Menara</span>
               )}
             </div>
           </div>
@@ -162,11 +162,11 @@ export const EndlessTowerModal: React.FC<EndlessTowerModalProps> = ({
           className={`rounded-xl border-2 p-4 lg:col-span-7 ${
             summary.isBossFloor
               ? 'border-[#DC2626] bg-gradient-to-b from-[#2A1515] to-[#1A1010] text-[#FDF6E7]'
-              : 'border-[#CBD5E1] bg-white text-[#0F172A]'
+              : 'border-[#8A653E] bg-[#FAF0D7] text-[#1A120B]'
           }`}
         >
           <div className="flex items-center justify-between gap-2 text-xs font-bold">
-            <span className={summary.isBossFloor ? 'text-[#FCA5A5]' : 'text-[#475569]'}>
+            <span className={summary.isBossFloor ? 'text-[#FCA5A5]' : 'text-[#5C3A21]'}>
               Formasi Musuh Lantai {summary.floor}
             </span>
             <span
@@ -185,7 +185,7 @@ export const EndlessTowerModal: React.FC<EndlessTowerModalProps> = ({
                 className={`flex items-center gap-3 rounded-xl border p-3 ${
                   summary.isBossFloor
                     ? 'border-[#7F1D1D] bg-[#140B0B]/80'
-                    : 'border-[#E2E8F0] bg-[#F8FAFC]'
+                    : 'border-[#C8A575] bg-[#F5E6C8]'
                 }`}
               >
                 <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#9B7542] bg-[#141D2F]">
@@ -215,7 +215,7 @@ export const EndlessTowerModal: React.FC<EndlessTowerModalProps> = ({
                   <div className="truncate font-display text-sm font-bold">{enemy.name}</div>
                   <div
                     className={`mt-0.5 text-[11px] font-semibold ${
-                      summary.isBossFloor ? 'text-[#CBD5E1]' : 'text-[#475569]'
+                      summary.isBossFloor ? 'text-[#F5D6A3]' : 'text-[#5C3A21]'
                     }`}
                   >
                     Lv.{enemy.level} · Elemen {ELEMENT_INFO[enemy.element].name}
@@ -235,26 +235,26 @@ export const EndlessTowerModal: React.FC<EndlessTowerModalProps> = ({
         </div>
 
         {/* Right: Rewards & Launch Panel */}
-        <div className="flex flex-col justify-between rounded-xl border border-[#CBD5E1] bg-white p-4 lg:col-span-5">
+        <div className="flex flex-col justify-between rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4 lg:col-span-5">
           <div>
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+            <h3 className="font-display text-base font-bold text-[#1A120B]">
               Hadiah Penaklukan Lantai {summary.floor}
             </h3>
-            <p className="mt-0.5 text-xs text-[#475569]">
+            <p className="mt-0.5 text-xs text-[#5C3A21]">
               Termasuk bonus Reinkarnasi (+{reinc.xpGoldPct}% XP &amp; Gold).
             </p>
 
             <div className="mt-3 grid grid-cols-2 gap-2.5 font-mono-num text-sm font-bold">
-              <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[#16A34A]">
+              <div className="rounded-lg border border-[#C8A575] bg-[#F5E6C8] p-2.5 text-[#16A34A]">
                 +{Math.round(summary.rewardXp * xpGoldMult).toLocaleString('id-ID')} XP
               </div>
-              <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[#B45309]">
+              <div className="rounded-lg border border-[#C8A575] bg-[#F5E6C8] p-2.5 text-[#B45309]">
                 +{Math.round(summary.rewardGold * xpGoldMult).toLocaleString('id-ID')} Gold
               </div>
-              <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[#0284C7]">
+              <div className="rounded-lg border border-[#C8A575] bg-[#F5E6C8] p-2.5 text-[#0284C7]">
                 +{summary.rewardTp.toLocaleString('id-ID')} TP
               </div>
-              <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[#7E22CE]">
+              <div className="rounded-lg border border-[#C8A575] bg-[#F5E6C8] p-2.5 text-[#7E22CE]">
                 {summary.rewardJiwaChakra > 0
                   ? `+${summary.rewardJiwaChakra} Jiwa Chakra`
                   : 'Boss tiap Lt.5'}
@@ -270,8 +270,8 @@ export const EndlessTowerModal: React.FC<EndlessTowerModalProps> = ({
               </div>
             )}
 
-            <div className="mt-3 text-xs text-[#475569]">
-              <strong className="text-[#0F172A]">Tips Menara Abadi:</strong> Setelah menang, kamu
+            <div className="mt-3 text-xs text-[#5C3A21]">
+              <strong className="text-[#1A120B]">Tips Menara Abadi:</strong> Setelah menang, kamu
               bisa langsung menekan tombol <em>Lanjut Lantai Berikutnya</em> di layar kemenangan
               tanpa kembali ke desa.
             </div>
@@ -297,8 +297,8 @@ export const EndlessTowerModal: React.FC<EndlessTowerModalProps> = ({
       </div>
 
       {/* Upcoming Boss Milestones Strip */}
-      <div className="mt-5 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-4">
-        <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-[#475569]">
+      <div className="mt-5 rounded-xl border border-[#8A653E] bg-[#F5E6C8] p-4">
+        <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-[#5C3A21]">
           <Sparkles className="h-3.5 w-3.5 text-[#7E22CE]" />
           Tonggak Hadiah Boss Kelipatan 5 (Tak Terbatas)
         </div>
@@ -318,11 +318,11 @@ export const EndlessTowerModal: React.FC<EndlessTowerModalProps> = ({
                     ? 'border-[#16A34A] bg-[#F0FDF4] cursor-pointer hover:bg-[#DCFCE7]'
                     : canJump
                     ? 'border-[#D9A74A] bg-[#FEF9E7] cursor-pointer hover:bg-[#FEF08A]/50'
-                    : 'border-[#CBD5E1] bg-white opacity-65 cursor-not-allowed'
+                    : 'border-[#8A653E] bg-[#FAF0D7] opacity-65 cursor-not-allowed'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-extrabold">
-                  <span className="text-[#0F172A]">Lantai {mf}</span>
+                  <span className="text-[#1A120B]">Lantai {mf}</span>
                   <span className={cleared ? 'text-[#15803D]' : 'text-[#B45309]'}>
                     {cleared ? 'Lulus' : canJump ? 'Siap' : 'Terkunci'}
                   </span>

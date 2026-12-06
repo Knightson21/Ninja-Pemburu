@@ -40,6 +40,12 @@ import {
   buildPlayerGearVisualProfile,
   type GearTierOverrideMap,
 } from './gearVisualizer';
+import {
+  getDefaultNinjaSagaCostume,
+  getDefaultNinjaSagaHair,
+  getNinjaSagaHairShopMeta,
+  isFreeClassicHair,
+} from './ninjaSagaAssetCatalog';
 
 const STORAGE_KEY = 'legenda_shinobi_offline_saves_v1';
 
@@ -79,12 +85,20 @@ export function createNewNinjaProfile(
   const starterElementJutsu = starterJutsuMap[primaryElement];
   const now = Date.now();
 
+  const safeAppearance: AppearanceConfig = {
+    ...appearance,
+    ninjaSagaCostumeId: getDefaultNinjaSagaCostume(appearance.gender),
+    ninjaSagaHairId: isFreeClassicHair(appearance.ninjaSagaHairId)
+      ? appearance.ninjaSagaHairId
+      : getDefaultNinjaSagaHair(appearance.gender),
+  };
+
   return {
     slotId,
     name: name.trim(),
     createdAt: now,
     updatedAt: now,
-    appearance,
+    appearance: safeAppearance,
     primaryElement,
     rank: 'Genin',
     level: 1,
@@ -111,6 +125,7 @@ export function createNewNinjaProfile(
       'g_sandal_pemula',
       'w_kunai_besi',
     ],
+    ownedHairIds: [],
     equipped: {
       kepala: 'h_ikat_pemula',
       badan: 'b_tunik_pemula',
@@ -158,9 +173,10 @@ export function createNewNinjaProfile(
 }
 
 export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
-  // Simplified 2-slot equipment: Baju (badan) & Senjata (senjata) only
+  // Classic Ninja Saga 3-slot equipment: Baju (badan), Senjata (senjata), & Aksesori / Back Item (aksesori)
   const body = resolveEquipmentById(profile, profile.equipped.badan);
   const weapon = resolveEquipmentById(profile, profile.equipped.senjata);
+  const accessory = resolveEquipmentById(profile, profile.equipped.aksesori);
   const bloodline = profile.bloodlineId ? BLOODLINE_BY_ID[profile.bloodlineId] : null;
   const reinc = getReincarnationBonuses(profile);
   const gearPassives = getEquippedGearPassiveBonuses(profile);
@@ -170,13 +186,25 @@ export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
     weapon,
     weapon ? getEquipmentPlusLevel(profile, weapon.id) : 0
   );
+  const accStats = getEnhancedEquipmentStats(
+    accessory,
+    accessory ? getEquipmentPlusLevel(profile, accessory.id) : 0
+  );
 
-  const gearDmg = bodyStats.bonusDamage + weaponStats.bonusDamage;
-  const gearHp = bodyStats.bonusMaxHp + weaponStats.bonusMaxHp;
-  const gearCp = bodyStats.bonusMaxCp + weaponStats.bonusMaxCp;
-  const gearCrit = bodyStats.bonusCrit + weaponStats.bonusCrit;
-  const gearDodge = bodyStats.bonusDodge + weaponStats.bonusDodge;
-  const gearSpeed = bodyStats.bonusSpeed + weaponStats.bonusSpeed;
+  const hairShopMeta = getNinjaSagaHairShopMeta(profile.appearance.ninjaSagaHairId);
+
+  const gearDmg =
+    bodyStats.bonusDamage + weaponStats.bonusDamage + accStats.bonusDamage + (hairShopMeta?.bonusDamage ?? 0);
+  const gearHp =
+    bodyStats.bonusMaxHp + weaponStats.bonusMaxHp + accStats.bonusMaxHp + (hairShopMeta?.bonusMaxHp ?? 0);
+  const gearCp =
+    bodyStats.bonusMaxCp + weaponStats.bonusMaxCp + accStats.bonusMaxCp + (hairShopMeta?.bonusMaxCp ?? 0);
+  const gearCrit =
+    bodyStats.bonusCrit + weaponStats.bonusCrit + accStats.bonusCrit + (hairShopMeta?.bonusCrit ?? 0);
+  const gearDodge =
+    bodyStats.bonusDodge + weaponStats.bonusDodge + accStats.bonusDodge + (hairShopMeta?.bonusDodge ?? 0);
+  const gearSpeed =
+    bodyStats.bonusSpeed + weaponStats.bonusSpeed + accStats.bonusSpeed + (hairShopMeta?.bonusSpeed ?? 0);
 
   let talentDamagePct = 0;
   let talentHpRegenPct = 0;
@@ -264,9 +292,12 @@ export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
     )
   );
 
-  const hpRegenPerTurn = Math.round((maxHp * talentHpRegenPct) / 100);
+  const hpRegenPerTurn = Math.round(
+    (maxHp * (talentHpRegenPct + gearPassives.hpRegenPerTurnPct)) / 100
+  );
   const cpRegenPerTurn = Math.round(
-    (maxCp * (3 + profile.attributes.air * 0.25 + talentCpRegenPct)) / 100
+    (maxCp * (3 + profile.attributes.air * 0.25 + talentCpRegenPct + gearPassives.cpRegenPerTurnPct)) /
+      100
   );
 
   return {
@@ -279,6 +310,11 @@ export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
     dodgeChance,
     hpRegenPerTurn,
     cpRegenPerTurn,
+    burnChancePct: gearPassives.burnChancePct,
+    poisonChancePct: gearPassives.poisonChancePct,
+    stunChancePct: gearPassives.stunChancePct,
+    lifestealPct: gearPassives.lifestealPct,
+    cpCostDiscountPct: gearPassives.cpCostDiscountPct,
   };
 }
 
@@ -289,18 +325,14 @@ export function resolvePlayerOutfitColors(profile: NinjaProfile): {
   armorStyleOverride?: AppearanceConfig['armorStyle'];
 } {
   const body = resolveEquipmentById(profile, profile.equipped.badan);
-  const isStarterTunic = profile.equipped.badan === 'b_tunik_pemula';
-  const primary = isStarterTunic
-    ? profile.appearance.outfitPrimaryColor ?? body?.visualPrimaryColor ?? '#2C3545'
-    : body?.visualPrimaryColor ?? profile.appearance.outfitPrimaryColor ?? '#2C3545';
-  const accent = isStarterTunic
-    ? profile.appearance.outfitAccentColor ?? body?.visualAccentColor ?? '#C82318'
-    : body?.visualAccentColor ?? profile.appearance.outfitAccentColor ?? '#C82318';
+  // Strict 4-Slot Rule: Body (Pakaian Full) uses its own fixed cohesive palette & cut (no customizer sliders).
+  const primary = body?.visualPrimaryColor ?? '#28364A';
+  const accent = body?.visualAccentColor ?? '#C82318';
   return {
     primary,
     accent,
     auraColor: body?.customAuraColor,
-    armorStyleOverride: isStarterTunic ? profile.appearance.armorStyle : body?.customArmorStyle,
+    armorStyleOverride: body?.customArmorStyle ?? 'standar',
   };
 }
 
@@ -308,22 +340,29 @@ export function resolvePlayerEquipmentVisuals(
   profile: NinjaProfile,
   tierOverrides?: GearTierOverrideMap
 ) {
-  // Simplified 2-slot Ninja Saga visuals: Baju (badan) & Senjata (senjata) only.
-  // Legacy headgear, vambrace, greaves, back capes, and 10-slot modular overlays are
-  // intentionally omitted so the 18 Ninja Saga PNG costumes animate cleanly without clipping.
+  // Strict 4-Slot Visuals: Kepala (customized), Body Full (equip-only), Senjata (equip-only), & Back Item (buy-only).
   const body = resolveEquipmentById(profile, profile.equipped.badan);
   const weapon = resolveEquipmentById(profile, profile.equipped.senjata);
+  const accessory = resolveEquipmentById(profile, profile.equipped.aksesori);
   const outfit = resolvePlayerOutfitColors(profile);
   const gearProfile = buildPlayerGearVisualProfile(profile, tierOverrides);
 
-  const resolvedArmorStyle = outfit.armorStyleOverride ?? profile.appearance.armorStyle;
+  const resolvedArmorStyle = outfit.armorStyleOverride ?? 'standar';
   const resolvedOutfitPrimary = outfit.primary;
   const resolvedOutfitAccent = outfit.accent;
 
+  const resolvedCostumeId =
+    body && body.id !== 'b_tunik_pemula' && body.ninjaSagaCostumeId
+      ? body.ninjaSagaCostumeId
+      : getDefaultNinjaSagaCostume(profile.appearance.gender);
+
+  const resolvedHeadgear = profile.appearance.headgear ?? 'tidak_ada';
+
   const appearance: AppearanceConfig = {
     ...profile.appearance,
-    headgear: 'tidak_ada',
+    headgear: resolvedHeadgear,
     armorStyle: resolvedArmorStyle,
+    ninjaSagaCostumeId: resolvedCostumeId,
   };
 
   const bodyTierAura = body
@@ -332,15 +371,22 @@ export function resolvePlayerEquipmentVisuals(
   const weaponTierAura = weapon
     ? getEquipmentEnhanceVisualTier(getEquipmentPlusLevel(profile, weapon.id)).auraColor
     : undefined;
+  const accTierAura = accessory
+    ? getEquipmentEnhanceVisualTier(getEquipmentPlusLevel(profile, accessory.id)).auraColor
+    : undefined;
 
   const resolvedBodyAura = outfit.auraColor ?? bodyTierAura;
   const resolvedWeaponPrimary = weapon?.visualPrimaryColor;
   const resolvedWeaponAccent = weapon?.visualAccentColor;
   const resolvedWeaponAura = weapon?.customAuraColor ?? weaponTierAura;
+  const resolvedBackStyle = accessory?.visualBack ?? 'tidak_ada';
+  const resolvedBackPrimary = accessory?.visualPrimaryColor;
+  const resolvedBackAccent = accessory?.visualAccentColor;
+  const resolvedBackAura = accessory?.customAuraColor ?? accTierAura;
 
   return {
     appearance,
-    headgearStyleOverride: 'tidak_ada' as const,
+    headgearStyleOverride: resolvedHeadgear,
     headgearPrimaryColor: undefined,
     headgearAccentColor: undefined,
     headgearAuraColor: undefined,
@@ -360,15 +406,16 @@ export function resolvePlayerEquipmentVisuals(
     greavesAccentColor: undefined,
     greavesAuraColor: undefined,
     greavesTier: undefined,
+    weaponId: weapon?.id,
     weaponStyle: weapon?.visualWeapon ?? 'kunai',
     weaponPrimaryColor: resolvedWeaponPrimary,
     weaponAccentColor: resolvedWeaponAccent,
     weaponAuraColor: resolvedWeaponAura,
     weaponTier: tierOverrides?.senjata ?? gearProfile.weaponTier,
-    backStyle: 'tidak_ada' as const,
-    backPrimaryColor: undefined,
-    backAccentColor: undefined,
-    backAuraColor: undefined,
+    backStyle: resolvedBackStyle,
+    backPrimaryColor: resolvedBackPrimary,
+    backAccentColor: resolvedBackAccent,
+    backAuraColor: resolvedBackAura,
     modularVisuals: undefined,
     gearProfile,
     head: undefined,
@@ -376,6 +423,7 @@ export function resolvePlayerEquipmentVisuals(
     vambrace: undefined,
     greaves: undefined,
     weapon,
+    accessory,
   };
 }
 
@@ -428,6 +476,7 @@ export function buildPlayerBattleUnit(profile: NinjaProfile): BattleUnit {
     greavesAccentColor: vis.greavesAccentColor,
     greavesAuraColor: vis.greavesAuraColor,
     greavesTier: vis.greavesTier,
+    weaponId: vis.weaponId,
     weaponStyle: vis.weaponStyle,
     weaponPrimaryColor: vis.weaponPrimaryColor,
     weaponAccentColor: vis.weaponAccentColor,
@@ -441,6 +490,11 @@ export function buildPlayerBattleUnit(profile: NinjaProfile): BattleUnit {
     bloodlineColor: bloodline?.color,
     reincarnationCount: profile.reincarnation?.count ?? 0,
     bonusMonsterDamagePct: gearPassives.monsterDamagePct,
+    burnChancePct: stats.burnChancePct,
+    poisonChancePct: stats.poisonChancePct,
+    stunChancePct: stats.stunChancePct,
+    lifestealPct: stats.lifestealPct,
+    cpCostDiscountPct: stats.cpCostDiscountPct,
   };
 }
 
@@ -521,10 +575,49 @@ export function buildPetBattleUnit(ownedPet: OwnedPet): BattleUnit | null {
 }
 
 export function buildEnemyBattleUnit(template: EnemyTemplate, index: number): BattleUnit {
-  const rigSpecies =
-    template.monsterRigSpecies ??
-    inferMonsterRigSpeciesFromVisual(template.visualType, template.isBoss);
-  const bodyParts = rigSpecies ? createMonsterBodyParts(rigSpecies, template.maxHp) : undefined;
+  const rigSpecies = template.classicSpriteUrl
+    ? undefined
+    : template.monsterRigSpecies ??
+      inferMonsterRigSpeciesFromVisual(template.visualType, template.isBoss);
+  const bodyParts = rigSpecies
+    ? createMonsterBodyParts(rigSpecies, template.maxHp)
+    : template.classicSpriteUrl && template.isBoss
+    ? [
+        {
+          slot: 'head' as const,
+          name: template.breakablePartLabel ?? 'Kepala / Tanduk',
+          hp: Math.max(45, Math.round(template.maxHp * 0.28)),
+          maxHp: Math.max(45, Math.round(template.maxHp * 0.28)),
+          broken: false,
+          anchorX: 0.44,
+          anchorY: 0.22,
+          breakDebuff: 'pingsan' as const,
+          breakNote: 'Pingsan 1 giliran & +Drop Langka',
+        },
+        {
+          slot: 'body' as const,
+          name: 'Zirah / Inti Tubuh',
+          hp: Math.max(55, Math.round(template.maxHp * 0.36)),
+          maxHp: Math.max(55, Math.round(template.maxHp * 0.36)),
+          broken: false,
+          anchorX: 0.48,
+          anchorY: 0.5,
+          breakDebuff: 'lemah_tahan' as const,
+          breakNote: 'Pertahanan -25% (3 giliran)',
+        },
+        {
+          slot: 'tail' as const,
+          name: 'Senjata / Ekor',
+          hp: Math.max(45, Math.round(template.maxHp * 0.26)),
+          maxHp: Math.max(45, Math.round(template.maxHp * 0.26)),
+          broken: false,
+          anchorX: 0.72,
+          anchorY: 0.72,
+          breakDebuff: 'lemah_serang' as const,
+          breakNote: 'Serangan -22% (3 giliran)',
+        },
+      ]
+    : undefined;
 
   return {
     uid: `enemy_${template.id}_${index}`,
@@ -551,7 +644,9 @@ export function buildEnemyBattleUnit(template: EnemyTemplate, index: number): Ba
     enemyVisualType: template.visualType,
     spriteId: template.spriteId,
     spriteScale: template.spriteScale,
+    cannotAttack: template.cannotAttack ?? template.spriteId === 'ene_01',
     hdPortraitUrl: template.hdPortraitUrl,
+    classicSpriteUrl: template.classicSpriteUrl,
     monsterRigSpecies: rigSpecies,
     monsterSize: template.monsterSize ?? (template.isBoss ? 'large' : rigSpecies ? 'small' : undefined),
     breakablePartLabel: template.breakablePartLabel ?? bodyParts?.[0]?.name,
@@ -841,9 +936,12 @@ function migrateJutsuIdList(ids: string[] | undefined): string[] {
 
 const LEGACY_BODY_ID_MAP: Record<string, string> = {
   c_seragam_genin: 'b_tunik_pemula',
-  c_rompi_chunin: 'b_rompi_chunin',
-  c_jubah_anbu: 'b_jubah_anbu',
-  c_jubah_kage: 'b_jubah_kage',
+  c_rompi_chunin: 'b_ns_set_04_0',
+  b_rompi_chunin: 'b_ns_set_04_0',
+  c_jubah_anbu: 'b_ns_set_1180_0',
+  b_jubah_anbu: 'b_ns_set_1180_0',
+  c_jubah_kage: 'b_ns_set_1190_0',
+  b_jubah_kage: 'b_ns_set_1190_0',
   c_small_zirah_sisik: 'b_set_sisik',
   c_boss_zirah_kitsune: 'b_set_tamamitsune',
   c_boss_zirah_shogun: 'b_set_naga',
@@ -891,17 +989,48 @@ function hydrateProfile(p: NinjaProfile | null | undefined): NinjaProfile | null
     return fallback;
   };
 
+  const equippedBodyId = validOrDefault(rawEq.badan ?? rawEq.kostum, 'badan', 'b_tunik_pemula');
+  const equippedBodyDef =
+    EQUIPMENT_BY_ID[equippedBodyId] ?? customEquipments.find((c) => c.id === equippedBodyId);
+
+  const ownedHairSet = new Set<string>(Array.isArray(p.ownedHairIds) ? p.ownedHairIds : []);
+  if (p.appearance?.ninjaSagaHairId && !isFreeClassicHair(p.appearance.ninjaSagaHairId)) {
+    ownedHairSet.add(p.appearance.ninjaSagaHairId);
+  }
+
+  const syncedAppearance: AppearanceConfig = {
+    ...p.appearance,
+    ninjaSagaCostumeId:
+      equippedBodyId !== 'b_tunik_pemula' && equippedBodyDef?.ninjaSagaCostumeId
+        ? equippedBodyDef.ninjaSagaCostumeId
+        : getDefaultNinjaSagaCostume(p.appearance?.gender ?? 'pria'),
+  };
+
+  const equippedAccessoryId = (() => {
+    const cand = rawEq.aksesori;
+    if (!cand) return undefined;
+    const def = EQUIPMENT_BY_ID[cand] ?? customEquipments.find((c) => c.id === cand);
+    if (def && def.slot === 'aksesori') {
+      migratedOwned.add(cand);
+      return cand;
+    }
+    return undefined;
+  })();
+
   return {
     ...p,
+    appearance: syncedAppearance,
     learnedJutsuIds: migrateJutsuIdList(p.learnedJutsuIds),
     equippedJutsuIds: migrateJutsuIdList(p.equippedJutsuIds),
     ownedEquipmentIds: Array.from(migratedOwned),
+    ownedHairIds: Array.from(ownedHairSet),
     equipped: {
       kepala: validOrDefault(rawEq.kepala, 'kepala', 'h_ikat_pemula'),
-      badan: validOrDefault(rawEq.badan ?? rawEq.kostum, 'badan', 'b_tunik_pemula'),
+      badan: equippedBodyId,
       vambrace: validOrDefault(rawEq.vambrace, 'vambrace', 'v_balut_pemula'),
       greaves: validOrDefault(rawEq.greaves, 'greaves', 'g_sandal_pemula'),
       senjata: validOrDefault(rawEq.senjata, 'senjata', 'w_kunai_besi'),
+      aksesori: equippedAccessoryId,
     },
     ownedPets: Array.isArray(p.ownedPets)
       ? p.ownedPets.map((pet) => ({

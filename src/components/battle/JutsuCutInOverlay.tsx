@@ -90,11 +90,11 @@ export const JutsuCutInOverlay: React.FC<JutsuCutInOverlayProps> = ({ cutIn }) =
                   outfitPrimary={cutIn.outfitPrimary}
                   outfitAccent={cutIn.outfitAccent}
                   bloodlineColor={cutIn.bloodlineColor}
-                  expression={cutIn.expression ?? 'fokus'}
+                  expression="serius"
                   facing={fromLeft ? 'right' : 'left'}
                   size={162}
                   transparentBg
-                  animated
+                  animated={false}
                 />
               </motion.div>
 

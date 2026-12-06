@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Swords, Trophy } from 'lucide-react';
+import { Swords, Trophy } from '../sprites/NinjaSagaIcons';
 import { ARENA_OPPONENTS, EQUIPMENT_CATALOG } from '../../game/catalog';
 import { SLOT_LABELS } from '../../game/customEquipmentSystem';
 import { soundFx } from '../../game/sound';
@@ -101,7 +101,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#CBD5E1] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#8A653E] pb-4">
         <div className="flex gap-2">
           <button
             type="button"
@@ -110,7 +110,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
               setTab('tanding');
             }}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold cursor-pointer ${
-              tab === 'tanding' ? 'bg-[#DC2626] text-white' : 'bg-[#E6EDF6] text-[#0F172A]'
+              tab === 'tanding' ? 'bg-[#DC2626] text-white' : 'bg-[#DFC496] text-[#1A120B]'
             }`}
           >
             <Swords className="h-4 w-4" />
@@ -123,7 +123,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
               setTab('toko');
             }}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold cursor-pointer ${
-              tab === 'toko' ? 'bg-[#141D2F] text-[#F4F7FB]' : 'bg-[#E6EDF6] text-[#0F172A]'
+              tab === 'toko' ? 'bg-[#141D2F] text-[#F4F7FB]' : 'bg-[#DFC496] text-[#1A120B]'
             }`}
           >
             <Trophy className="h-4 w-4" />
@@ -132,7 +132,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
         </div>
 
         {tab === 'tanding' && (
-          <div className="flex rounded-lg bg-[#E6EDF6] p-1">
+          <div className="flex rounded-lg bg-[#DFC496] p-1">
             {(['1v1', '3v3'] as const).map((m) => (
               <button
                 key={m}
@@ -142,7 +142,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
                   setMode(m);
                 }}
                 className={`rounded-md px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-                  mode === m ? 'bg-[#141D2F] text-[#F4F7FB]' : 'text-[#475569]'
+                  mode === m ? 'bg-[#141D2F] text-[#F4F7FB]' : 'text-[#5C3A21]'
                 }`}
               >
                 Mode {m}
@@ -156,7 +156,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
         <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Opponents */}
           <div className="space-y-3 lg:col-span-8">
-            <div className="text-xs text-[#475569]">
+            <div className="text-xs text-[#5C3A21]">
               {mode === '1v1'
                 ? 'Mode 1v1: Kamu bertarung sendiri (bersama Pet) melawan kapten bot. Item konsumsi dinonaktifkan.'
                 : 'Mode 3v3: Kamu + Rekan NPC + Pet melawan 3 Shinobi bot. Item konsumsi dinonaktifkan.'}
@@ -164,13 +164,13 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
             {ARENA_OPPONENTS.map((opp) => (
               <div
                 key={opp.id}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-[#CBD5E1] bg-white p-4 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-3 rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4 sm:flex-row sm:items-center"
               >
                 <div>
-                  <div className="text-xs font-semibold text-[#475569]">
+                  <div className="text-xs font-semibold text-[#5C3A21]">
                     Divisi {opp.tier} · Lv.{opp.level} · Mode {mode}
                   </div>
-                  <h3 className="font-display text-base font-bold text-[#0F172A]">
+                  <h3 className="font-display text-base font-bold text-[#1A120B]">
                     {opp.name}
                   </h3>
                   <div className="mt-1 font-mono-num text-xs font-bold text-[#15803D]">
@@ -189,11 +189,11 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
           </div>
 
           {/* Local Offline Leaderboard */}
-          <div className="rounded-xl border border-[#CBD5E1] bg-[#E6EDF6] p-4 lg:col-span-4">
-            <h3 className="font-display text-base font-bold text-[#0F172A]">
+          <div className="rounded-xl border border-[#8A653E] bg-[#DFC496] p-4 lg:col-span-4">
+            <h3 className="font-display text-base font-bold text-[#1A120B]">
               Papan Peringkat Lokal
             </h3>
-            <p className="mt-0.5 text-xs text-[#475569]">
+            <p className="mt-0.5 text-xs text-[#5C3A21]">
               Kemenangan: <strong className="font-mono-num">{profile.arenaWins}</strong> · Capai 500 Poin untuk menjuarai Divisi Kage Arena.
             </p>
             <div className="mt-3 space-y-2">
@@ -203,7 +203,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
                   className={`flex items-center justify-between rounded-lg px-3 py-2 text-xs ${
                     row.isPlayer
                       ? 'bg-[#141D2F] font-bold text-[#FDE047]'
-                      : 'bg-white text-[#0F172A]'
+                      : 'bg-[#FAF0D7] text-[#1A120B]'
                   }`}
                 >
                   <span className="truncate">
@@ -226,19 +226,19 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
             return (
               <div
                 key={eq.id}
-                className="flex flex-col justify-between rounded-xl border border-[#CBD5E1] bg-white p-4"
+                className="flex flex-col justify-between rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4"
               >
                 <div>
-                  <div className="flex justify-between text-xs text-[#475569]">
+                  <div className="flex justify-between text-xs text-[#5C3A21]">
                     <span className="font-bold">{SLOT_LABELS[eq.slot]} Eksklusif Arena</span>
                     <span className="font-mono-num font-bold text-[#B45309]">
                       {eq.priceTrophies} Trofi + {eq.priceGold.toLocaleString('id-ID')} Gold
                     </span>
                   </div>
-                  <h3 className="mt-1 font-display text-base font-bold text-[#0F172A]">
+                  <h3 className="mt-1 font-display text-base font-bold text-[#1A120B]">
                     {eq.name}
                   </h3>
-                  <p className="mt-1 text-xs text-[#475569]">{eq.description}</p>
+                  <p className="mt-1 text-xs text-[#5C3A21]">{eq.description}</p>
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono-num text-xs font-semibold text-[#15803D]">
                     {eq.bonusDamage > 0 && <span>+{eq.bonusDamage} Serangan</span>}
                     {eq.bonusMaxHp > 0 && <span>+{eq.bonusMaxHp} HP</span>}

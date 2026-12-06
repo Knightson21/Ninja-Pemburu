@@ -1,5 +1,10 @@
 import type { BoneCalibrationOverride } from './modularRigSystem';
-import { RAGDOLL_FOOT_ANCHORS } from './ragdoll2dEngine';
+
+const RAGDOLL_FOOT_ANCHORS = {
+  leadFootX: 112,
+  rearFootX: 82,
+  floorY: 224,
+} as const;
 
 /**
  * Standard 2D affine transformation matrix in SVG / Canvas2D column-vector layout:
