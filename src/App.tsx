@@ -45,6 +45,7 @@ import {
 } from './game/storySystem';
 import { normalizeHuntingResearch } from './game/villageEconomySystem';
 import { advanceVillageLifeAfterBattle } from './game/villageLifeSystem';
+import { prewarmCoreGameAssets } from './game/assetPreloader';
 import { prewarmKimetsuBaseSheets } from './game/kimetsuSpritesheetEngine';
 import { soundFx } from './game/sound';
 import { prewarmClassicWeaponSprites } from './game/weaponSpriteExtractor';
@@ -96,8 +97,21 @@ function LegendaShinobiApp() {
   profileRef.current = activeProfile;
 
   useEffect(() => {
-    prewarmClassicWeaponSprites();
-    prewarmKimetsuBaseSheets();
+    prewarmCoreGameAssets();
+    const runSpriteWarmup = () => {
+      prewarmClassicWeaponSprites();
+      prewarmKimetsuBaseSheets();
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const idleId = w.requestIdleCallback(runSpriteWarmup, { timeout: 1500 });
+      return () => w.cancelIdleCallback?.(idleId);
+    }
+    const timerId = window.setTimeout(runSpriteWarmup, 450);
+    return () => window.clearTimeout(timerId);
   }, []);
 
   const updateActiveProfile = useCallback((next: NinjaProfile) => {

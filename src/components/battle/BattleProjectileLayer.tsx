@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { SkillAssetId } from '../../game/assetRegistry';
 import type { JutsuCategory } from '../../game/types';
+import { useVfx } from '../vfx/VfxContext';
 import { ChakraFocusRingSvg } from './HandSealCutInBox';
 import { JutsuSpritesheetPlayer } from './JutsuSpritesheetPlayer';
 
@@ -27,18 +28,25 @@ const PROJ_COLORS: Record<JutsuCategory, { core: string; glow: string; ring: str
 };
 
 const StageEventNode: React.FC<{ item: StageProjectileEvent }> = ({ item }) => {
+  const { effectiveQuality } = useVfx();
   const [progress, setProgress] = useState(0);
   const pal = PROJ_COLORS[item.category] ?? PROJ_COLORS.api;
 
   useEffect(() => {
     let rafId = 0;
     const startTs = performance.now();
+    let lastCommitTs = 0;
     const dur = Math.max(180, item.durationMs);
+    const minFrameMs =
+      effectiveQuality === 'nonaktif' ? 75 : effectiveQuality === 'ringan' ? 32 : 0;
 
     const step = (now: number) => {
       const elapsed = Math.max(0, now - startTs);
       const t = Math.min(1, elapsed / dur);
-      setProgress(t);
+      if (t >= 1 || minFrameMs === 0 || now - lastCommitTs >= minFrameMs) {
+        lastCommitTs = now;
+        setProgress(t);
+      }
       if (t < 1) {
         rafId = window.requestAnimationFrame(step);
       }
@@ -46,7 +54,7 @@ const StageEventNode: React.FC<{ item: StageProjectileEvent }> = ({ item }) => {
 
     rafId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(rafId);
-  }, [item.id, item.durationMs]);
+  }, [item.id, item.durationMs, effectiveQuality]);
 
   const targetLeft = item.fromSide === 'pemain' ? 76 : 24;
   const casterLeft = item.fromSide === 'pemain' ? 22 : 78;
@@ -130,7 +138,7 @@ const StageEventNode: React.FC<{ item: StageProjectileEvent }> = ({ item }) => {
 
     return (
       <div
-        className="pointer-events-none absolute -translate-x-1/2"
+        className="pointer-events-none absolute -translate-x-1/2 will-change-transform"
         style={{
           left: `${targetLeft}%`,
           top: '56%',
@@ -240,7 +248,7 @@ const StageEventNode: React.FC<{ item: StageProjectileEvent }> = ({ item }) => {
 
   return (
     <div
-      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 will-change-transform"
       style={{
         left: `${curX.toFixed(2)}%`,
         top: `${curY.toFixed(2)}%`,

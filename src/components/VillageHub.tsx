@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   BookOpen,
@@ -52,31 +52,6 @@ import {
   type CharacterEmoteDef,
 } from '../game/villageEconomySystem';
 import type { BattleConfig, NinjaProfile, VillageBuildingId } from '../game/types';
-import { AcademyModal } from './modals/AcademyModal';
-import { ArenaModal } from './modals/ArenaModal';
-import { BlacksmithModal } from './modals/BlacksmithModal';
-import { DailyModal } from './modals/DailyModal';
-import { EncyclopediaModal } from './modals/EncyclopediaModal';
-import { EndlessTowerModal } from './modals/EndlessTowerModal';
-import { ExamModal } from './modals/ExamModal';
-import { HuntingHouseModal } from './modals/HuntingHouseModal';
-import { IdleDojoModal } from './modals/IdleDojoModal';
-import { BalaiMisi } from './modals/BalaiMisi';
-import { PetShopModal } from './modals/PetShopModal';
-import { ProfileModal } from './modals/ProfileModal';
-import { RecruitModal } from './modals/RecruitModal';
-import { ReincarnationModal } from './modals/ReincarnationModal';
-import { RumahStudioModal } from './modals/RumahStudioModal';
-import { ShopModal } from './modals/ShopModal';
-import { StoryCampaignModal } from './modals/StoryCampaignModal';
-import { TalentBloodlineModal } from './modals/TalentBloodlineModal';
-import { VillageDevelopmentModal } from './modals/VillageDevelopmentModal';
-import {
-  GardenKoiModal,
-  MerchantEventModal,
-  OnsenModal,
-  RamenShopModal,
-} from './modals/VillageFacilitiesModals';
 import {
   ExpandedVillageMap,
   type VillageMapHandle,
@@ -90,7 +65,79 @@ import {
   VFX_QUALITY_LABELS,
   useVfx,
 } from './vfx';
-import { SakugaGalleryModal } from './vfx/SakugaGalleryModal';
+
+const AcademyModal = lazy(() =>
+  import('./modals/AcademyModal').then((m) => ({ default: m.AcademyModal }))
+);
+const ArenaModal = lazy(() =>
+  import('./modals/ArenaModal').then((m) => ({ default: m.ArenaModal }))
+);
+const BlacksmithModal = lazy(() =>
+  import('./modals/BlacksmithModal').then((m) => ({ default: m.BlacksmithModal }))
+);
+const DailyModal = lazy(() =>
+  import('./modals/DailyModal').then((m) => ({ default: m.DailyModal }))
+);
+const EncyclopediaModal = lazy(() =>
+  import('./modals/EncyclopediaModal').then((m) => ({ default: m.EncyclopediaModal }))
+);
+const EndlessTowerModal = lazy(() =>
+  import('./modals/EndlessTowerModal').then((m) => ({ default: m.EndlessTowerModal }))
+);
+const ExamModal = lazy(() =>
+  import('./modals/ExamModal').then((m) => ({ default: m.ExamModal }))
+);
+const HuntingHouseModal = lazy(() =>
+  import('./modals/HuntingHouseModal').then((m) => ({ default: m.HuntingHouseModal }))
+);
+const IdleDojoModal = lazy(() =>
+  import('./modals/IdleDojoModal').then((m) => ({ default: m.IdleDojoModal }))
+);
+const BalaiMisi = lazy(() =>
+  import('./modals/BalaiMisi').then((m) => ({ default: m.BalaiMisi }))
+);
+const PetShopModal = lazy(() =>
+  import('./modals/PetShopModal').then((m) => ({ default: m.PetShopModal }))
+);
+const ProfileModal = lazy(() =>
+  import('./modals/ProfileModal').then((m) => ({ default: m.ProfileModal }))
+);
+const RecruitModal = lazy(() =>
+  import('./modals/RecruitModal').then((m) => ({ default: m.RecruitModal }))
+);
+const ReincarnationModal = lazy(() =>
+  import('./modals/ReincarnationModal').then((m) => ({ default: m.ReincarnationModal }))
+);
+const RumahStudioModal = lazy(() =>
+  import('./modals/RumahStudioModal').then((m) => ({ default: m.RumahStudioModal }))
+);
+const ShopModal = lazy(() =>
+  import('./modals/ShopModal').then((m) => ({ default: m.ShopModal }))
+);
+const StoryCampaignModal = lazy(() =>
+  import('./modals/StoryCampaignModal').then((m) => ({ default: m.StoryCampaignModal }))
+);
+const TalentBloodlineModal = lazy(() =>
+  import('./modals/TalentBloodlineModal').then((m) => ({ default: m.TalentBloodlineModal }))
+);
+const VillageDevelopmentModal = lazy(() =>
+  import('./modals/VillageDevelopmentModal').then((m) => ({ default: m.VillageDevelopmentModal }))
+);
+const GardenKoiModal = lazy(() =>
+  import('./modals/VillageFacilitiesModals').then((m) => ({ default: m.GardenKoiModal }))
+);
+const MerchantEventModal = lazy(() =>
+  import('./modals/VillageFacilitiesModals').then((m) => ({ default: m.MerchantEventModal }))
+);
+const OnsenModal = lazy(() =>
+  import('./modals/VillageFacilitiesModals').then((m) => ({ default: m.OnsenModal }))
+);
+const RamenShopModal = lazy(() =>
+  import('./modals/VillageFacilitiesModals').then((m) => ({ default: m.RamenShopModal }))
+);
+const SakugaGalleryModal = lazy(() =>
+  import('./vfx/SakugaGalleryModal').then((m) => ({ default: m.SakugaGalleryModal }))
+);
 import {
   NinjaMedallionButton,
   ParchmentSwirlWatermark,
@@ -151,9 +198,11 @@ export const VillageHub: React.FC<VillageHubProps> = ({
   const noMotion = effectiveQuality === 'nonaktif';
 
   useEffect(() => {
+    if (!showOfflineWelcome) return;
+    setNowMs(Date.now());
     const id = window.setInterval(() => setNowMs(Date.now()), 2000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [showOfflineWelcome]);
 
   useEffect(() => {
     if (!activeEmote) return;
@@ -181,13 +230,20 @@ export const VillageHub: React.FC<VillageHubProps> = ({
   const equippedCosmeticTitle = getEquippedCosmeticTitle(profile);
   const ownedEmotes = CHARACTER_EMOTES.filter((e) => cosmetics.ownedEmoteIds.includes(e.id));
 
-  const openBuilding = (id: VillageBuildingId, fromMedallion = false) => {
+  const openBuilding = useCallback((id: VillageBuildingId, fromMedallion = false) => {
     if (!fromMedallion) {
       soundFx.playMedallion();
     }
     setMenuOpen(false);
     setActiveModal(id);
-  };
+  }, []);
+
+  const handleMapOpenBuilding = useCallback(
+    (id: VillageBuildingId) => {
+      openBuilding(id);
+    },
+    [openBuilding]
+  );
 
   const handleClaimOfflineWelcome = () => {
     const latest = calculateIdlePreview(profile, Date.now());
@@ -695,7 +751,7 @@ export const VillageHub: React.FC<VillageHubProps> = ({
             ref={mapRef}
             profile={profile}
             isModalOpen={activeModal !== null || galleryOpen || showOfflineWelcome}
-            onOpenBuilding={(id) => openBuilding(id)}
+            onOpenBuilding={handleMapOpenBuilding}
             activeEmoteText={activeEmote?.speechText ?? null}
             onStatusChange={setMapStatus}
           />
@@ -928,6 +984,7 @@ export const VillageHub: React.FC<VillageHubProps> = ({
         </div>
       )}
 
+      <Suspense fallback={null}>
       {galleryOpen && <SakugaGalleryModal onClose={() => setGalleryOpen(false)} />}
 
       {/* ACTIVE BUILDING MODALS */}
@@ -1148,6 +1205,7 @@ export const VillageHub: React.FC<VillageHubProps> = ({
           onClose={() => setActiveModal(null)}
         />
       )}
+      </Suspense>
     </div>
   );
 };

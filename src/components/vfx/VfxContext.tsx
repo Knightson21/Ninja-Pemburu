@@ -7,7 +7,8 @@ import type {
   RigCalibrationMap,
 } from '../../game/modularRigSystem';
 
-export type VfxQuality = 'penuh' | 'ringan' | 'nonaktif';
+export type VfxQuality = 'otomatis' | 'penuh' | 'ringan' | 'nonaktif';
+export type ResolvedVfxQuality = 'penuh' | 'ringan' | 'nonaktif';
 
 export type ToastTone = 'sukses' | 'gagal' | 'info' | 'levelup';
 
@@ -27,7 +28,7 @@ interface TransitionState {
 
 interface VfxContextValue {
   quality: VfxQuality;
-  effectiveQuality: VfxQuality;
+  effectiveQuality: ResolvedVfxQuality;
   prefersReducedMotion: boolean;
   setQuality: (q: VfxQuality) => void;
   cycleQuality: () => void;
@@ -62,10 +63,18 @@ const HIDE_HEADGEAR_STORAGE_KEY = 'legenda_shinobi_hide_headgear_v1';
 const VfxContext = createContext<VfxContextValue | null>(null);
 
 export const VFX_QUALITY_LABELS: Record<VfxQuality, string> = {
+  otomatis: 'Otomatis',
   penuh: 'Penuh',
   ringan: 'Ringan',
   nonaktif: 'Nonaktif',
 };
+
+function detectLowPowerDeviceHint(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const cores = navigator.hardwareConcurrency ?? 8;
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  return cores <= 4 || mem <= 4;
+}
 
 function useSystemReducedMotion(): boolean {
   const [reduced, setReduced] = useState(() => {
@@ -90,14 +99,79 @@ export const VfxProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [quality, setQualityState] = useState<VfxQuality>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === 'penuh' || saved === 'ringan' || saved === 'nonaktif') {
+      if (
+        saved === 'otomatis' ||
+        saved === 'penuh' ||
+        saved === 'ringan' ||
+        saved === 'nonaktif'
+      ) {
         return saved;
       }
     } catch {
       // ignore storage errors
     }
-    return 'penuh';
+    return 'otomatis';
   });
+
+  // Silent adaptive quality resolved by background frame-time watchdog when quality === 'otomatis'
+  const [autoResolvedQuality, setAutoResolvedQuality] = useState<'penuh' | 'ringan'>(() =>
+    detectLowPowerDeviceHint() ? 'ringan' : 'penuh'
+  );
+
+  useEffect(() => {
+    if (quality !== 'otomatis' || prefersReduced || typeof window === 'undefined') return;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+    let slowCount = 0;
+    let fastStreak = 0;
+    let sampleCount = 0;
+    let lastSwitchAt = performance.now();
+
+    const tick = (now: number) => {
+      if (document.hidden) {
+        lastTs = now;
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+
+      const delta = now - lastTs;
+      lastTs = now;
+
+      // Ignore tab-switch / debugger pauses (>250ms) so idle wakeups never falsely trigger downgrade
+      if (delta > 0 && delta < 250) {
+        sampleCount += 1;
+        if (delta > 34) {
+          slowCount += 1;
+          fastStreak = 0;
+        } else if (delta < 21) {
+          fastStreak += 1;
+        }
+
+        if (sampleCount >= 45) {
+          const sinceSwitch = now - lastSwitchAt;
+          if (slowCount >= 16 && sinceSwitch > 3000) {
+            setAutoResolvedQuality((prev) => {
+              if (prev !== 'ringan') lastSwitchAt = now;
+              return 'ringan';
+            });
+          } else if (fastStreak >= 180 && slowCount === 0 && sinceSwitch > 8000) {
+            setAutoResolvedQuality((prev) => {
+              if (prev !== 'penuh') lastSwitchAt = now;
+              return 'penuh';
+            });
+          }
+          sampleCount = 0;
+          slowCount = 0;
+        }
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [quality, prefersReduced]);
 
   // Always start hidden on session load so players never see debug rig overlays by default
   const [rigDebugOverlay, setRigDebugOverlayState] = useState<boolean>(false);
@@ -161,7 +235,13 @@ export const VfxProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const cycleQuality = useCallback(() => {
     setQualityState((prev) => {
       const next: VfxQuality =
-        prev === 'penuh' ? 'ringan' : prev === 'ringan' ? 'nonaktif' : 'penuh';
+        prev === 'otomatis'
+          ? 'penuh'
+          : prev === 'penuh'
+          ? 'ringan'
+          : prev === 'ringan'
+          ? 'nonaktif'
+          : 'otomatis';
       try {
         localStorage.setItem(STORAGE_KEY, next);
       } catch {
@@ -236,7 +316,11 @@ export const VfxProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
-  const effectiveQuality: VfxQuality = prefersReduced ? 'nonaktif' : quality;
+  const effectiveQuality: ResolvedVfxQuality = prefersReduced
+    ? 'nonaktif'
+    : quality === 'otomatis'
+    ? autoResolvedQuality
+    : quality;
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));

@@ -1,5 +1,6 @@
 import React, {
   forwardRef,
+  memo,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -636,581 +637,886 @@ export interface VillageMapHudStatus {
   ramenBuffText: string | null;
 }
 
-export const ExpandedVillageMap = forwardRef<VillageMapHandle, ExpandedVillageMapProps>(
-  ({ profile, isModalOpen, onOpenBuilding, activeEmoteText, onStatusChange }, ref) => {
-    const viewportRef = useRef<HTMLDivElement | null>(null);
-    const hasInitializedZoomRef = useRef(false);
-    const [viewportSize, setViewportSize] = useState({ w: 1280, h: 720 });
-    const [mapImageFailed, setMapImageFailed] = useState(false);
-    const [showLabels, setShowLabels] = useState(true);
+const MAX_ZOOM = 1.45;
 
-    // Rock-solid flat 2D camera (opens framed to full 6-grid HD panorama)
-    const [zoom, setZoom] = useState(0.43);
-    const [camera, setCamera] = useState({ x: WORLD_W / 2, y: WORLD_H / 2 });
-    const [hoveredId, setHoveredId] = useState<VillageBuildingId | null>(null);
+export const ExpandedVillageMap = memo(
+  forwardRef<VillageMapHandle, ExpandedVillageMapProps>(
+    ({ profile, isModalOpen, onOpenBuilding, activeEmoteText, onStatusChange }, ref) => {
+      const viewportRef = useRef<HTMLDivElement | null>(null);
+      const worldLayerRef = useRef<HTMLDivElement | null>(null);
+      const playerNodeRef = useRef<HTMLDivElement | null>(null);
+      const petNodeRef = useRef<HTMLDivElement | null>(null);
+      const routePolylineRef = useRef<SVGPolylineElement | null>(null);
 
-  // Manual road-guided pathfinding movement state
-  const playerRef = useRef({
-    x: 1493,
-    y: 982,
-    facing: 'right' as 'left' | 'right',
-    moving: false,
-    routeQueue: [] as { x: number; y: number }[],
-    pendingBuildingId: null as VillageBuildingId | null,
-  });
+      const hasInitializedZoomRef = useRef(false);
+      const viewportSizeRef = useRef({ w: 1280, h: 720 });
+      const [mapImageFailed, setMapImageFailed] = useState(false);
+      const [showLabels, setShowLabels] = useState(true);
+      const [hoveredId, setHoveredId] = useState<VillageBuildingId | null>(null);
+      const [hudCam, setHudCam] = useState({ zoomPct: 45, isFullOverview: true });
 
-  // Companion pet smoothly trailing along the player's actual road path
-  const petRef = useRef({
-    x: 1428,
-    y: 982,
-    facing: 'right' as 'left' | 'right',
-    moving: false,
-    trail: [] as { x: number; y: number }[],
-  });
-
-  const [entityRender, setEntityRender] = useState({
-    px: 1493,
-    py: 982,
-    pFacing: 'right' as 'left' | 'right',
-    pMoving: false,
-    petX: 1428,
-    petY: 982,
-    petFacing: 'right' as 'left' | 'right',
-    targetBuildingId: null as VillageBuildingId | null,
-    activeRoute: [] as { x: number; y: number }[],
-  });
-
-  const dragRef = useRef({
-    active: false,
-    moved: false,
-    startClientX: 0,
-    startClientY: 0,
-    startCamX: 1493,
-    startCamY: 920,
-  });
-  const keysRef = useRef<Set<string>>(new Set());
-
-  const villageDev = useMemo(() => normalizeVillageDev(profile.villageDev), [profile.villageDev]);
-  const residence = useMemo(() => normalizeResidence(profile.residence), [profile.residence]);
-  const villageLife = useMemo(() => normalizeVillageLife(profile.villageLife), [profile.villageLife]);
-  const lifeBonuses = useMemo(() => computeVillageLifeCombatBonuses(profile), [profile]);
-  const visuals = useMemo(() => resolvePlayerEquipmentVisuals(profile), [profile]);
-  const bloodline = profile.bloodlineId ? BLOODLINE_BY_ID[profile.bloodlineId] : null;
-  const storyState = useMemo(
-    () => normalizeStoryProgress(profile.storyProgress),
-    [profile.storyProgress]
-  );
-  const hunting = useMemo(() => normalizeHuntingProgress(profile), [profile]);
-  const canPrestigeNow = useMemo(() => canExecuteKagePrestige(profile), [profile]);
-
-  const facilityStages = useMemo(
-    () => ({
-      gerbang: getFacilityVisualStage(villageDev.facilities.gerbang ?? 0),
-      pasar: getFacilityVisualStage(villageDev.facilities.pasar ?? 0),
-      akademi: getFacilityVisualStage(villageDev.facilities.akademi ?? 0),
-      bengkel: getFacilityVisualStage(villageDev.facilities.bengkel ?? 0),
-      kuil: getFacilityVisualStage(villageDev.facilities.kuil ?? 0),
-    }),
-    [villageDev.facilities]
-  );
-
-  const activeOwnedPet = useMemo(
-    () =>
-      profile.activePetSpeciesId
-        ? profile.ownedPets.find((p) => p.speciesId === profile.activePetSpeciesId) ?? null
-        : null,
-    [profile.activePetSpeciesId, profile.ownedPets]
-  );
-  const activePetSpecies = useMemo(
-    () => (activeOwnedPet ? PET_BY_ID[activeOwnedPet.speciesId] ?? null : null),
-    [activeOwnedPet]
-  );
-
-  const readyHerbsCount = useMemo(
-    () => villageLife.garden.plots.filter((p) => getHerbPlotGrowthStatus(p).ready).length,
-    [villageLife.garden.plots]
-  );
-
-  useEffect(() => {
-    const el = viewportRef.current;
-    if (!el) return;
-    const update = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        setViewportSize({ w: rect.width, h: rect.height });
-        if (!hasInitializedZoomRef.current) {
-          hasInitializedZoomRef.current = true;
-          const coverFloor = Math.max(rect.width / EXP_WORLD_W, rect.height / EXP_WORLD_H);
-          const villageFit = Math.min(rect.width / WORLD_W, rect.height / WORLD_H) * 0.94;
-          const initialZoom = Math.max(coverFloor, villageFit);
-          setZoom(initialZoom);
-          setCamera({ x: WORLD_W / 2, y: WORLD_H / 2 });
-        }
-      }
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // ZERO-BLANK-SPACE FLOOR: never zooms out past the 4706×2786 seamless wilderness perimeter
-  const minZoom = useMemo(() => {
-    const coverW = viewportSize.w / EXP_WORLD_W;
-    const coverH = viewportSize.h / EXP_WORLD_H;
-    return Math.max(coverW, coverH);
-  }, [viewportSize]);
-
-  // Ideal "Seluruh Peta" framing: shows 100% of the entire fortress village plus surrounding scenery with zero blank space
-  const overviewZoom = useMemo(() => {
-    const villageFit = Math.min(viewportSize.w / WORLD_W, viewportSize.h / WORLD_H) * 0.94;
-    return Math.max(minZoom, villageFit);
-  }, [minZoom, viewportSize]);
-
-  const maxZoom = 1.45;
-
-  const clampCamera = useCallback(
-    (cx: number, cy: number, z: number) => {
-      const halfVisW = viewportSize.w / (2 * z);
-      const halfVisH = viewportSize.h / (2 * z);
-
-      const minX = -EXP_PAD_X + halfVisW;
-      const maxX = WORLD_W + EXP_PAD_X - halfVisW;
-      const minY = -EXP_PAD_Y + halfVisH;
-      const maxY = WORLD_H + EXP_PAD_Y - halfVisH;
-
-      return {
-        x: minX >= maxX ? WORLD_W / 2 : Math.max(minX, Math.min(maxX, cx)),
-        y: minY >= maxY ? WORLD_H / 2 : Math.max(minY, Math.min(maxY, cy)),
-      };
-    },
-    [viewportSize]
-  );
-
-  useEffect(() => {
-    setZoom((prev) => Math.max(minZoom, Math.min(maxZoom, prev)));
-  }, [minZoom]);
-
-  useEffect(() => {
-    setCamera((prev) => clampCamera(prev.x, prev.y, zoom));
-  }, [clampCamera, zoom]);
-
-  // Keyboard WASD / Arrow movement + Spacebar focus
-  useEffect(() => {
-    if (isModalOpen) {
-      keysRef.current.clear();
-      return;
-    }
-    const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      const k = e.key.toLowerCase();
-      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
-        e.preventDefault();
-        keysRef.current.add(k);
-        playerRef.current.routeQueue = [];
-        playerRef.current.pendingBuildingId = null;
-      } else if (k === ' ') {
-        e.preventDefault();
-        setCamera(clampCamera(playerRef.current.x, playerRef.current.y, zoom));
-      }
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      keysRef.current.delete(e.key.toLowerCase());
-    };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-    };
-  }, [clampCamera, isModalOpen, zoom]);
-
-  // Smooth flat 2D movement loop (roads-only pathfinding, gentle follow)
-  useEffect(() => {
-    let rafId = 0;
-    let lastTime = performance.now();
-
-    const step = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-
-      const p = playerRef.current;
-      const pet = petRef.current;
-      let movedNow = false;
-
-      if (!isModalOpen) {
-        const keys = keysRef.current;
-        let dx = 0;
-        let dy = 0;
-        if (keys.has('w') || keys.has('arrowup')) dy -= 1;
-        if (keys.has('s') || keys.has('arrowdown')) dy += 1;
-        if (keys.has('a') || keys.has('arrowleft')) dx -= 1;
-        if (keys.has('d') || keys.has('arrowright')) dx += 1;
-
-        const walkSpeed = 290;
-        if (dx !== 0 || dy !== 0) {
-          const len = Math.hypot(dx, dy);
-          const nx = p.x + (dx / len) * walkSpeed * dt;
-          const ny = p.y + (dy / len) * walkSpeed * dt;
-          const clamped = clampToWalkableRoad(nx, ny);
-          if (Math.hypot(clamped.x - p.x, clamped.y - p.y) > 0.5) {
-            if (clamped.x < p.x - 0.5) p.facing = 'left';
-            else if (clamped.x > p.x + 0.5) p.facing = 'right';
-            p.x = clamped.x;
-            p.y = clamped.y;
-            movedNow = true;
-          }
-        } else if (p.routeQueue.length > 0) {
-          const nextWp = p.routeQueue[0];
-          const vx = nextWp.x - p.x;
-          const vy = nextWp.y - p.y;
-          const dist = Math.hypot(vx, vy);
-          const stepDist = walkSpeed * dt;
-
-          if (dist <= stepDist + 4) {
-            p.x = nextWp.x;
-            p.y = nextWp.y;
-            p.routeQueue.shift();
-            movedNow = true;
-
-            if (p.routeQueue.length === 0 && p.pendingBuildingId) {
-              const targetId = p.pendingBuildingId;
-              p.pendingBuildingId = null;
-              p.moving = false;
-              onOpenBuilding(targetId);
-            }
-          } else {
-            if (vx < -1) p.facing = 'left';
-            else if (vx > 1) p.facing = 'right';
-            p.x += (vx / dist) * stepDist;
-            p.y += (vy / dist) * stepDist;
-            movedNow = true;
-          }
-        }
-      }
-
-      p.moving = movedNow;
-
-      if (movedNow) {
-        const lastTrail = pet.trail[pet.trail.length - 1];
-        if (!lastTrail || Math.hypot(p.x - lastTrail.x, p.y - lastTrail.y) > 16) {
-          pet.trail.push({ x: p.x, y: p.y });
-          if (pet.trail.length > 36) pet.trail.shift();
-        }
-      }
-
-      const followTarget =
-        pet.trail.length > 3
-          ? pet.trail[0]
-          : {
-              x: p.x + (p.facing === 'right' ? -60 : 60),
-              y: p.y + 6,
-            };
-      const pvx = followTarget.x - pet.x;
-      const pvy = followTarget.y - pet.y;
-      const pDist = Math.hypot(pvx, pvy);
-      if (pDist > 10) {
-        const petSpeed = Math.min(280, Math.max(105, pDist * 4.2));
-        const stepP = Math.min(pDist, petSpeed * dt);
-        pet.x += (pvx / pDist) * stepP;
-        pet.y += (pvy / pDist) * stepP;
-        if (pvx < -1) pet.facing = 'left';
-        else if (pvx > 1) pet.facing = 'right';
-        pet.moving = true;
-        if (pet.trail.length > 3 && pDist < 22) {
-          pet.trail.shift();
-        }
-      } else {
-        pet.moving = false;
-      }
-
-      if (movedNow && !dragRef.current.active && zoom > minZoom + 0.04) {
-        setCamera((prev) => {
-          const target = clampCamera(p.x, p.y, zoom);
-          const dxC = target.x - prev.x;
-          const dyC = target.y - prev.y;
-          if (Math.hypot(dxC, dyC) < 1.5) return prev;
-          return {
-            x: prev.x + dxC * Math.min(1, dt * 4.5),
-            y: prev.y + dyC * Math.min(1, dt * 4.5),
-          };
-        });
-      }
-
-      setEntityRender({
-        px: p.x,
-        py: p.y,
-        pFacing: p.facing,
-        pMoving: p.moving,
-        petX: pet.x,
-        petY: pet.y,
-        petFacing: pet.facing,
-        targetBuildingId: p.pendingBuildingId,
-        activeRoute: p.routeQueue.length > 0 ? [{ x: p.x, y: p.y }, ...p.routeQueue] : [],
+      // Smooth ref-driven 60-120fps camera state (zero React re-renders during pan/zoom)
+      const camRef = useRef({
+        x: WORLD_W / 2,
+        y: WORLD_H / 2,
+        zoom: 0.43,
+        tx: WORLD_W / 2,
+        ty: WORLD_H / 2,
+        tz: 0.43,
+        vx: 0,
+        vy: 0,
       });
 
-      rafId = window.requestAnimationFrame(step);
-    };
+      // Manual road-guided pathfinding movement state
+      const playerRef = useRef({
+        x: 1493,
+        y: 982,
+        facing: 'right' as 'left' | 'right',
+        moving: false,
+        routeQueue: [] as { x: number; y: number }[],
+        pendingBuildingId: null as VillageBuildingId | null,
+      });
 
-    rafId = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [clampCamera, isModalOpen, minZoom, onOpenBuilding, zoom]);
+      // Companion pet smoothly trailing along the player's actual road path
+      const petRef = useRef({
+        x: 1428,
+        y: 982,
+        facing: 'right' as 'left' | 'right',
+        moving: false,
+        trail: [] as { x: number; y: number }[],
+      });
 
-  const handleLandmarkClick = useCallback(
-    (lm: FortressLandmarkDef) => {
-      soundFx.playClick();
-      const door = VILLAGE_ROAD_NODES[lm.doorNodeId];
-      if (!door) {
-        onOpenBuilding(lm.id);
-        return;
-      }
-      const p = playerRef.current;
-      const distToDoor = Math.hypot(door.x - p.x, door.y - p.y);
-      if (distToDoor <= 68) {
-        p.routeQueue = [];
-        p.pendingBuildingId = null;
-        onOpenBuilding(lm.id);
-        return;
-      }
-      const route = buildRoadRouteToPoint(p.x, p.y, door.x, door.y, lm.doorNodeId);
-      p.routeQueue = route;
-      p.pendingBuildingId = lm.id;
-    },
-    [onOpenBuilding]
-  );
+      // Discrete sprite UI state — ONLY triggers React re-render when facing, moving, or target changes
+      const [entityUi, setEntityUi] = useState({
+        pFacing: 'right' as 'left' | 'right',
+        pMoving: false,
+        petFacing: 'right' as 'left' | 'right',
+        targetBuildingId: null as VillageBuildingId | null,
+      });
+      const lastEntityUiRef = useRef(entityUi);
 
-  const handleViewportPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('[data-landmark="true"]')) return;
-    dragRef.current = {
-      active: true,
-      moved: false,
-      startClientX: e.clientX,
-      startClientY: e.clientY,
-      startCamX: camera.x,
-      startCamY: camera.y,
-    };
-  };
+      const dragRef = useRef({
+        active: false,
+        pointerId: -1,
+        moved: false,
+        startClientX: 0,
+        startClientY: 0,
+        lastClientX: 0,
+        lastClientY: 0,
+        lastMoveTime: 0,
+        vx: 0,
+        vy: 0,
+      });
 
-  const handleViewportPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current.active) return;
-    const dx = e.clientX - dragRef.current.startClientX;
-    const dy = e.clientY - dragRef.current.startClientY;
-    if (Math.hypot(dx, dy) > 6) {
-      dragRef.current.moved = true;
-    }
-    if (dragRef.current.moved) {
-      setCamera(
-        clampCamera(
-          dragRef.current.startCamX - dx / zoom,
-          dragRef.current.startCamY - dy / zoom,
-          zoom
-        )
+      const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+      const pinchRef = useRef({
+        active: false,
+        lastDist: 0,
+        lastMidX: 0,
+        lastMidY: 0,
+      });
+
+      const keysRef = useRef<Set<string>>(new Set());
+      const isModalOpenRef = useRef(isModalOpen);
+      isModalOpenRef.current = isModalOpen;
+      const onOpenBuildingRef = useRef(onOpenBuilding);
+      onOpenBuildingRef.current = onOpenBuilding;
+
+      const villageDev = useMemo(() => normalizeVillageDev(profile.villageDev), [profile.villageDev]);
+      const residence = useMemo(() => normalizeResidence(profile.residence), [profile.residence]);
+      const villageLife = useMemo(() => normalizeVillageLife(profile.villageLife), [profile.villageLife]);
+      const lifeBonuses = useMemo(() => computeVillageLifeCombatBonuses(profile), [profile]);
+      const visuals = useMemo(() => resolvePlayerEquipmentVisuals(profile), [profile]);
+      const bloodline = profile.bloodlineId ? BLOODLINE_BY_ID[profile.bloodlineId] : null;
+      const storyState = useMemo(
+        () => normalizeStoryProgress(profile.storyProgress),
+        [profile.storyProgress]
       );
-    }
-  };
+      const hunting = useMemo(() => normalizeHuntingProgress(profile), [profile]);
+      const canPrestigeNow = useMemo(() => canExecuteKagePrestige(profile), [profile]);
 
-  const handleViewportPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    const wasMoved = dragRef.current.moved;
-    const wasActive = dragRef.current.active;
-    dragRef.current.active = false;
-    dragRef.current.moved = false;
+      const facilityStages = useMemo(
+        () => ({
+          gerbang: getFacilityVisualStage(villageDev.facilities.gerbang ?? 0),
+          pasar: getFacilityVisualStage(villageDev.facilities.pasar ?? 0),
+          akademi: getFacilityVisualStage(villageDev.facilities.akademi ?? 0),
+          bengkel: getFacilityVisualStage(villageDev.facilities.bengkel ?? 0),
+          kuil: getFacilityVisualStage(villageDev.facilities.kuil ?? 0),
+        }),
+        [villageDev.facilities]
+      );
 
-    if (!wasActive || wasMoved) return;
-    if ((e.target as HTMLElement).closest('[data-landmark="true"]')) return;
+      const activeOwnedPet = useMemo(
+        () =>
+          profile.activePetSpeciesId
+            ? profile.ownedPets.find((p) => p.speciesId === profile.activePetSpeciesId) ?? null
+            : null,
+        [profile.activePetSpeciesId, profile.ownedPets]
+      );
+      const activePetSpecies = useMemo(
+        () => (activeOwnedPet ? PET_BY_ID[activeOwnedPet.speciesId] ?? null : null),
+        [activeOwnedPet]
+      );
 
-    const el = viewportRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const localX = e.clientX - rect.left;
-    const localY = e.clientY - rect.top;
-    const worldX = camera.x + (localX - viewportSize.w / 2) / zoom;
-    const worldY = camera.y + (localY - viewportSize.h / 2) / zoom;
+      const readyHerbsCount = useMemo(
+        () => villageLife.garden.plots.filter((p) => getHerbPlotGrowthStatus(p).ready).length,
+        [villageLife.garden.plots]
+      );
 
-    const p = playerRef.current;
-    p.pendingBuildingId = null;
-    p.routeQueue = buildRoadRouteToPoint(p.x, p.y, worldX, worldY);
-    soundFx.playClick();
-  };
+      // Pure viewport-aware camera math (reads refs directly, never recreated on zoom/pan)
+      const getMinZoom = useCallback(() => {
+        const { w, h } = viewportSizeRef.current;
+        return Math.max(w / EXP_WORLD_W, h / EXP_WORLD_H);
+      }, []);
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const step = e.deltaY < 0 ? 0.08 : -0.08;
-    setZoom((prev) => {
-      const next = Math.max(minZoom, Math.min(maxZoom, Math.round((prev + step) * 100) / 100));
-      setCamera((c) => clampCamera(c.x, c.y, next));
-      return next;
-    });
-  };
+      const getOverviewZoom = useCallback(() => {
+        const { w, h } = viewportSizeRef.current;
+        const minZ = Math.max(w / EXP_WORLD_W, h / EXP_WORLD_H);
+        const villageFit = Math.min(w / WORLD_W, h / WORLD_H) * 0.94;
+        return Math.max(minZ, villageFit);
+      }, []);
 
-  const hoveredLandmark = useMemo(
-    () => FORTRESS_LANDMARKS.find((l) => l.id === hoveredId) ?? null,
-    [hoveredId]
-  );
+      const clampCamera = useCallback((cx: number, cy: number, z: number) => {
+        const { w, h } = viewportSizeRef.current;
+        const halfVisW = w / (2 * z);
+        const halfVisH = h / (2 * z);
 
-  const hoveredUpgradeText = useMemo(() => {
-    if (!hoveredLandmark) return null;
-    if (hoveredLandmark.id === 'rumah') {
-      const tierInfo = HOUSE_TIERS[residence.houseTier] ?? HOUSE_TIERS[0];
-      return `Upgrade Rumah: ${tierInfo.name} (Tier ${residence.houseTier + 1}/${HOUSE_TIERS.length})`;
-    }
-    if (hoveredLandmark.linkedFacility) {
-      const facId = hoveredLandmark.linkedFacility;
-      const lv = villageDev.facilities[facId] ?? 0;
-      const stage = getFacilityVisualStage(lv);
-      const facName = VILLAGE_FACILITY_BY_ID[facId]?.shortName ?? facId;
-      return `Donasi ${facName}: Lv.${lv}/10 · Visual ${STAGE_LABEL_ID[stage]}`;
-    }
-    return null;
-  }, [hoveredLandmark, residence.houseTier, villageDev.facilities]);
+        const minX = -EXP_PAD_X + halfVisW;
+        const maxX = WORLD_W + EXP_PAD_X - halfVisW;
+        const minY = -EXP_PAD_Y + halfVisH;
+        const maxY = WORLD_H + EXP_PAD_Y - halfVisH;
 
-  const worldLeft = viewportSize.w / 2 - camera.x * zoom;
-  const worldTop = viewportSize.h / 2 - camera.y * zoom;
+        return {
+          x: minX >= maxX ? WORLD_W / 2 : Math.max(minX, Math.min(maxX, cx)),
+          y: minY >= maxY ? WORLD_H / 2 : Math.max(minY, Math.min(maxY, cy)),
+          clampedX: minX < maxX && (cx < minX || cx > maxX),
+          clampedY: minY < maxY && (cy < minY || cy > maxY),
+        };
+      }, []);
 
-  const totalDonatedLevels = useMemo(
-    () =>
-      Object.values(villageDev.facilities).reduce(
-        (sum, lv) => sum + (Number.isFinite(lv) ? lv : 0),
-        0
-      ),
-    [villageDev.facilities]
-  );
+      const applyWorldTransformNow = useCallback(() => {
+        const worldEl = worldLayerRef.current;
+        if (!worldEl) return;
+        const { w, h } = viewportSizeRef.current;
+        const cam = camRef.current;
+        const worldLeft = w / 2 - cam.x * cam.zoom;
+        const worldTop = h / 2 - cam.y * cam.zoom;
+        worldEl.style.transform = `translate3d(${worldLeft.toFixed(2)}px, ${worldTop.toFixed(2)}px, 0) scale(${cam.zoom.toFixed(5)})`;
+      }, []);
 
-  const isFullOverview = zoom <= overviewZoom + 0.03;
+      // ResizeObserver: updates viewport ref & keeps camera seamlessly framed with zero blank space
+      useEffect(() => {
+        const el = viewportRef.current;
+        if (!el) return;
+        const update = () => {
+          const rect = el.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          viewportSizeRef.current = { w: rect.width, h: rect.height };
+          const minZ = Math.max(rect.width / EXP_WORLD_W, rect.height / EXP_WORLD_H);
+          const overviewZ = Math.max(
+            minZ,
+            Math.min(rect.width / WORLD_W, rect.height / WORLD_H) * 0.94
+          );
+          const cam = camRef.current;
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      zoomIn: () => {
+          if (!hasInitializedZoomRef.current) {
+            hasInitializedZoomRef.current = true;
+            cam.zoom = overviewZ;
+            cam.tz = overviewZ;
+            cam.x = WORLD_W / 2;
+            cam.y = WORLD_H / 2;
+            cam.tx = WORLD_W / 2;
+            cam.ty = WORLD_H / 2;
+          } else {
+            cam.tz = Math.max(minZ, Math.min(MAX_ZOOM, cam.tz));
+            cam.zoom = Math.max(minZ, Math.min(MAX_ZOOM, cam.zoom));
+            const clampedT = clampCamera(cam.tx, cam.ty, cam.tz);
+            cam.tx = clampedT.x;
+            cam.ty = clampedT.y;
+            const clampedC = clampCamera(cam.x, cam.y, cam.zoom);
+            cam.x = clampedC.x;
+            cam.y = clampedC.y;
+          }
+
+          applyWorldTransformNow();
+          setHudCam({
+            zoomPct: Math.round(cam.tz * 100),
+            isFullOverview: cam.tz <= overviewZ + 0.03,
+          });
+        };
+        update();
+        const ro = new ResizeObserver(update);
+        ro.observe(el);
+        return () => ro.disconnect();
+      }, [applyWorldTransformNow, clampCamera]);
+
+      // Native passive:false wheel zoom anchored strictly to cursor world point
+      useEffect(() => {
+        const el = viewportRef.current;
+        if (!el) return;
+
+        const onWheel = (e: WheelEvent) => {
+          e.preventDefault();
+          const rect = el.getBoundingClientRect();
+          const localX = e.clientX - rect.left;
+          const localY = e.clientY - rect.top;
+          const { w, h } = viewportSizeRef.current;
+          const offX = localX - w / 2;
+          const offY = localY - h / 2;
+
+          const cam = camRef.current;
+          const minZ = getMinZoom();
+          const delta = Math.max(-150, Math.min(150, e.deltaY));
+          const factor = Math.exp(-delta * 0.00145);
+          const nextZ = Math.max(minZ, Math.min(MAX_ZOOM, cam.tz * factor));
+          if (Math.abs(nextZ - cam.tz) < 0.0002) return;
+
+          // World coordinate under cursor at target camera
+          const cursorWorldX = cam.tx + offX / cam.tz;
+          const cursorWorldY = cam.ty + offY / cam.tz;
+
+          const rawTx = cursorWorldX - offX / nextZ;
+          const rawTy = cursorWorldY - offY / nextZ;
+          const clamped = clampCamera(rawTx, rawTy, nextZ);
+
+          cam.vx = 0;
+          cam.vy = 0;
+          cam.tz = nextZ;
+          cam.tx = clamped.x;
+          cam.ty = clamped.y;
+        };
+
+        el.addEventListener('wheel', onWheel, { passive: false });
+        return () => el.removeEventListener('wheel', onWheel);
+      }, [clampCamera, getMinZoom]);
+
+      // Keyboard WASD / Arrow movement + Spacebar focus
+      useEffect(() => {
+        if (isModalOpen) {
+          keysRef.current.clear();
+          return;
+        }
+        const onKeyDown = (e: KeyboardEvent) => {
+          const tag = (e.target as HTMLElement | null)?.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          const k = e.key.toLowerCase();
+          if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+            e.preventDefault();
+            keysRef.current.add(k);
+            playerRef.current.routeQueue = [];
+            playerRef.current.pendingBuildingId = null;
+          } else if (k === ' ') {
+            e.preventDefault();
+            const cam = camRef.current;
+            const target = clampCamera(playerRef.current.x, playerRef.current.y, cam.tz);
+            cam.vx = 0;
+            cam.vy = 0;
+            cam.tx = target.x;
+            cam.ty = target.y;
+          }
+        };
+        const onKeyUp = (e: KeyboardEvent) => {
+          keysRef.current.delete(e.key.toLowerCase());
+        };
+        window.addEventListener('keydown', onKeyDown);
+        window.addEventListener('keyup', onKeyUp);
+        return () => {
+          window.removeEventListener('keydown', onKeyDown);
+          window.removeEventListener('keyup', onKeyUp);
+        };
+      }, [clampCamera, isModalOpen]);
+
+      // Master 60–120fps GPU loop: inertial camera, smooth cursor zoom, road movement & direct DOM transforms
+      useEffect(() => {
+        let rafId = 0;
+        let lastTime = performance.now();
+        let lastHudSync = 0;
+        let lastHudZoomPct = Math.round(camRef.current.tz * 100);
+        let lastHudOverview = true;
+
+        const step = (now: number) => {
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+
+          const p = playerRef.current;
+          const pet = petRef.current;
+          const cam = camRef.current;
+          let movedNow = false;
+
+          if (!isModalOpenRef.current) {
+            const keys = keysRef.current;
+            let dx = 0;
+            let dy = 0;
+            if (keys.has('w') || keys.has('arrowup')) dy -= 1;
+            if (keys.has('s') || keys.has('arrowdown')) dy += 1;
+            if (keys.has('a') || keys.has('arrowleft')) dx -= 1;
+            if (keys.has('d') || keys.has('arrowright')) dx += 1;
+
+            const walkSpeed = 290;
+            if (dx !== 0 || dy !== 0) {
+              const len = Math.hypot(dx, dy);
+              const nx = p.x + (dx / len) * walkSpeed * dt;
+              const ny = p.y + (dy / len) * walkSpeed * dt;
+              const clamped = clampToWalkableRoad(nx, ny);
+              if (Math.hypot(clamped.x - p.x, clamped.y - p.y) > 0.5) {
+                if (clamped.x < p.x - 0.5) p.facing = 'left';
+                else if (clamped.x > p.x + 0.5) p.facing = 'right';
+                p.x = clamped.x;
+                p.y = clamped.y;
+                movedNow = true;
+              }
+            } else if (p.routeQueue.length > 0) {
+              const nextWp = p.routeQueue[0];
+              const vx = nextWp.x - p.x;
+              const vy = nextWp.y - p.y;
+              const dist = Math.hypot(vx, vy);
+              const stepDist = walkSpeed * dt;
+
+              if (dist <= stepDist + 4) {
+                p.x = nextWp.x;
+                p.y = nextWp.y;
+                p.routeQueue.shift();
+                movedNow = true;
+
+                if (p.routeQueue.length === 0 && p.pendingBuildingId) {
+                  const targetId = p.pendingBuildingId;
+                  p.pendingBuildingId = null;
+                  p.moving = false;
+                  onOpenBuildingRef.current(targetId);
+                }
+              } else {
+                if (vx < -1) p.facing = 'left';
+                else if (vx > 1) p.facing = 'right';
+                p.x += (vx / dist) * stepDist;
+                p.y += (vy / dist) * stepDist;
+                movedNow = true;
+              }
+            }
+          }
+
+          p.moving = movedNow;
+
+          if (movedNow) {
+            const lastTrail = pet.trail[pet.trail.length - 1];
+            if (!lastTrail || Math.hypot(p.x - lastTrail.x, p.y - lastTrail.y) > 16) {
+              pet.trail.push({ x: p.x, y: p.y });
+              if (pet.trail.length > 36) pet.trail.shift();
+            }
+          }
+
+          const followTarget =
+            pet.trail.length > 3
+              ? pet.trail[0]
+              : {
+                  x: p.x + (p.facing === 'right' ? -60 : 60),
+                  y: p.y + 6,
+                };
+          const pvx = followTarget.x - pet.x;
+          const pvy = followTarget.y - pet.y;
+          const pDist = Math.hypot(pvx, pvy);
+          let petMoved = false;
+          if (pDist > 10) {
+            const petSpeed = Math.min(280, Math.max(105, pDist * 4.2));
+            const stepP = Math.min(pDist, petSpeed * dt);
+            pet.x += (pvx / pDist) * stepP;
+            pet.y += (pvy / pDist) * stepP;
+            if (pvx < -1) pet.facing = 'left';
+            else if (pvx > 1) pet.facing = 'right';
+            pet.moving = true;
+            petMoved = true;
+            if (pet.trail.length > 3 && pDist < 22) {
+              pet.trail.shift();
+            }
+          } else {
+            pet.moving = false;
+          }
+
+          // Gentle auto-follow when walking zoomed in and not manually dragging/pinching
+          const minZ = getMinZoom();
+          if (
+            movedNow &&
+            !dragRef.current.active &&
+            !pinchRef.current.active &&
+            cam.tz > minZ + 0.04
+          ) {
+            const target = clampCamera(p.x, p.y, cam.tz);
+            const followEase = 1 - Math.exp(-5.2 * dt);
+            cam.vx = 0;
+            cam.vy = 0;
+            cam.tx += (target.x - cam.tx) * followEase;
+            cam.ty += (target.y - cam.ty) * followEase;
+          }
+
+          // Inertial pan coasting & smooth zoom/camera interpolation
+          let camDirty = false;
+          if (!dragRef.current.active && !pinchRef.current.active) {
+            const speed = Math.hypot(cam.vx, cam.vy);
+            if (speed > 8) {
+              const nextRawX = cam.tx + cam.vx * dt;
+              const nextRawY = cam.ty + cam.vy * dt;
+              const clamped = clampCamera(nextRawX, nextRawY, cam.tz);
+              cam.tx = clamped.x;
+              cam.ty = clamped.y;
+              if (clamped.clampedX) cam.vx = 0;
+              if (clamped.clampedY) cam.vy = 0;
+              const friction = Math.exp(-7.2 * dt);
+              cam.vx *= friction;
+              cam.vy *= friction;
+            } else if (cam.vx !== 0 || cam.vy !== 0) {
+              cam.vx = 0;
+              cam.vy = 0;
+            }
+
+            const dz = cam.tz - cam.zoom;
+            const dxC = cam.tx - cam.x;
+            const dyC = cam.ty - cam.y;
+
+            if (Math.abs(dz) > 0.0002 || Math.abs(dxC) > 0.12 || Math.abs(dyC) > 0.12) {
+              const ease = 1 - Math.exp(-15 * dt);
+              cam.zoom = Math.abs(dz) <= 0.0002 ? cam.tz : cam.zoom + dz * ease;
+              cam.x = Math.abs(dxC) <= 0.12 ? cam.tx : cam.x + dxC * ease;
+              cam.y = Math.abs(dyC) <= 0.12 ? cam.ty : cam.y + dyC * ease;
+              const clampedNow = clampCamera(cam.x, cam.y, cam.zoom);
+              cam.x = clampedNow.x;
+              cam.y = clampedNow.y;
+              camDirty = true;
+            }
+          }
+
+          if (camDirty) {
+            applyWorldTransformNow();
+          }
+
+          // Direct GPU DOM updates for shinobi, companion pet, and active road route (zero React re-renders)
+          if (movedNow && playerNodeRef.current) {
+            playerNodeRef.current.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -86%)`;
+          }
+          if ((petMoved || movedNow) && petNodeRef.current) {
+            petNodeRef.current.style.transform = `translate3d(${pet.x.toFixed(1)}px, ${pet.y.toFixed(1)}px, 0) translate(-50%, -82%)`;
+            petNodeRef.current.style.zIndex = Math.round(pet.y) > Math.round(p.y) ? '24' : '20';
+          }
+          if (routePolylineRef.current) {
+            if (p.routeQueue.length > 0) {
+              const pts =
+                `${p.x.toFixed(1)},${p.y.toFixed(1)} ` +
+                p.routeQueue.map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(' ');
+              routePolylineRef.current.setAttribute('points', pts);
+              routePolylineRef.current.style.display = '';
+            } else if (routePolylineRef.current.style.display !== 'none') {
+              routePolylineRef.current.style.display = 'none';
+            }
+          }
+
+          // Only touch React state when discrete sprite facing/moving/target state actually changes
+          const prevUi = lastEntityUiRef.current;
+          if (
+            prevUi.pFacing !== p.facing ||
+            prevUi.pMoving !== p.moving ||
+            prevUi.petFacing !== pet.facing ||
+            prevUi.targetBuildingId !== p.pendingBuildingId
+          ) {
+            const nextUi = {
+              pFacing: p.facing,
+              pMoving: p.moving,
+              petFacing: pet.facing,
+              targetBuildingId: p.pendingBuildingId,
+            };
+            lastEntityUiRef.current = nextUi;
+            setEntityUi(nextUi);
+          }
+
+          // Throttled HUD zoom badge sync (~120ms, only if rounded zoom% or overview flag changed)
+          if (now - lastHudSync > 120) {
+            const nextZoomPct = Math.round(cam.tz * 100);
+            const nextOverview = cam.tz <= getOverviewZoom() + 0.03;
+            if (nextZoomPct !== lastHudZoomPct || nextOverview !== lastHudOverview) {
+              lastHudZoomPct = nextZoomPct;
+              lastHudOverview = nextOverview;
+              lastHudSync = now;
+              setHudCam({ zoomPct: nextZoomPct, isFullOverview: nextOverview });
+            }
+          }
+
+          rafId = window.requestAnimationFrame(step);
+        };
+
+        rafId = window.requestAnimationFrame(step);
+        return () => window.cancelAnimationFrame(rafId);
+      }, [applyWorldTransformNow, clampCamera, getMinZoom, getOverviewZoom]);
+
+      const handleLandmarkClick = useCallback((lm: FortressLandmarkDef) => {
         soundFx.playClick();
-        setZoom((z) => {
-          const next = Math.min(maxZoom, Math.round((z + 0.12) * 100) / 100);
-          setCamera((c) => clampCamera(c.x, c.y, next));
-          return next;
+        const door = VILLAGE_ROAD_NODES[lm.doorNodeId];
+        if (!door) {
+          onOpenBuildingRef.current(lm.id);
+          return;
+        }
+        const p = playerRef.current;
+        const distToDoor = Math.hypot(door.x - p.x, door.y - p.y);
+        if (distToDoor <= 68) {
+          p.routeQueue = [];
+          p.pendingBuildingId = null;
+          onOpenBuildingRef.current(lm.id);
+          return;
+        }
+        const route = buildRoadRouteToPoint(p.x, p.y, door.x, door.y, lm.doorNodeId);
+        p.routeQueue = route;
+        p.pendingBuildingId = lm.id;
+      }, []);
+
+      const handleViewportPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const onLandmark = Boolean((e.target as HTMLElement).closest('[data-landmark="true"]'));
+        if (onLandmark && e.pointerType === 'mouse') return;
+
+        activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        // 2-finger pinch-to-zoom initialization
+        if (activePointersRef.current.size === 2) {
+          const pts = Array.from(activePointersRef.current.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          pinchRef.current = {
+            active: true,
+            lastDist: Math.max(10, dist),
+            lastMidX: (pts[0].x + pts[1].x) / 2,
+            lastMidY: (pts[0].y + pts[1].y) / 2,
+          };
+          dragRef.current.active = false;
+          dragRef.current.moved = true;
+          camRef.current.vx = 0;
+          camRef.current.vy = 0;
+          return;
+        }
+
+        if (onLandmark) return;
+
+        const cam = camRef.current;
+        cam.vx = 0;
+        cam.vy = 0;
+        cam.tx = cam.x;
+        cam.ty = cam.y;
+
+        dragRef.current = {
+          active: true,
+          pointerId: e.pointerId,
+          moved: false,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          lastClientX: e.clientX,
+          lastClientY: e.clientY,
+          lastMoveTime: performance.now(),
+          vx: 0,
+          vy: 0,
+        };
+      };
+
+      const handleViewportPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+        if (activePointersRef.current.has(e.pointerId)) {
+          activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+
+        // Handle active 2-finger pinch-to-zoom + pan
+        if (pinchRef.current.active && activePointersRef.current.size >= 2) {
+          const el = viewportRef.current;
+          if (!el) return;
+          const pts = Array.from(activePointersRef.current.values());
+          const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+
+          const rect = el.getBoundingClientRect();
+          const { w, h } = viewportSizeRef.current;
+          const prevOffX = pinchRef.current.lastMidX - rect.left - w / 2;
+          const prevOffY = pinchRef.current.lastMidY - rect.top - h / 2;
+          const nextOffX = midX - rect.left - w / 2;
+          const nextOffY = midY - rect.top - h / 2;
+
+          const cam = camRef.current;
+          const minZ = getMinZoom();
+          const scaleRatio = dist / pinchRef.current.lastDist;
+          const nextZ = Math.max(minZ, Math.min(MAX_ZOOM, cam.zoom * scaleRatio));
+
+          const anchorWorldX = cam.x + prevOffX / cam.zoom;
+          const anchorWorldY = cam.y + prevOffY / cam.zoom;
+          const clamped = clampCamera(
+            anchorWorldX - nextOffX / nextZ,
+            anchorWorldY - nextOffY / nextZ,
+            nextZ
+          );
+
+          cam.zoom = nextZ;
+          cam.tz = nextZ;
+          cam.x = clamped.x;
+          cam.y = clamped.y;
+          cam.tx = clamped.x;
+          cam.ty = clamped.y;
+          cam.vx = 0;
+          cam.vy = 0;
+
+          pinchRef.current.lastDist = dist;
+          pinchRef.current.lastMidX = midX;
+          pinchRef.current.lastMidY = midY;
+          applyWorldTransformNow();
+          return;
+        }
+
+        const drag = dragRef.current;
+        if (!drag.active || drag.pointerId !== e.pointerId) return;
+
+        const totalDx = e.clientX - drag.startClientX;
+        const totalDy = e.clientY - drag.startClientY;
+        if (!drag.moved && Math.hypot(totalDx, totalDy) > 6) {
+          drag.moved = true;
+        }
+
+        if (drag.moved) {
+          const now = performance.now();
+          const stepDx = e.clientX - drag.lastClientX;
+          const stepDy = e.clientY - drag.lastClientY;
+          const dtMove = Math.max(0.004, (now - drag.lastMoveTime) / 1000);
+
+          const cam = camRef.current;
+          const rawX = cam.x - stepDx / cam.zoom;
+          const rawY = cam.y - stepDy / cam.zoom;
+          const clamped = clampCamera(rawX, rawY, cam.zoom);
+
+          cam.x = clamped.x;
+          cam.y = clamped.y;
+          cam.tx = clamped.x;
+          cam.ty = clamped.y;
+
+          const instVx = Math.max(-3200, Math.min(3200, -(stepDx / cam.zoom) / dtMove));
+          const instVy = Math.max(-3200, Math.min(3200, -(stepDy / cam.zoom) / dtMove));
+          drag.vx = drag.vx * 0.45 + instVx * 0.55;
+          drag.vy = drag.vy * 0.45 + instVy * 0.55;
+          drag.lastClientX = e.clientX;
+          drag.lastClientY = e.clientY;
+          drag.lastMoveTime = now;
+
+          applyWorldTransformNow();
+        }
+      };
+
+      const releasePointer = (e: React.PointerEvent<HTMLElement>, allowTap: boolean) => {
+        activePointersRef.current.delete(e.pointerId);
+
+        if (pinchRef.current.active) {
+          if (activePointersRef.current.size < 2) {
+            pinchRef.current.active = false;
+          }
+          return;
+        }
+
+        const drag = dragRef.current;
+        if (!drag.active || drag.pointerId !== e.pointerId) return;
+
+        const wasMoved = drag.moved;
+        const timeSinceMove = performance.now() - drag.lastMoveTime;
+        drag.active = false;
+        drag.pointerId = -1;
+        drag.moved = false;
+
+        if (wasMoved) {
+          // Hand off smoothed drag velocity for silky inertial coasting
+          if (timeSinceMove < 95 && Math.hypot(drag.vx, drag.vy) > 45) {
+            camRef.current.vx = drag.vx;
+            camRef.current.vy = drag.vy;
+          }
+          return;
+        }
+
+        if (!allowTap) return;
+        if ((e.target as HTMLElement).closest('[data-landmark="true"]')) return;
+
+        const el = viewportRef.current;
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const localX = e.clientX - rect.left;
+        const localY = e.clientY - rect.top;
+        const { w, h } = viewportSizeRef.current;
+        const cam = camRef.current;
+        const worldX = cam.x + (localX - w / 2) / cam.zoom;
+        const worldY = cam.y + (localY - h / 2) / cam.zoom;
+
+        const p = playerRef.current;
+        p.pendingBuildingId = null;
+        p.routeQueue = buildRoadRouteToPoint(p.x, p.y, worldX, worldY);
+        soundFx.playClick();
+      };
+
+      const hoveredLandmark = useMemo(
+        () => FORTRESS_LANDMARKS.find((l) => l.id === hoveredId) ?? null,
+        [hoveredId]
+      );
+
+      const hoveredUpgradeText = useMemo(() => {
+        if (!hoveredLandmark) return null;
+        if (hoveredLandmark.id === 'rumah') {
+          const tierInfo = HOUSE_TIERS[residence.houseTier] ?? HOUSE_TIERS[0];
+          return `Upgrade Rumah: ${tierInfo.name} (Tier ${residence.houseTier + 1}/${HOUSE_TIERS.length})`;
+        }
+        if (hoveredLandmark.linkedFacility) {
+          const facId = hoveredLandmark.linkedFacility;
+          const lv = villageDev.facilities[facId] ?? 0;
+          const stage = getFacilityVisualStage(lv);
+          const facName = VILLAGE_FACILITY_BY_ID[facId]?.shortName ?? facId;
+          return `Donasi ${facName}: Lv.${lv}/10 · Visual ${STAGE_LABEL_ID[stage]}`;
+        }
+        return null;
+      }, [hoveredLandmark, residence.houseTier, villageDev.facilities]);
+
+      const totalDonatedLevels = useMemo(
+        () =>
+          Object.values(villageDev.facilities).reduce(
+            (sum, lv) => sum + (Number.isFinite(lv) ? lv : 0),
+            0
+          ),
+        [villageDev.facilities]
+      );
+
+      useImperativeHandle(
+        ref,
+        () => ({
+          zoomIn: () => {
+            soundFx.playClick();
+            const cam = camRef.current;
+            const nextZ = Math.min(MAX_ZOOM, Math.round((cam.tz + 0.14) * 100) / 100);
+            const clamped = clampCamera(cam.tx, cam.ty, nextZ);
+            cam.vx = 0;
+            cam.vy = 0;
+            cam.tz = nextZ;
+            cam.tx = clamped.x;
+            cam.ty = clamped.y;
+          },
+          zoomOut: () => {
+            soundFx.playClick();
+            const cam = camRef.current;
+            const minZ = getMinZoom();
+            const nextZ = Math.max(minZ, Math.round((cam.tz - 0.14) * 100) / 100);
+            const clamped = clampCamera(cam.tx, cam.ty, nextZ);
+            cam.vx = 0;
+            cam.vy = 0;
+            cam.tz = nextZ;
+            cam.tx = clamped.x;
+            cam.ty = clamped.y;
+          },
+          toggleOverview: () => {
+            soundFx.playClick();
+            const cam = camRef.current;
+            const overviewZ = getOverviewZoom();
+            const currentlyOverview = cam.tz <= overviewZ + 0.03;
+            const nextZ = currentlyOverview ? Math.max(overviewZ + 0.24, 0.72) : overviewZ;
+            const clamped = clampCamera(
+              currentlyOverview ? playerRef.current.x : WORLD_W / 2,
+              currentlyOverview ? playerRef.current.y : WORLD_H / 2,
+              nextZ
+            );
+            cam.vx = 0;
+            cam.vy = 0;
+            cam.tz = nextZ;
+            cam.tx = clamped.x;
+            cam.ty = clamped.y;
+          },
+          focusHero: () => {
+            soundFx.playClick();
+            const cam = camRef.current;
+            const overviewZ = getOverviewZoom();
+            const currentlyOverview = cam.tz <= overviewZ + 0.03;
+            const targetZ = currentlyOverview ? Math.max(overviewZ + 0.22, 0.68) : cam.tz;
+            const clamped = clampCamera(playerRef.current.x, playerRef.current.y, targetZ);
+            cam.vx = 0;
+            cam.vy = 0;
+            cam.tz = targetZ;
+            cam.tx = clamped.x;
+            cam.ty = clamped.y;
+          },
+          toggleLabels: () => {
+            soundFx.playClick();
+            setShowLabels((prev) => !prev);
+          },
+        }),
+        [clampCamera, getMinZoom, getOverviewZoom]
+      );
+
+      useEffect(() => {
+        if (!onStatusChange) return;
+        onStatusChange({
+          zoomPct: hudCam.zoomPct,
+          isFullOverview: hudCam.isFullOverview,
+          showLabels,
+          totalDonatedLevels,
+          hoveredLabel: hoveredLandmark?.shortLabel ?? null,
+          hoveredDistrict: hoveredLandmark?.districtTag ?? null,
+          hoveredDescription: hoveredLandmark?.description ?? null,
+          hoveredUpgradeText,
+          onsenBuffText: lifeBonuses.onsenBuff
+            ? `Onsen: ${lifeBonuses.onsenBuff.name} (${lifeBonuses.onsenBuff.remainingBattles} duel)`
+            : null,
+          ramenBuffText: lifeBonuses.ramenBuff
+            ? `Ramen: ${lifeBonuses.ramenBuff.name} (${lifeBonuses.ramenBuff.remainingBattles} duel)`
+            : null,
         });
-      },
-      zoomOut: () => {
-        soundFx.playClick();
-        setZoom((z) => {
-          const next = Math.max(minZoom, Math.round((z - 0.12) * 100) / 100);
-          setCamera((c) => clampCamera(c.x, c.y, next));
-          return next;
-        });
-      },
-      toggleOverview: () => {
-        soundFx.playClick();
-        const nextZoom = isFullOverview ? Math.max(overviewZoom + 0.24, 0.72) : overviewZoom;
-        setZoom(nextZoom);
-        setCamera(
-          clampCamera(
-            isFullOverview ? playerRef.current.x : WORLD_W / 2,
-            isFullOverview ? playerRef.current.y : WORLD_H / 2,
-            nextZoom
-          )
-        );
-      },
-      focusHero: () => {
-        soundFx.playClick();
-        const targetZ = isFullOverview ? Math.max(overviewZoom + 0.22, 0.68) : zoom;
-        if (isFullOverview) setZoom(targetZ);
-        setCamera(clampCamera(playerRef.current.x, playerRef.current.y, targetZ));
-      },
-      toggleLabels: () => {
-        soundFx.playClick();
-        setShowLabels((prev) => !prev);
-      },
-    }),
-    [clampCamera, isFullOverview, maxZoom, minZoom, overviewZoom, zoom]
-  );
+      }, [
+        hoveredLandmark,
+        hoveredUpgradeText,
+        hudCam.isFullOverview,
+        hudCam.zoomPct,
+        lifeBonuses.onsenBuff,
+        lifeBonuses.ramenBuff,
+        onStatusChange,
+        showLabels,
+        totalDonatedLevels,
+      ]);
 
-  useEffect(() => {
-    if (!onStatusChange) return;
-    onStatusChange({
-      zoomPct: Math.round(zoom * 100),
-      isFullOverview,
-      showLabels,
-      totalDonatedLevels,
-      hoveredLabel: hoveredLandmark?.shortLabel ?? null,
-      hoveredDistrict: hoveredLandmark?.districtTag ?? null,
-      hoveredDescription: hoveredLandmark?.description ?? null,
-      hoveredUpgradeText,
-      onsenBuffText: lifeBonuses.onsenBuff
-        ? `Onsen: ${lifeBonuses.onsenBuff.name} (${lifeBonuses.onsenBuff.remainingBattles} duel)`
-        : null,
-      ramenBuffText: lifeBonuses.ramenBuff
-        ? `Ramen: ${lifeBonuses.ramenBuff.name} (${lifeBonuses.ramenBuff.remainingBattles} duel)`
-        : null,
-    });
-  }, [
-    hoveredLandmark,
-    hoveredUpgradeText,
-    isFullOverview,
-    lifeBonuses.onsenBuff,
-    lifeBonuses.ramenBuff,
-    onStatusChange,
-    showLabels,
-    totalDonatedLevels,
-    zoom,
-  ]);
+      // Sync rendered inline transform with latest ref values so rare React re-renders never jump
+      const curWorldLeft = viewportSizeRef.current.w / 2 - camRef.current.x * camRef.current.zoom;
+      const curWorldTop = viewportSizeRef.current.h / 2 - camRef.current.y * camRef.current.zoom;
 
-  return (
-    <main
-      ref={viewportRef}
-      onPointerDown={handleViewportPointerDown}
-      onPointerMove={handleViewportPointerMove}
-      onPointerUp={handleViewportPointerUp}
-      onPointerLeave={() => {
-        dragRef.current.active = false;
-      }}
-      onWheel={handleWheel}
-      className="relative h-full w-full select-none overflow-hidden bg-[#2A4A23] cursor-grab active:cursor-grabbing"
-    >
-      {/* FLAT 2D SEAMLESS 6-GRID ENHANCED 3K HD VILLAGE WORLD (2986×1666) */}
-      <div
-        className="absolute top-0 left-0 origin-top-left"
-        style={{
-          width: WORLD_W,
-          height: WORLD_H,
-          transform: `translate3d(${worldLeft}px, ${worldTop}px, 0) scale(${zoom})`,
-        }}
-      >
-        {/* LAYER 1: SEAMLESS 4706×2786 SURROUNDING GHIBLI WILDERNESS EXPANSION (ZERO BLANK SPACE) */}
-        {!mapImageFailed ? (
-          <>
-            <img
-              src={ASSET_IMAGES.villageExpansion}
-              alt="Perluasan Wilayah Alam Desa Pemburu HD"
-              draggable={false}
-              referrerPolicy="no-referrer"
-              className="pointer-events-none absolute max-w-none"
-              style={{
-                left: -EXP_PAD_X,
-                top: -EXP_PAD_Y,
-                width: EXP_WORLD_W,
-                height: EXP_WORLD_H,
-              }}
-            />
-            {/* LAYER 2: UNTOUCHED 1:1 3K 6-GRID VILLAGE CORE FOR RAZOR-SHARP CLOSE-UP DETAIL */}
-            <img
-              src={ASSET_IMAGES.village}
-              alt="Peta Desa Pemburu 6-Grid HD Terpadu"
-              draggable={false}
-              referrerPolicy="no-referrer"
-              onError={() => setMapImageFailed(true)}
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-              style={{
-                maskImage:
-                  'linear-gradient(to right, transparent 0px, black 40px, black calc(100% - 40px), transparent 100%), linear-gradient(to bottom, transparent 0px, black 40px, black calc(100% - 40px), transparent 100%)',
-                WebkitMaskImage:
-                  'linear-gradient(to right, transparent 0px, black 40px, black calc(100% - 40px), transparent 100%), linear-gradient(to bottom, transparent 0px, black 40px, black calc(100% - 40px), transparent 100%)',
-                maskComposite: 'intersect',
-                WebkitMaskComposite: 'source-in',
-              }}
-            />
-          </>
-        ) : (
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#7AB556] via-[#5E9743] to-[#467A34]" />
-        )}
+      return (
+        <main
+          ref={viewportRef}
+          onPointerDown={handleViewportPointerDown}
+          onPointerMove={handleViewportPointerMove}
+          onPointerUp={(e) => releasePointer(e, true)}
+          onPointerCancel={(e) => releasePointer(e, false)}
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse') {
+              releasePointer(e, false);
+            }
+          }}
+          className="relative h-full w-full touch-none select-none overflow-hidden bg-[#2A4A23] cursor-grab active:cursor-grabbing"
+        >
+          {/* FLAT 2D SEAMLESS 6-GRID ENHANCED HD VILLAGE WORLD (SINGLE GPU LAYER) */}
+          <div
+            ref={worldLayerRef}
+            className="absolute top-0 left-0 origin-top-left will-change-transform"
+            style={{
+              width: WORLD_W,
+              height: WORLD_H,
+              transform: `translate3d(${curWorldLeft.toFixed(2)}px, ${curWorldTop.toFixed(2)}px, 0) scale(${camRef.current.zoom.toFixed(5)})`,
+            }}
+          >
+            {/* SINGLE-LAYER UNIFIED WEBP HD MAP (4706×2786 EXPANDED WORLD, ZERO MASK COMPOSITING) */}
+            {!mapImageFailed ? (
+              <img
+                src={ASSET_IMAGES.village}
+                alt="Peta Desa Pemburu HD Terpadu"
+                draggable={false}
+                decoding="async"
+                loading="eager"
+                referrerPolicy="no-referrer"
+                onError={() => setMapImageFailed(true)}
+                className="pointer-events-none absolute max-w-none"
+                style={{
+                  left: -EXP_PAD_X,
+                  top: -EXP_PAD_Y,
+                  width: EXP_WORLD_W,
+                  height: EXP_WORLD_H,
+                }}
+              />
+            ) : (
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#7AB556] via-[#5E9743] to-[#467A34]" />
+            )}
 
         {/* PER-BUILDING DONATION UPGRADE ARCHITECTURE (CALIBRATED TO 2986×1666) */}
         <svg
@@ -1607,49 +1913,34 @@ export const ExpandedVillageMap = forwardRef<VillageMapHandle, ExpandedVillageMa
           )}
         </svg>
 
-        {/* PURE BUILDING-ARTWORK GOLDEN OUTLINE LAYER (ZERO SHAPE FILLS!) */}
+        {/* PURE BUILDING-ARTWORK GOLDEN OUTLINE LAYER (ZERO BLUR FILTER, ZERO SHAPE FILLS!) */}
         <svg
           width={WORLD_W}
           height={WORLD_H}
           viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}
           className="absolute inset-0 z-[14]"
         >
-          <defs>
-            <filter id="goldOutlineGlow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-            <filter id="emeraldOutlineGlow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="5.5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
+          {/* Active walking route strictly following paved village roads (updated directly in RAF) */}
+          <polyline
+            ref={routePolylineRef}
+            points=""
+            fill="none"
+            stroke="#FEF08A"
+            strokeWidth={6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray="14 12"
+            opacity={0.92}
+            style={{ display: 'none' }}
+          />
 
-          {/* Active walking route strictly following paved village roads */}
-          {entityRender.activeRoute.length > 1 && (
-            <polyline
-              points={entityRender.activeRoute.map((pt) => `${pt.x},${pt.y}`).join(' ')}
-              fill="none"
-              stroke="#FEF08A"
-              strokeWidth={6}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray="14 12"
-              opacity={0.92}
-            />
-          )}
-
-          {/* Pixel-traced building contours: invisible hit region + pure glowing outline (fill="none") */}
+          {/* Pixel-traced building contours: invisible hit region + zero-blur layered luminous outline */}
           {FORTRESS_LANDMARKS.map((lm) => {
             const isHovered = hoveredId === lm.id;
-            const isTargeted = entityRender.targetBuildingId === lm.id;
+            const isTargeted = entityUi.targetBuildingId === lm.id;
             const showGlow = isHovered || isTargeted;
+            const glowColor = isTargeted ? '#4ADE80' : '#FACC15';
+            const coreColor = isTargeted ? '#ECFDF5' : '#FFFBEB';
             return (
               <g key={`outline_${lm.id}`}>
                 {/* Invisible hit-testing region strictly matching real building pixels */}
@@ -1668,23 +1959,33 @@ export const ExpandedVillageMap = forwardRef<VillageMapHandle, ExpandedVillageMa
                   className="cursor-pointer"
                 />
 
-                {/* Visible luminous golden / emerald contour ONLY — ZERO shape fill */}
+                {/* Visible luminous golden / emerald contour ONLY — ZERO Gaussian blur, ZERO shape fill */}
                 {showGlow && (
                   <>
                     <path
                       d={lm.outlinePath}
                       fill="none"
-                      stroke={isTargeted ? '#4ADE80' : '#FACC15'}
-                      strokeWidth={9}
+                      stroke={glowColor}
+                      strokeWidth={18}
+                      strokeOpacity={0.26}
                       strokeLinejoin="round"
                       strokeLinecap="round"
-                      filter={isTargeted ? 'url(#emeraldOutlineGlow)' : 'url(#goldOutlineGlow)'}
                       className="pointer-events-none"
                     />
                     <path
                       d={lm.outlinePath}
                       fill="none"
-                      stroke={isTargeted ? '#ECFDF5' : '#FFFBEB'}
+                      stroke={glowColor}
+                      strokeWidth={9}
+                      strokeOpacity={0.88}
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                      className="pointer-events-none"
+                    />
+                    <path
+                      d={lm.outlinePath}
+                      fill="none"
+                      stroke={coreColor}
                       strokeWidth={3}
                       strokeLinejoin="round"
                       strokeLinecap="round"
@@ -1701,7 +2002,7 @@ export const ExpandedVillageMap = forwardRef<VillageMapHandle, ExpandedVillageMa
         {showLabels && FORTRESS_LANDMARKS.map((lm) => {
           const Icon = lm.icon;
           const isHovered = hoveredId === lm.id;
-          const isTargeted = entityRender.targetBuildingId === lm.id;
+          const isTargeted = entityUi.targetBuildingId === lm.id;
           const showReadyHerbs = lm.id === 'kebun' && readyHerbsCount > 0;
           const showFreeOnsen = lm.id === 'onsen' && !villageLife.onsen.activeBuff;
           const isStory = lm.id === 'kisah';
@@ -1809,11 +2110,11 @@ export const ExpandedVillageMap = forwardRef<VillageMapHandle, ExpandedVillageMa
         {/* ORIGINAL COMPANION PET SPRITE FOLLOWING ALONG THE ROAD */}
         {activeOwnedPet && activePetSpecies && (
           <div
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-[82%] will-change-transform"
+            ref={petNodeRef}
+            className="pointer-events-none absolute top-0 left-0 will-change-transform"
             style={{
-              left: entityRender.petX,
-              top: entityRender.petY,
-              zIndex: Math.round(entityRender.petY) > Math.round(entityRender.py) ? 24 : 20,
+              transform: `translate3d(${petRef.current.x.toFixed(1)}px, ${petRef.current.y.toFixed(1)}px, 0) translate(-50%, -82%)`,
+              zIndex: Math.round(petRef.current.y) > Math.round(playerRef.current.y) ? 24 : 20,
             }}
           >
             <div className="relative flex flex-col items-center">
@@ -1830,7 +2131,7 @@ export const ExpandedVillageMap = forwardRef<VillageMapHandle, ExpandedVillageMa
                 spriteChromaKey={activePetSpecies.spriteChromaKey}
                 evolved={activeOwnedPet.evolved}
                 enhanceLevel={getPetEnhanceLevel(activeOwnedPet)}
-                facing={entityRender.petFacing}
+                facing={entityUi.petFacing}
                 animState="idle"
                 size={72}
               />
@@ -1840,10 +2141,10 @@ export const ExpandedVillageMap = forwardRef<VillageMapHandle, ExpandedVillageMa
 
         {/* ORIGINAL SHINOBI CHARACTER SPRITE (PROPORTIONAL TO 2986×1666 HD WORLD) */}
         <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-[86%] will-change-transform"
+          ref={playerNodeRef}
+          className="pointer-events-none absolute top-0 left-0 will-change-transform"
           style={{
-            left: entityRender.px,
-            top: entityRender.py,
+            transform: `translate3d(${playerRef.current.x.toFixed(1)}px, ${playerRef.current.y.toFixed(1)}px, 0) translate(-50%, -86%)`,
             zIndex: 22,
           }}
         >
@@ -1892,8 +2193,8 @@ export const ExpandedVillageMap = forwardRef<VillageMapHandle, ExpandedVillageMa
               modularVisuals={visuals.modularVisuals}
               bloodlineColor={bloodline?.color}
               reincarnationCount={profile.reincarnation?.count ?? 0}
-              facing={entityRender.pFacing}
-              animState={entityRender.pMoving ? 'run' : 'idle'}
+              facing={entityUi.pFacing}
+              animState={entityUi.pMoving ? 'run' : 'idle'}
               size={112}
             />
 
@@ -1905,6 +2206,8 @@ export const ExpandedVillageMap = forwardRef<VillageMapHandle, ExpandedVillageMa
       </div>
     </main>
   );
-});
+    }
+  )
+);
 
 ExpandedVillageMap.displayName = 'ExpandedVillageMap';

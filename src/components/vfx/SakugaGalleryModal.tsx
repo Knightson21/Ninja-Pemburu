@@ -171,7 +171,7 @@ export const SakugaGalleryModal: React.FC<SakugaGalleryModalProps> = ({ onClose 
       maxWidthClass="max-w-6xl"
       rightSlot={
         <div className="flex items-center gap-1 rounded-lg border border-[#334155] bg-[#0B1120] p-1">
-          {(['penuh', 'ringan', 'nonaktif'] as VfxQuality[]).map((q) => (
+          {(['otomatis', 'penuh', 'ringan', 'nonaktif'] as VfxQuality[]).map((q) => (
             <button
               key={q}
               type="button"

@@ -2,6 +2,7 @@ import React from 'react';
 import { SKILL_ASSET_BY_ID, type SkillAssetId } from '../../game/assetRegistry';
 import type { FloatingText, JutsuCategory, JutsuDeliveryMode, VfxEvent } from '../../game/types';
 import { ParticleBurst, type SakugaThemeColor, Shockwave } from '../vfx/SakugaPrimitives';
+import { useVfx } from '../vfx/VfxContext';
 import { JutsuSpritesheetPlayer } from './JutsuSpritesheetPlayer';
 
 interface VfxBurstProps {
@@ -219,6 +220,7 @@ export const VfxBurst: React.FC<VfxBurstProps> = ({
   fromSide = 'pemain',
   katakanaSfx,
 }) => {
+  const { effectiveQuality } = useVfx();
   const pal = LAYER_PALETTE[category] ?? LAYER_PALETTE.slash;
   const theme = mapCategoryToSakugaTheme(category);
   const resolvedKatakana =
@@ -236,18 +238,30 @@ export const VfxBurst: React.FC<VfxBurstProps> = ({
   const isSupportJutsu = Boolean(jutsuId) && category === 'heal';
   const sheetCategory: JutsuCategory =
     category === 'heal' || category === 'slash' ? 'taijutsu' : category;
+  const particleCount =
+    effectiveQuality === 'ringan'
+      ? category === 'slash'
+        ? 5
+        : 8
+      : category === 'slash'
+      ? 9
+      : 16;
 
   return (
     <>
-      <Shockwave waveKey={eventKey} theme={theme} size={category === 'slash' ? 112 : 172} />
+      {effectiveQuality === 'penuh' && (
+        <Shockwave waveKey={eventKey} theme={theme} size={category === 'slash' ? 112 : 172} />
+      )}
 
-      <ParticleBurst
-        burstKey={eventKey}
-        theme={theme}
-        count={category === 'slash' ? 9 : 16}
-        radius={category === 'slash' ? 62 : 94}
-        duration={0.48}
-      />
+      {effectiveQuality !== 'nonaktif' && (
+        <ParticleBurst
+          burstKey={eventKey}
+          theme={theme}
+          count={particleCount}
+          radius={category === 'slash' ? 62 : 94}
+          duration={0.48}
+        />
+      )}
 
       <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 anim-vfx-burst">
         {/* Subtle Grounded Sumi-Ink & Mineral Wash Halo (Zero Neon Plastic Blur) */}
