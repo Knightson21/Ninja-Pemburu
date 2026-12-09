@@ -1,4 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Crown,
   Flame,
@@ -11,8 +19,6 @@ import {
   Store,
   Swords,
   Target,
-  ZoomIn,
-  ZoomOut,
 } from './sprites/NinjaSagaIcons';
 import { ASSET_IMAGES, BLOODLINE_BY_ID, PET_BY_ID } from '../game/catalog';
 import { resolvePlayerEquipmentVisuals } from '../game/engine';
@@ -24,7 +30,6 @@ import type { NinjaProfile, VillageBuildingId, VillageFacilityId } from '../game
 import {
   HOUSE_TIERS,
   VILLAGE_FACILITY_BY_ID,
-  getVillageProsperityTier,
   normalizeResidence,
   normalizeVillageDev,
 } from '../game/villageEconomySystem';
@@ -59,8 +64,15 @@ export interface FortressLandmarkDef {
   icon: React.ComponentType<{ className?: string }>;
 }
 
-const WORLD_W = VILLAGE_WORLD_WIDTH; // 2986
-const WORLD_H = VILLAGE_WORLD_HEIGHT; // 1666
+const WORLD_W = VILLAGE_WORLD_WIDTH; // 2986 (core fortress village)
+const WORLD_H = VILLAGE_WORLD_HEIGHT; // 1666 (core fortress village)
+
+// Seamless surrounding Ghibli wilderness expansion padding around the 2986×1666 core
+// Total seamless panorama: 4706×2786 (zero blank space on ultrawide, 16:9, 4:3, and square viewports)
+const EXP_PAD_X = 860;
+const EXP_PAD_Y = 560;
+const EXP_WORLD_W = WORLD_W + EXP_PAD_X * 2; // 4706
+const EXP_WORLD_H = WORLD_H + EXP_PAD_Y * 2; // 2786
 
 // ============================================================
 // VILLAGE PAVED ROAD & BRIDGE NAVIGATION GRAPH (2986×1666)
@@ -600,22 +612,42 @@ interface ExpandedVillageMapProps {
   isModalOpen: boolean;
   onOpenBuilding: (id: VillageBuildingId) => void;
   activeEmoteText?: string | null;
+  onStatusChange?: (status: VillageMapHudStatus) => void;
 }
 
-export const ExpandedVillageMap: React.FC<ExpandedVillageMapProps> = ({
-  profile,
-  isModalOpen,
-  onOpenBuilding,
-  activeEmoteText,
-}) => {
-  const viewportRef = useRef<HTMLDivElement | null>(null);
-  const [viewportSize, setViewportSize] = useState({ w: 1140, h: 642 });
-  const [mapImageFailed, setMapImageFailed] = useState(false);
+export interface VillageMapHandle {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  toggleOverview: () => void;
+  focusHero: () => void;
+  toggleLabels: () => void;
+}
 
-  // Rock-solid flat 2D camera (zero 3D tilt, zero dizzying spring oscillation)
-  const [zoom, setZoom] = useState(0.56);
-  const [camera, setCamera] = useState({ x: 1493, y: 920 });
-  const [hoveredId, setHoveredId] = useState<VillageBuildingId | null>(null);
+export interface VillageMapHudStatus {
+  zoomPct: number;
+  isFullOverview: boolean;
+  showLabels: boolean;
+  totalDonatedLevels: number;
+  hoveredLabel: string | null;
+  hoveredDistrict: string | null;
+  hoveredDescription: string | null;
+  hoveredUpgradeText: string | null;
+  onsenBuffText: string | null;
+  ramenBuffText: string | null;
+}
+
+export const ExpandedVillageMap = forwardRef<VillageMapHandle, ExpandedVillageMapProps>(
+  ({ profile, isModalOpen, onOpenBuilding, activeEmoteText, onStatusChange }, ref) => {
+    const viewportRef = useRef<HTMLDivElement | null>(null);
+    const hasInitializedZoomRef = useRef(false);
+    const [viewportSize, setViewportSize] = useState({ w: 1280, h: 720 });
+    const [mapImageFailed, setMapImageFailed] = useState(false);
+    const [showLabels, setShowLabels] = useState(true);
+
+    // Rock-solid flat 2D camera (opens framed to full 6-grid HD panorama)
+    const [zoom, setZoom] = useState(0.43);
+    const [camera, setCamera] = useState({ x: WORLD_W / 2, y: WORLD_H / 2 });
+    const [hoveredId, setHoveredId] = useState<VillageBuildingId | null>(null);
 
   // Manual road-guided pathfinding movement state
   const playerRef = useRef({
@@ -659,7 +691,6 @@ export const ExpandedVillageMap: React.FC<ExpandedVillageMapProps> = ({
   const keysRef = useRef<Set<string>>(new Set());
 
   const villageDev = useMemo(() => normalizeVillageDev(profile.villageDev), [profile.villageDev]);
-  const villageTier = useMemo(() => getVillageProsperityTier(villageDev), [villageDev]);
   const residence = useMemo(() => normalizeResidence(profile.residence), [profile.residence]);
   const villageLife = useMemo(() => normalizeVillageLife(profile.villageLife), [profile.villageLife]);
   const lifeBonuses = useMemo(() => computeVillageLifeCombatBonuses(profile), [profile]);
@@ -707,6 +738,14 @@ export const ExpandedVillageMap: React.FC<ExpandedVillageMapProps> = ({
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
         setViewportSize({ w: rect.width, h: rect.height });
+        if (!hasInitializedZoomRef.current) {
+          hasInitializedZoomRef.current = true;
+          const coverFloor = Math.max(rect.width / EXP_WORLD_W, rect.height / EXP_WORLD_H);
+          const villageFit = Math.min(rect.width / WORLD_W, rect.height / WORLD_H) * 0.94;
+          const initialZoom = Math.max(coverFloor, villageFit);
+          setZoom(initialZoom);
+          setCamera({ x: WORLD_W / 2, y: WORLD_H / 2 });
+        }
       }
     };
     update();
@@ -715,12 +754,18 @@ export const ExpandedVillageMap: React.FC<ExpandedVillageMapProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  // TRUE FULL-VILLAGE ZOOM-OUT (contain-fit so 100% of the entire fortress village fits wall-to-wall)
+  // ZERO-BLANK-SPACE FLOOR: never zooms out past the 4706×2786 seamless wilderness perimeter
   const minZoom = useMemo(() => {
-    const fitW = viewportSize.w / WORLD_W;
-    const fitH = viewportSize.h / WORLD_H;
-    return Math.max(0.18, Math.min(fitW, fitH));
+    const coverW = viewportSize.w / EXP_WORLD_W;
+    const coverH = viewportSize.h / EXP_WORLD_H;
+    return Math.max(coverW, coverH);
   }, [viewportSize]);
+
+  // Ideal "Seluruh Peta" framing: shows 100% of the entire fortress village plus surrounding scenery with zero blank space
+  const overviewZoom = useMemo(() => {
+    const villageFit = Math.min(viewportSize.w / WORLD_W, viewportSize.h / WORLD_H) * 0.94;
+    return Math.max(minZoom, villageFit);
+  }, [minZoom, viewportSize]);
 
   const maxZoom = 1.45;
 
@@ -729,14 +774,14 @@ export const ExpandedVillageMap: React.FC<ExpandedVillageMapProps> = ({
       const halfVisW = viewportSize.w / (2 * z);
       const halfVisH = viewportSize.h / (2 * z);
 
-      const minX = halfVisW >= WORLD_W / 2 ? WORLD_W / 2 : halfVisW;
-      const maxX = halfVisW >= WORLD_W / 2 ? WORLD_W / 2 : WORLD_W - halfVisW;
-      const minY = halfVisH >= WORLD_H / 2 ? WORLD_H / 2 : halfVisH;
-      const maxY = halfVisH >= WORLD_H / 2 ? WORLD_H / 2 : WORLD_H - halfVisH;
+      const minX = -EXP_PAD_X + halfVisW;
+      const maxX = WORLD_W + EXP_PAD_X - halfVisW;
+      const minY = -EXP_PAD_Y + halfVisH;
+      const maxY = WORLD_H + EXP_PAD_Y - halfVisH;
 
       return {
-        x: Math.max(minX, Math.min(maxX, cx)),
-        y: Math.max(minY, Math.min(maxY, cy)),
+        x: minX >= maxX ? WORLD_W / 2 : Math.max(minX, Math.min(maxX, cx)),
+        y: minY >= maxY ? WORLD_H / 2 : Math.max(minY, Math.min(maxY, cy)),
       };
     },
     [viewportSize]
@@ -1031,7 +1076,82 @@ export const ExpandedVillageMap: React.FC<ExpandedVillageMapProps> = ({
     [villageDev.facilities]
   );
 
-  const isFullOverview = zoom <= minZoom + 0.03;
+  const isFullOverview = zoom <= overviewZoom + 0.03;
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      zoomIn: () => {
+        soundFx.playClick();
+        setZoom((z) => {
+          const next = Math.min(maxZoom, Math.round((z + 0.12) * 100) / 100);
+          setCamera((c) => clampCamera(c.x, c.y, next));
+          return next;
+        });
+      },
+      zoomOut: () => {
+        soundFx.playClick();
+        setZoom((z) => {
+          const next = Math.max(minZoom, Math.round((z - 0.12) * 100) / 100);
+          setCamera((c) => clampCamera(c.x, c.y, next));
+          return next;
+        });
+      },
+      toggleOverview: () => {
+        soundFx.playClick();
+        const nextZoom = isFullOverview ? Math.max(overviewZoom + 0.24, 0.72) : overviewZoom;
+        setZoom(nextZoom);
+        setCamera(
+          clampCamera(
+            isFullOverview ? playerRef.current.x : WORLD_W / 2,
+            isFullOverview ? playerRef.current.y : WORLD_H / 2,
+            nextZoom
+          )
+        );
+      },
+      focusHero: () => {
+        soundFx.playClick();
+        const targetZ = isFullOverview ? Math.max(overviewZoom + 0.22, 0.68) : zoom;
+        if (isFullOverview) setZoom(targetZ);
+        setCamera(clampCamera(playerRef.current.x, playerRef.current.y, targetZ));
+      },
+      toggleLabels: () => {
+        soundFx.playClick();
+        setShowLabels((prev) => !prev);
+      },
+    }),
+    [clampCamera, isFullOverview, maxZoom, minZoom, overviewZoom, zoom]
+  );
+
+  useEffect(() => {
+    if (!onStatusChange) return;
+    onStatusChange({
+      zoomPct: Math.round(zoom * 100),
+      isFullOverview,
+      showLabels,
+      totalDonatedLevels,
+      hoveredLabel: hoveredLandmark?.shortLabel ?? null,
+      hoveredDistrict: hoveredLandmark?.districtTag ?? null,
+      hoveredDescription: hoveredLandmark?.description ?? null,
+      hoveredUpgradeText,
+      onsenBuffText: lifeBonuses.onsenBuff
+        ? `Onsen: ${lifeBonuses.onsenBuff.name} (${lifeBonuses.onsenBuff.remainingBattles} duel)`
+        : null,
+      ramenBuffText: lifeBonuses.ramenBuff
+        ? `Ramen: ${lifeBonuses.ramenBuff.name} (${lifeBonuses.ramenBuff.remainingBattles} duel)`
+        : null,
+    });
+  }, [
+    hoveredLandmark,
+    hoveredUpgradeText,
+    isFullOverview,
+    lifeBonuses.onsenBuff,
+    lifeBonuses.ramenBuff,
+    onStatusChange,
+    showLabels,
+    totalDonatedLevels,
+    zoom,
+  ]);
 
   return (
     <main
@@ -1043,7 +1163,7 @@ export const ExpandedVillageMap: React.FC<ExpandedVillageMapProps> = ({
         dragRef.current.active = false;
       }}
       onWheel={handleWheel}
-      className="relative h-[530px] sm:h-[600px] lg:h-[650px] w-full select-none overflow-hidden bg-[#8AC15E] cursor-grab active:cursor-grabbing"
+      className="relative h-full w-full select-none overflow-hidden bg-[#2A4A23] cursor-grab active:cursor-grabbing"
     >
       {/* FLAT 2D SEAMLESS 6-GRID ENHANCED 3K HD VILLAGE WORLD (2986×1666) */}
       <div
@@ -1054,16 +1174,40 @@ export const ExpandedVillageMap: React.FC<ExpandedVillageMapProps> = ({
           transform: `translate3d(${worldLeft}px, ${worldTop}px, 0) scale(${zoom})`,
         }}
       >
-        {/* SEAMLESS FEATHER-STITCHED 6-GRID HD GHIBLI MASTER MAP */}
+        {/* LAYER 1: SEAMLESS 4706×2786 SURROUNDING GHIBLI WILDERNESS EXPANSION (ZERO BLANK SPACE) */}
         {!mapImageFailed ? (
-          <img
-            src={ASSET_IMAGES.village}
-            alt="Peta Desa Pemburu 6-Grid HD Terpadu"
-            draggable={false}
-            referrerPolicy="no-referrer"
-            onError={() => setMapImageFailed(true)}
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-          />
+          <>
+            <img
+              src={ASSET_IMAGES.villageExpansion}
+              alt="Perluasan Wilayah Alam Desa Pemburu HD"
+              draggable={false}
+              referrerPolicy="no-referrer"
+              className="pointer-events-none absolute max-w-none"
+              style={{
+                left: -EXP_PAD_X,
+                top: -EXP_PAD_Y,
+                width: EXP_WORLD_W,
+                height: EXP_WORLD_H,
+              }}
+            />
+            {/* LAYER 2: UNTOUCHED 1:1 3K 6-GRID VILLAGE CORE FOR RAZOR-SHARP CLOSE-UP DETAIL */}
+            <img
+              src={ASSET_IMAGES.village}
+              alt="Peta Desa Pemburu 6-Grid HD Terpadu"
+              draggable={false}
+              referrerPolicy="no-referrer"
+              onError={() => setMapImageFailed(true)}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              style={{
+                maskImage:
+                  'linear-gradient(to right, transparent 0px, black 40px, black calc(100% - 40px), transparent 100%), linear-gradient(to bottom, transparent 0px, black 40px, black calc(100% - 40px), transparent 100%)',
+                WebkitMaskImage:
+                  'linear-gradient(to right, transparent 0px, black 40px, black calc(100% - 40px), transparent 100%), linear-gradient(to bottom, transparent 0px, black 40px, black calc(100% - 40px), transparent 100%)',
+                maskComposite: 'intersect',
+                WebkitMaskComposite: 'source-in',
+              }}
+            />
+          </>
         ) : (
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#7AB556] via-[#5E9743] to-[#467A34]" />
         )}
@@ -1553,8 +1697,8 @@ export const ExpandedVillageMap: React.FC<ExpandedVillageMapProps> = ({
           })}
         </svg>
 
-        {/* BUILDING SIGNBOARD PINS WITH UPGRADE STAGE BADGES */}
-        {FORTRESS_LANDMARKS.map((lm) => {
+        {/* BUILDING SIGNBOARD PINS WITH UPGRADE STAGE BADGES (TOGGLEABLE FOR UNOBSTRUCTED MAP VIEW) */}
+        {showLabels && FORTRESS_LANDMARKS.map((lm) => {
           const Icon = lm.icon;
           const isHovered = hoveredId === lm.id;
           const isTargeted = entityRender.targetBuildingId === lm.id;
@@ -1759,148 +1903,8 @@ export const ExpandedVillageMap: React.FC<ExpandedVillageMapProps> = ({
           </div>
         </div>
       </div>
-
-      {/* TOP-LEFT COMPACT VILLAGE PROSPERITY & ACTIVE BUFFS STRIP */}
-      <div className="pointer-events-none absolute top-3 left-3 z-30 flex flex-col gap-1.5 max-w-[380px]">
-        <div className="pointer-events-auto inline-flex flex-wrap items-center gap-2 rounded-lg border-2 border-[#1A120B] bg-[#3B2110]/94 px-3 py-1.5 text-[11px] font-bold text-[#FEF3C7] shadow-md">
-          <span className="text-[#FDE047] font-extrabold">
-            {villageTier.current.name} (T{villageTier.current.tier})
-          </span>
-          <span className="opacity-50" aria-hidden="true">
-            ·
-          </span>
-          <span className="font-mono-num text-[#86EFAC]">
-            Donasi {totalDonatedLevels}/50
-          </span>
-          <span className="opacity-50" aria-hidden="true">
-            ·
-          </span>
-          <span>Klik Jalan / WASD · Zoom Penuh</span>
-        </div>
-
-        {(lifeBonuses.onsenBuff || lifeBonuses.ramenBuff) && (
-          <div className="pointer-events-auto rounded-lg border-2 border-[#1A120B] bg-[#FAF0D7]/95 px-2.5 py-1.5 text-[10.5px] font-bold text-[#2B190B] shadow-md space-y-0.5">
-            {lifeBonuses.onsenBuff && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#0369A1]">Onsen: {lifeBonuses.onsenBuff.name}</span>
-                <span className="font-mono-num text-[#15803D]">
-                  {lifeBonuses.onsenBuff.remainingBattles} duel
-                </span>
-              </div>
-            )}
-            {lifeBonuses.ramenBuff && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#B91C1C]">Ramen: {lifeBonuses.ramenBuff.name}</span>
-                <span className="font-mono-num text-[#15803D]">
-                  {lifeBonuses.ramenBuff.remainingBattles} duel
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* BOTTOM-LEFT HOVERED BUILDING INFO WITH UPGRADE STAGE */}
-      {hoveredLandmark && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-30 max-w-sm rounded-xl border-2 border-[#1A120B] bg-[#FAF0D7]/96 px-3.5 py-2.5 shadow-lg">
-          <div className="flex items-center gap-2">
-            <span className="font-display text-sm font-black text-[#1A120B]">
-              {hoveredLandmark.shortLabel}
-            </span>
-            <span className="text-[10.5px] font-bold text-[#8A5A2B]">
-              · {hoveredLandmark.districtTag}
-            </span>
-          </div>
-          <p className="mt-0.5 text-[11px] leading-snug text-[#4E311D]">
-            {hoveredLandmark.description}
-          </p>
-          {hoveredUpgradeText && (
-            <div className="mt-1.5 text-[10.5px] font-extrabold text-[#92400E]">
-              {hoveredUpgradeText}
-            </div>
-          )}
-          <div className="mt-1 text-[10px] font-bold text-[#78350F]">
-            Klik agar shinobi berjalan lewat jalan desa menuju pintu
-          </div>
-        </div>
-      )}
-
-      {/* BOTTOM-RIGHT FLAT 2D FULL-VILLAGE ZOOM & FOCUS CONTROLS */}
-      <div className="absolute bottom-3 right-3 z-30 flex items-center gap-1.5 rounded-xl border-2 border-[#1A120B] bg-[#3B2110]/94 p-1.5 shadow-lg">
-        <button
-          type="button"
-          onClick={() => {
-            soundFx.playClick();
-            setZoom((z) => {
-              const next = Math.max(minZoom, Math.round((z - 0.1) * 100) / 100);
-              setCamera((c) => clampCamera(c.x, c.y, next));
-              return next;
-            });
-          }}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#7C5230] bg-[#54341C] text-[#FEF3C7] hover:bg-[#6E4425] cursor-pointer"
-          title="Perkecil Peta hingga seluruh desa terlihat"
-          aria-label="Zoom Out"
-        >
-          <ZoomOut className="h-4 w-4" />
-        </button>
-
-        <span className="w-11 text-center font-mono-num text-[11px] font-extrabold text-[#FDE047]">
-          {Math.round(zoom * 100)}%
-        </span>
-
-        <button
-          type="button"
-          onClick={() => {
-            soundFx.playClick();
-            setZoom((z) => {
-              const next = Math.min(maxZoom, Math.round((z + 0.1) * 100) / 100);
-              setCamera((c) => clampCamera(c.x, c.y, next));
-              return next;
-            });
-          }}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#7C5230] bg-[#54341C] text-[#FEF3C7] hover:bg-[#6E4425] cursor-pointer"
-          title="Perbesar Peta"
-          aria-label="Zoom In"
-        >
-          <ZoomIn className="h-4 w-4" />
-        </button>
-
-        <div className="h-5 w-px bg-[#7C5230]" aria-hidden="true" />
-
-        <button
-          type="button"
-          onClick={() => {
-            soundFx.playClick();
-            const nextZoom = isFullOverview ? 0.72 : minZoom;
-            setZoom(nextZoom);
-            setCamera(
-              clampCamera(
-                isFullOverview ? playerRef.current.x : WORLD_W / 2,
-                isFullOverview ? playerRef.current.y : WORLD_H / 2,
-                nextZoom
-              )
-            );
-          }}
-          className="rounded-lg border border-[#7C5230] bg-[#54341C] px-2.5 py-1.5 text-[10.5px] font-extrabold text-[#FEF3C7] hover:bg-[#6E4425] cursor-pointer whitespace-nowrap"
-          title="Zoom out penuh menampilkan seluruh benteng dari tembok ke tembok, atau perbesar ke area karakter"
-        >
-          {isFullOverview ? 'Perbesar' : 'Seluruh Peta'}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            soundFx.playClick();
-            const targetZ = isFullOverview ? 0.66 : zoom;
-            if (isFullOverview) setZoom(targetZ);
-            setCamera(clampCamera(playerRef.current.x, playerRef.current.y, targetZ));
-          }}
-          className="rounded-lg border border-[#D97706] bg-[#92400E] px-2.5 py-1.5 text-[10.5px] font-extrabold text-[#FDE047] hover:brightness-110 cursor-pointer whitespace-nowrap"
-          title="Pusatkan kamera ke karakter shinobi (Spasi)"
-        >
-          Fokus
-        </button>
-      </div>
     </main>
   );
-};
+});
+
+ExpandedVillageMap.displayName = 'ExpandedVillageMap';

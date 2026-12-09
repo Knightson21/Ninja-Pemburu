@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   BookOpen,
@@ -22,6 +22,8 @@ import {
   NsTokenIcon,
   Volume2,
   VolumeX,
+  ZoomIn,
+  ZoomOut,
 } from './sprites/NinjaSagaIcons';
 import {
   BLOODLINE_BY_ID,
@@ -75,7 +77,11 @@ import {
   OnsenModal,
   RamenShopModal,
 } from './modals/VillageFacilitiesModals';
-import { ExpandedVillageMap } from './ExpandedVillageMap';
+import {
+  ExpandedVillageMap,
+  type VillageMapHandle,
+  type VillageMapHudStatus,
+} from './ExpandedVillageMap';
 import { ShinobiSprite } from './sprites/ShinobiSprite';
 import {
   AnimatedCounter,
@@ -116,6 +122,19 @@ export const VillageHub: React.FC<VillageHubProps> = ({
     hideHeadgear,
     toggleHideHeadgear,
   } = useVfx();
+  const mapRef = useRef<VillageMapHandle | null>(null);
+  const [mapStatus, setMapStatus] = useState<VillageMapHudStatus>({
+    zoomPct: 45,
+    isFullOverview: true,
+    showLabels: true,
+    totalDonatedLevels: 0,
+    hoveredLabel: null,
+    hoveredDistrict: null,
+    hoveredDescription: null,
+    hoveredUpgradeText: null,
+    onsenBuffText: null,
+    ramenBuffText: null,
+  });
   const [activeModal, setActiveModal] = useState<VillageBuildingId | null>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -209,22 +228,19 @@ export const VillageHub: React.FC<VillageHubProps> = ({
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#1C1008] p-2 sm:p-4">
-      <div className="ns-wood-frame relative flex w-full max-w-6xl flex-col rounded-2xl p-[6px]">
-        <RivetedCornerBrackets size="lg" />
-        <div className="flex w-full flex-col overflow-hidden rounded-[10px] border-2 border-[#2C1709] bg-[#3E2412]">
-        {/* TOP CLASSIC NINJA SAGA HUD BAR — Circular Bronze Bust-Up Medallion + Wood HP/CP/XP Plate */}
-        <header className="relative z-30 flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-[#1A0F07] bg-gradient-to-b from-[#6B4426] via-[#54341C] to-[#3B2110] px-3.5 py-2 text-[#FFF7E6] shadow-[inset_0_1px_0_rgba(255,232,186,0.3)]">
+    <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#1C1008]">
+      {/* TOP CLASSIC NINJA SAGA HUD BAR — Strictly above map, zero overlap */}
+      <header className="relative z-30 shrink-0 flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[#1A0F07] bg-gradient-to-b from-[#6B4426] via-[#54341C] to-[#3B2110] px-3 py-1.5 text-[#FFF7E6] shadow-[inset_0_1px_0_rgba(255,232,186,0.3)]">
           {/* Zone 1 (Left): Classic Ninja Saga Circular Medallion + Stacked Red HP / Blue CP / Green XP Bars */}
           <motion.button
             type="button"
             whileHover={noMotion ? undefined : { scale: 1.01 }}
             whileTap={noMotion ? undefined : { scale: 0.985 }}
             onClick={() => openBuilding('profil')}
-            className="flex items-center gap-2.5 rounded-xl border-2 border-[#1A0F07] bg-gradient-to-b from-[#7B4D29] to-[#462914] px-2.5 py-1.5 text-left shadow-[inset_0_1px_0_rgba(255,232,186,0.28)] transition-colors hover:border-[#FACC15] cursor-pointer"
+            className="flex items-center gap-2 rounded-xl border-2 border-[#1A0F07] bg-gradient-to-b from-[#7B4D29] to-[#462914] px-2 py-1 text-left shadow-[inset_0_1px_0_rgba(255,232,186,0.28)] transition-colors hover:border-[#FACC15] cursor-pointer"
           >
             {/* Circular Bronze-Rimmed Bust-Up Avatar Medallion */}
-            <div className="relative flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#1A120B] ring-2 ring-[#C99C59] bg-gradient-to-b from-[#EBD3A8] to-[#B88D58] shadow-inner">
+            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#1A120B] ring-2 ring-[#C99C59] bg-gradient-to-b from-[#EBD3A8] to-[#B88D58] shadow-inner">
               <ShinobiSprite
                 appearance={gearVisuals.appearance}
                 element={profile.primaryElement}
@@ -257,7 +273,7 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                 modularVisuals={gearVisuals.modularVisuals}
                 bloodlineColor={bloodline?.color}
                 portraitOnly
-                size={52}
+                size={46}
               />
             </div>
 
@@ -398,9 +414,22 @@ export const VillageHub: React.FC<VillageHubProps> = ({
                 HR {hunting.hunterRank}
               </button>
             </div>
+            {(mapStatus.onsenBuffText || mapStatus.ramenBuffText) && (
+              <>
+                <div className="hidden xl:block h-6 w-px bg-[#7C5230]" aria-hidden="true" />
+                <div className="hidden xl:flex flex-col text-[10px] font-extrabold leading-tight">
+                  {mapStatus.onsenBuffText && (
+                    <span className="text-[#7DD3FC]">{mapStatus.onsenBuffText}</span>
+                  )}
+                  {mapStatus.ramenBuffText && (
+                    <span className="text-[#FDBA74]">{mapStatus.ramenBuffText}</span>
+                  )}
+                </div>
+              </>
+            )}
           </div>
 
-          {/* Zone 3 (Right): Quick Desa + Toko + Sound + Classic Wood Utility Menu */}
+          {/* Zone 3 (Right): Quick Desa + Toko + Emote + Sound + Classic Wood Utility Menu */}
           <div className="relative flex items-center gap-1.5 shrink-0">
             <button
               type="button"
@@ -420,6 +449,53 @@ export const VillageHub: React.FC<VillageHubProps> = ({
               <Store className="h-3.5 w-3.5" />
               Toko
             </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  soundFx.playClick();
+                  setMenuOpen(false);
+                  setEmoteMenuOpen((o) => !o);
+                }}
+                aria-expanded={emoteMenuOpen}
+                className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#6B4426] to-[#3B2110] px-2.5 py-1.5 text-xs font-extrabold text-[#FDE047] shadow-[inset_0_1px_0_rgba(255,232,186,0.28)] hover:brightness-110 cursor-pointer whitespace-nowrap shrink-0"
+                title="Gunakan Emote Karakter"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Emote
+              </button>
+
+              {emoteMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setEmoteMenuOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div className="absolute right-0 top-10 z-40 w-52 rounded-xl border-2 border-[#1A120B] bg-gradient-to-b from-[#5E381B] to-[#3B2110] p-1.5 shadow-2xl">
+                    <div className="px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#FDE047]">
+                      Emote Dimiliki ({ownedEmotes.length}/{CHARACTER_EMOTES.length})
+                    </div>
+                    {ownedEmotes.map((em) => (
+                      <button
+                        key={em.id}
+                        type="button"
+                        onClick={() => {
+                          soundFx.playClick();
+                          setActiveEmote(em);
+                          setEmoteMenuOpen(false);
+                        }}
+                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-bold text-[#FEF3C7] hover:bg-[#7A4B27] cursor-pointer"
+                      >
+                        <span className="truncate">{em.name}</span>
+                        <span className="text-[10px] text-[#FDE047]">Pakai</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
 
             <SakugaButton
               variant="cedar"
@@ -444,6 +520,7 @@ export const VillageHub: React.FC<VillageHubProps> = ({
               size="sm"
               onClick={() => {
                 soundFx.playToggle(!menuOpen);
+                setEmoteMenuOpen(false);
                 setMenuOpen((o) => !o);
               }}
               aria-expanded={menuOpen}
@@ -612,71 +689,60 @@ export const VillageHub: React.FC<VillageHubProps> = ({
           </div>
         </header>
 
-        {/* CENTER EXPANDED INTERACTIVE VILLAGE MAP WITH TOP-DOWN SHINOBI EXPLORER, ZOOM, PAN & 3/4 VIEW */}
-        <div className="relative w-full">
+        {/* CENTER FULL-SCREEN UNOBSTRUCTED 6-GRID HD VILLAGE MAP — ZERO FLOATING UI OVERLAYS */}
+        <div className="relative flex-1 min-h-0 w-full overflow-hidden">
           <ExpandedVillageMap
+            ref={mapRef}
             profile={profile}
             isModalOpen={activeModal !== null || galleryOpen || showOfflineWelcome}
             onOpenBuilding={(id) => openBuilding(id)}
             activeEmoteText={activeEmote?.speechText ?? null}
+            onStatusChange={setMapStatus}
           />
-
-          {/* Top-Right Quick Emote Trigger Overlay */}
-          <div className="pointer-events-auto absolute top-3 right-3 z-30 flex flex-col items-end gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                soundFx.playClick();
-                setEmoteMenuOpen((o) => !o);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#6B4426] to-[#3B2110] px-2.5 py-1.5 text-[11px] font-extrabold text-[#FDE047] shadow-md hover:brightness-110 cursor-pointer whitespace-nowrap"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Emote
-            </button>
-
-            {emoteMenuOpen && (
-              <div className="w-52 rounded-xl border-2 border-[#1A120B] bg-gradient-to-b from-[#5E381B] to-[#3B2110] p-1.5 shadow-2xl">
-                <div className="px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#FDE047]">
-                  Emote Dimiliki ({ownedEmotes.length}/{CHARACTER_EMOTES.length})
-                </div>
-                {ownedEmotes.map((em) => (
-                  <button
-                    key={em.id}
-                    type="button"
-                    onClick={() => {
-                      soundFx.playClick();
-                      setActiveEmote(em);
-                      setEmoteMenuOpen(false);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-bold text-[#FEF3C7] hover:bg-[#7A4B27] cursor-pointer"
-                  >
-                    <span className="truncate">{em.name}</span>
-                    <span className="text-[10px] text-[#FDE047]">Pakai</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* BOTTOM CLASSIC NINJA SAGA GLOSSY RED-ORANGE CIRCULAR MEDALLION DOCK */}
+        {/* BOTTOM CLASSIC NINJA SAGA DOCK + DEDICATED MAP INFO & CAMERA CONTROLS — Strictly below map */}
         <nav
-          aria-label="Bilah medali cepat fasilitas desa"
-          className="ns-wood-dock relative z-20 flex items-end justify-between gap-2 overflow-x-auto border-t-[3px] border-[#1A0F07] px-3 pb-2 pt-2.5 sm:px-5"
+          aria-label="Bilah medali cepat fasilitas desa dan kontrol peta"
+          className="ns-wood-dock relative z-20 shrink-0 flex items-center justify-between gap-2.5 overflow-x-auto border-t-[3px] border-[#1A0F07] px-3 py-1.5 sm:px-4"
         >
-          {/* Left Village Emblem Badge */}
-          <div className="hidden md:flex flex-col leading-none pr-2 border-r border-[#7A512D]/60 shrink-0">
-            <span className="font-ns-title ns-outline text-sm font-bold text-[#FFE56B]">
-              DESA SHINOBI
-            </span>
-            <span className="mt-0.5 font-mono-num text-[10px] font-bold text-[#E8CFA5]">
-              {profile.rank} · Lv.{profile.level}
-            </span>
+          {/* Left Contextual Readout: Hovered Building Details OR Village Prosperity Status */}
+          <div className="hidden lg:flex flex-col justify-center min-w-[215px] max-w-[300px] pr-2.5 border-r border-[#7A512D]/60 shrink-0 leading-tight">
+            {mapStatus.hoveredLabel ? (
+              <>
+                <div className="flex items-center gap-1.5 truncate">
+                  <span className="font-display text-xs font-black text-[#FFE56B] truncate">
+                    {mapStatus.hoveredLabel}
+                  </span>
+                  {mapStatus.hoveredDistrict && (
+                    <span className="text-[10px] font-bold text-[#E8CFA5] truncate">
+                      · {mapStatus.hoveredDistrict}
+                    </span>
+                  )}
+                </div>
+                <span className="mt-0.5 text-[10px] font-bold text-[#FEF3C7]/90 truncate">
+                  {mapStatus.hoveredUpgradeText ?? mapStatus.hoveredDescription}
+                </span>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-1.5 truncate">
+                  <span className="font-ns-title ns-outline-sm text-xs font-bold text-[#FFE56B] truncate">
+                    {villageTier.current.name} (T{villageTier.current.tier})
+                  </span>
+                  <span className="font-mono-num text-[10px] font-extrabold text-[#86EFAC] whitespace-nowrap">
+                    · Donasi {mapStatus.totalDonatedLevels}/50
+                  </span>
+                </div>
+                <span className="mt-0.5 font-mono-num text-[10px] font-bold text-[#E8CFA5] truncate">
+                  {profile.rank} Lv.{profile.level} · Klik Jalan / WASD
+                </span>
+              </>
+            )}
           </div>
 
-          {/* Glossy Red-Orange Circular Medallions (Classic Ninja Saga Dock) */}
-          <div className="flex flex-1 items-end justify-start sm:justify-end gap-2.5 sm:gap-3.5">
+          {/* Center: Glossy Red-Orange Circular Medallions (Classic Ninja Saga Dock) */}
+          <div className="flex flex-1 items-end justify-start xl:justify-center gap-2 sm:gap-2.5">
             <NinjaMedallionButton
               label="Profil"
               icon={<User className="h-5 w-5 stroke-[2.5]" />}
@@ -734,9 +800,76 @@ export const VillageHub: React.FC<VillageHubProps> = ({
               onClick={() => openBuilding(claimableDaily > 0 ? 'harian' : 'dojo_idle', true)}
             />
           </div>
+
+          {/* Right: Dedicated Map Camera & Label Toggle Controls (never covering the map) */}
+          <div className="flex items-center gap-1 rounded-xl border-2 border-[#1A120B] bg-[#311B0D]/95 p-1 shadow-inner shrink-0">
+            <button
+              type="button"
+              onClick={() => mapRef.current?.zoomOut()}
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-[#7C5230] bg-[#54341C] text-[#FEF3C7] hover:bg-[#6E4425] cursor-pointer"
+              title="Perkecil Peta hingga seluruh desa terlihat"
+              aria-label="Zoom Out"
+            >
+              <ZoomOut className="h-3.5 w-3.5" />
+            </button>
+
+            <span className="w-10 text-center font-mono-num text-[10.5px] font-extrabold text-[#FDE047]">
+              {mapStatus.zoomPct}%
+            </span>
+
+            <button
+              type="button"
+              onClick={() => mapRef.current?.zoomIn()}
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-[#7C5230] bg-[#54341C] text-[#FEF3C7] hover:bg-[#6E4425] cursor-pointer"
+              title="Perbesar Peta"
+              aria-label="Zoom In"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+
+            <div className="h-4 w-px bg-[#7C5230]" aria-hidden="true" />
+
+            <button
+              type="button"
+              onClick={() => mapRef.current?.toggleOverview()}
+              className="rounded-md border border-[#7C5230] bg-[#54341C] px-2 py-1 text-[10px] font-extrabold text-[#FEF3C7] hover:bg-[#6E4425] cursor-pointer whitespace-nowrap"
+              title="Tampilkan seluruh benteng 6-grid atau perbesar ke area karakter"
+            >
+              {mapStatus.isFullOverview ? 'Perbesar' : 'Seluruh Peta'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => mapRef.current?.focusHero()}
+              className="rounded-md border border-[#D97706] bg-[#92400E] px-2 py-1 text-[10px] font-extrabold text-[#FDE047] hover:brightness-110 cursor-pointer whitespace-nowrap"
+              title="Pusatkan kamera ke karakter shinobi (Spasi)"
+            >
+              Fokus
+            </button>
+
+            <button
+              type="button"
+              onClick={() => mapRef.current?.toggleLabels()}
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-extrabold cursor-pointer whitespace-nowrap ${
+                mapStatus.showLabels
+                  ? 'border-[#7C5230] bg-[#54341C] text-[#FEF3C7] hover:bg-[#6E4425]'
+                  : 'border-[#FACC15] bg-[#78350F] text-[#FDE047]'
+              }`}
+              title={
+                mapStatus.showLabels
+                  ? 'Sembunyikan papan nama di peta agar pemandangan lebih bersih'
+                  : 'Tampilkan kembali papan nama bangunan di peta'
+              }
+            >
+              {mapStatus.showLabels ? (
+                <Eye className="h-3 w-3" />
+              ) : (
+                <EyeOff className="h-3 w-3" />
+              )}
+              <span>Label</span>
+            </button>
+          </div>
         </nav>
-        </div>
-      </div>
 
       {/* OFFLINE IDLE WELCOME BACK POPUP */}
       {showOfflineWelcome && idlePreview.cappedSeconds >= 60 && (

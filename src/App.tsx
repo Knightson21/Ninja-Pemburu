@@ -68,9 +68,19 @@ function LegendaShinobiApp() {
   const { triggerTransition, pushToast } = useVfx();
 
   const [slots, setSlots] = useState<SaveSlotsRecord>(() => loadAllSaveSlots());
-  const [screen, setScreen] = useState<AppScreen>('title');
+  const initialSavedProfile = (() => {
+    const saved = [slots[0], slots[1], slots[2]].filter(Boolean) as NinjaProfile[];
+    if (saved.length === 0) return null;
+    saved.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+    return saved[0];
+  })();
+  const [screen, setScreen] = useState<AppScreen>(() =>
+    initialSavedProfile ? 'village' : 'title'
+  );
   const [creatingSlotId, setCreatingSlotId] = useState<number>(0);
-  const [activeSlotId, setActiveSlotId] = useState<number | null>(null);
+  const [activeSlotId, setActiveSlotId] = useState<number | null>(() =>
+    initialSavedProfile ? initialSavedProfile.slotId : null
+  );
   const [showOfflineWelcome, setShowOfflineWelcome] = useState(false);
 
   const [activeBattle, setActiveBattle] = useState<{

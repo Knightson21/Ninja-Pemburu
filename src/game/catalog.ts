@@ -78,7 +78,8 @@ import {
 import { PET_FULL_ART_URLS } from './skinnedPetMesh';
 
 export const ASSET_IMAGES = {
-  village: '/src/assets/images/village_master_6grid_hd.jpg',
+  village: '/src/assets/images/village_master_6grid_hd.jpg?v=2',
+  villageExpansion: '/src/assets/images/village_world_expansion_hd.jpg?v=3',
   forest: '/src/assets/images/ns_arena_forest_bg_1795810225934.jpg',
   volcano: '/src/assets/images/ns_arena_volcano_boss_bg_1795810227061.jpg',
   arena: '/src/assets/images/ns_arena_courtyard_bg_1795810226003.jpg',
