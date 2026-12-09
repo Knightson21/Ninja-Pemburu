@@ -5,6 +5,7 @@ import {
   EXAM_BATTLES,
   JOUNIN_EXAM_QUESTIONS,
 } from '../../game/catalog';
+import { getRankLevelCap, isAtRankLevelCap } from '../../game/engine';
 import { soundFx } from '../../game/sound';
 import {
   CHUNIN_REQUIRED_LEVEL,
@@ -138,11 +139,33 @@ export const ExamModal: React.FC<ExamModalProps> = ({
       onClose={onClose}
       rightSlot={
         <span className="text-xs font-bold text-[#FDE047]">
-          Pangkat Saat Ini: {profile.rank} (Lv.{profile.level})
+          Pangkat: {profile.rank} (Lv.{profile.level}
+          {getRankLevelCap(profile.rank) !== null ? ` / Cap ${getRankLevelCap(profile.rank)}` : ' · Bebas'})
         </span>
       }
     >
       <NpcHostBanner buildingId="ujian" className="mb-3" />
+
+      {/* Classic Ninja Saga Rank Level Cap Progression Info */}
+      <div
+        className={`mb-3 rounded-xl border px-3.5 py-2.5 text-xs ${
+          isAtRankLevelCap(profile)
+            ? 'border-[#D97706] bg-[#FEF3C7] text-[#78350F]'
+            : 'border-[#B69467] bg-[#FAF0D7] text-[#3E2412]'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 font-extrabold">
+          <span>Batas Level Pangkat Shinobi Klasik</span>
+          <span className="font-mono-num text-[11px] text-[#92400E]">
+            Genin Maks Lv.30 · Chunin Maks Lv.60 · Jounin Maks Lv.100 · Kage Bebas (∞)
+          </span>
+        </div>
+        <p className="mt-1 text-[11px] leading-snug">
+          {isAtRankLevelCap(profile)
+            ? `Karaktermu sedang tertahan di batas Level ${getRankLevelCap(profile.rank)} (${profile.rank}). XP karakter berhenti sementara (Gold, TP, XP Pet & Loot tetap didapat). Lulus ujian untuk membuka batas level berikutnya!`
+            : 'Lulus Ujian Chunin membuka batas level hingga Lv.60, Ujian Jounin membuka hingga Lv.100, dan gelar Kage membuka level tanpa batas.'}
+        </p>
+      </div>
 
       {/* Exam Switcher */}
       <div className="flex flex-wrap gap-2 border-b border-[#8A653E] pb-4">

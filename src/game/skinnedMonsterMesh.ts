@@ -7,6 +7,15 @@ import gagakCadasFullUrl from '../assets/images/monster_full_gagak_cadas_1796015
 import bayangRimbaFullUrl from '../assets/images/monster_full_bayang_rimba_1796015879802.jpg';
 import lembayungFullUrl from '../assets/images/monster_full_lembayung_1796015882235.jpg';
 import rajaBaraFullUrl from '../assets/images/monster_full_raja_bara_1796015883529.jpg';
+import kagutsuchiFullUrl from '../assets/images/monster_full_kagutsuchi_1796571364545.jpg';
+import suijinFullUrl from '../assets/images/monster_full_suijin_1796571364534.jpg';
+import nueFullUrl from '../assets/images/monster_full_nue_1796571368136.jpg';
+import kamaitachiFullUrl from '../assets/images/monster_full_kamaitachi_1796571367150.jpg';
+import genbuFullUrl from '../assets/images/monster_full_genbu_1796571369212.jpg';
+import daitenguFullUrl from '../assets/images/monster_full_daitengu_1796766124787.jpg';
+import shutenFullUrl from '../assets/images/monster_full_shuten_doji_1796766124756.jpg';
+import yamataFullUrl from '../assets/images/monster_full_yamata_orochi_1796766126677.jpg';
+import amatsuFullUrl from '../assets/images/monster_full_amatsumagatsuchi_1796766126201.jpg';
 
 import { MONSTER_DESIGN_DNA } from './monsterDesignSystem';
 import {
@@ -131,6 +140,15 @@ export const MONSTER_FULL_BODY_URLS: Record<MonsterRigSpecies, string> = {
   tengu_bishaten: bayangRimbaFullUrl,
   tamamitsune: lembayungFullUrl,
   naga_merah: rajaBaraFullUrl,
+  myth_kagutsuchi: kagutsuchiFullUrl,
+  myth_suijin: suijinFullUrl,
+  myth_nue: nueFullUrl,
+  myth_kamaitachi: kamaitachiFullUrl,
+  myth_genbu: genbuFullUrl,
+  myth_daitengu: daitenguFullUrl,
+  myth_shuten: shutenFullUrl,
+  elder_yamata: yamataFullUrl,
+  elder_amatsu: amatsuFullUrl,
 };
 
 /**
@@ -308,6 +326,168 @@ export const MONSTER_SKINNED_SKELETONS: Record<MonsterRigSpecies, SkinnedBoneDef
     { id: 'hindLegNearLower', parentId: 'hindLegNear', partSlot: 'tail', x0: 0.66, y0: 0.80, x1: 0.66, y1: 0.91, radius: 0.07, weightGain: 1.5 },
     { id: 'hindLegFar', parentId: 'spineBase', partSlot: 'tail', x0: 0.49, y0: 0.74, x1: 0.50, y1: 0.83, radius: 0.065, weightGain: 1.3 },
     { id: 'hindLegFarLower', parentId: 'hindLegFar', partSlot: 'tail', x0: 0.50, y0: 0.83, x1: 0.47, y1: 0.90, radius: 0.06, weightGain: 1.45 },
+  ],
+
+  // 10. KAGUTSUCHI — 2 Kaki + 2 Sayap Flame Phoenix Wyvern
+  myth_kagutsuchi: [
+    { id: 'spineMid', parentId: null, partSlot: 'body', x0: 0.40, y0: 0.58, x1: 0.30, y1: 0.52, radius: 0.14, weightGain: 1.1 },
+    { id: 'chest', parentId: 'spineMid', partSlot: 'body', x0: 0.30, y0: 0.52, x1: 0.25, y1: 0.45, radius: 0.13, weightGain: 1.15 },
+    { id: 'neck', parentId: 'chest', partSlot: 'head', x0: 0.25, y0: 0.45, x1: 0.23, y1: 0.35, radius: 0.095, weightGain: 1.2 },
+    { id: 'head', parentId: 'neck', partSlot: 'head', x0: 0.23, y0: 0.34, x1: 0.13, y1: 0.38, radius: 0.13, weightGain: 1.55 },
+    { id: 'spineBase', parentId: 'spineMid', partSlot: 'body', x0: 0.44, y0: 0.61, x1: 0.54, y1: 0.66, radius: 0.12, weightGain: 1.1 },
+    { id: 'tail1', parentId: 'spineBase', partSlot: 'tail', x0: 0.54, y0: 0.66, x1: 0.73, y1: 0.70, radius: 0.13, weightGain: 1.4 },
+    { id: 'tail2', parentId: 'tail1', partSlot: 'tail', x0: 0.73, y0: 0.70, x1: 0.91, y1: 0.56, radius: 0.15, weightGain: 1.55 },
+    { id: 'wingNear', parentId: 'chest', partSlot: 'body', x0: 0.39, y0: 0.49, x1: 0.60, y1: 0.33, radius: 0.15, weightGain: 1.35 },
+    { id: 'wingNearOuter', parentId: 'wingNear', partSlot: 'body', x0: 0.60, y0: 0.33, x1: 0.91, y1: 0.14, radius: 0.18, weightGain: 1.55 },
+    { id: 'wingFar', parentId: 'chest', partSlot: 'body', x0: 0.34, y0: 0.43, x1: 0.38, y1: 0.26, radius: 0.13, weightGain: 1.3 },
+    { id: 'wingFarOuter', parentId: 'wingFar', partSlot: 'body', x0: 0.38, y0: 0.26, x1: 0.47, y1: 0.10, radius: 0.14, weightGain: 1.5 },
+    { id: 'hindLegNear', parentId: 'spineBase', partSlot: 'tail', x0: 0.46, y0: 0.67, x1: 0.51, y1: 0.79, radius: 0.075, weightGain: 1.4 },
+    { id: 'hindLegNearLower', parentId: 'hindLegNear', partSlot: 'tail', x0: 0.51, y0: 0.79, x1: 0.51, y1: 0.91, radius: 0.08, weightGain: 1.55 },
+    { id: 'hindLegFar', parentId: 'spineBase', partSlot: 'tail', x0: 0.33, y0: 0.68, x1: 0.32, y1: 0.78, radius: 0.07, weightGain: 1.4 },
+    { id: 'hindLegFarLower', parentId: 'hindLegFar', partSlot: 'tail', x0: 0.32, y0: 0.78, x1: 0.26, y1: 0.87, radius: 0.075, weightGain: 1.55 },
+  ],
+
+  // 11. SUIJIN — Coiled Serpentine Sea Dragon Leviathan
+  myth_suijin: [
+    { id: 'spineMid', parentId: null, partSlot: 'body', x0: 0.46, y0: 0.66, x1: 0.30, y1: 0.64, radius: 0.15, weightGain: 1.1 },
+    { id: 'chest', parentId: 'spineMid', partSlot: 'body', x0: 0.30, y0: 0.64, x1: 0.24, y1: 0.48, radius: 0.14, weightGain: 1.15 },
+    { id: 'neck', parentId: 'chest', partSlot: 'head', x0: 0.26, y0: 0.48, x1: 0.33, y1: 0.30, radius: 0.13, weightGain: 1.25 },
+    { id: 'head', parentId: 'neck', partSlot: 'head', x0: 0.28, y0: 0.27, x1: 0.10, y1: 0.33, radius: 0.16, weightGain: 1.55 },
+    { id: 'antlerCrown', parentId: 'head', partSlot: 'head', x0: 0.25, y0: 0.23, x1: 0.34, y1: 0.10, radius: 0.12, weightGain: 1.5 },
+    { id: 'spineBase', parentId: 'spineMid', partSlot: 'body', x0: 0.48, y0: 0.56, x1: 0.60, y1: 0.55, radius: 0.15, weightGain: 1.1 },
+    { id: 'tail1', parentId: 'spineBase', partSlot: 'tail', x0: 0.56, y0: 0.74, x1: 0.80, y1: 0.78, radius: 0.13, weightGain: 1.35 },
+    { id: 'tail2', parentId: 'tail1', partSlot: 'tail', x0: 0.83, y0: 0.74, x1: 0.82, y1: 0.49, radius: 0.15, weightGain: 1.45 },
+    { id: 'tail3', parentId: 'tail2', partSlot: 'tail', x0: 0.81, y0: 0.49, x1: 0.84, y1: 0.28, radius: 0.15, weightGain: 1.55 },
+    { id: 'frontLegNear', parentId: 'chest', partSlot: 'body', x0: 0.26, y0: 0.64, x1: 0.20, y1: 0.79, radius: 0.08, weightGain: 1.45 },
+    { id: 'frontLegFar', parentId: 'chest', partSlot: 'body', x0: 0.18, y0: 0.66, x1: 0.10, y1: 0.78, radius: 0.075, weightGain: 1.45 },
+  ],
+
+  // 12. NUE — 4 Kaki Thunder Chimera with Rearing Serpent Tail
+  myth_nue: [
+    { id: 'spineMid', parentId: null, partSlot: 'body', x0: 0.56, y0: 0.47, x1: 0.41, y1: 0.46, radius: 0.15, weightGain: 1.1 },
+    { id: 'chest', parentId: 'spineMid', partSlot: 'body', x0: 0.41, y0: 0.46, x1: 0.28, y1: 0.45, radius: 0.15, weightGain: 1.15 },
+    { id: 'neck', parentId: 'chest', partSlot: 'head', x0: 0.28, y0: 0.45, x1: 0.20, y1: 0.46, radius: 0.12, weightGain: 1.2 },
+    { id: 'head', parentId: 'neck', partSlot: 'head', x0: 0.19, y0: 0.46, x1: 0.07, y1: 0.52, radius: 0.15, weightGain: 1.5 },
+    { id: 'spineBase', parentId: 'spineMid', partSlot: 'body', x0: 0.60, y0: 0.47, x1: 0.76, y1: 0.48, radius: 0.14, weightGain: 1.1 },
+    { id: 'tail1', parentId: 'spineBase', partSlot: 'tail', x0: 0.79, y0: 0.47, x1: 0.94, y1: 0.43, radius: 0.10, weightGain: 1.4 },
+    { id: 'tail2', parentId: 'tail1', partSlot: 'tail', x0: 0.94, y0: 0.41, x1: 0.87, y1: 0.21, radius: 0.10, weightGain: 1.5 },
+    { id: 'tail3', parentId: 'tail2', partSlot: 'tail', x0: 0.85, y0: 0.20, x1: 0.69, y1: 0.24, radius: 0.11, weightGain: 1.6 },
+    { id: 'frontLegNear', parentId: 'chest', partSlot: 'body', x0: 0.46, y0: 0.53, x1: 0.44, y1: 0.68, radius: 0.09, weightGain: 1.35 },
+    { id: 'frontLegNearLower', parentId: 'frontLegNear', partSlot: 'body', x0: 0.44, y0: 0.68, x1: 0.36, y1: 0.82, radius: 0.085, weightGain: 1.5 },
+    { id: 'frontLegFar', parentId: 'chest', partSlot: 'body', x0: 0.25, y0: 0.59, x1: 0.19, y1: 0.70, radius: 0.08, weightGain: 1.35 },
+    { id: 'frontLegFarLower', parentId: 'frontLegFar', partSlot: 'body', x0: 0.19, y0: 0.70, x1: 0.09, y1: 0.79, radius: 0.08, weightGain: 1.5 },
+    { id: 'hindLegNear', parentId: 'spineBase', partSlot: 'tail', x0: 0.76, y0: 0.55, x1: 0.85, y1: 0.68, radius: 0.09, weightGain: 1.35 },
+    { id: 'hindLegNearLower', parentId: 'hindLegNear', partSlot: 'tail', x0: 0.85, y0: 0.68, x1: 0.87, y1: 0.80, radius: 0.08, weightGain: 1.5 },
+    { id: 'hindLegFar', parentId: 'spineBase', partSlot: 'tail', x0: 0.61, y0: 0.60, x1: 0.63, y1: 0.71, radius: 0.075, weightGain: 1.3 },
+    { id: 'hindLegFarLower', parentId: 'hindLegFar', partSlot: 'tail', x0: 0.63, y0: 0.71, x1: 0.57, y1: 0.77, radius: 0.07, weightGain: 1.45 },
+  ],
+
+  // 13. KAMAITACHI — Agile Bipedal Gale-Weasel Yokai with Sickle Claws
+  myth_kamaitachi: [
+    { id: 'spineMid', parentId: null, partSlot: 'body', x0: 0.52, y0: 0.52, x1: 0.41, y1: 0.43, radius: 0.14, weightGain: 1.1 },
+    { id: 'chest', parentId: 'spineMid', partSlot: 'body', x0: 0.41, y0: 0.43, x1: 0.32, y1: 0.35, radius: 0.13, weightGain: 1.15 },
+    { id: 'neck', parentId: 'chest', partSlot: 'head', x0: 0.31, y0: 0.33, x1: 0.25, y1: 0.25, radius: 0.10, weightGain: 1.2 },
+    { id: 'head', parentId: 'neck', partSlot: 'head', x0: 0.24, y0: 0.24, x1: 0.12, y1: 0.30, radius: 0.14, weightGain: 1.55 },
+    { id: 'spineBase', parentId: 'spineMid', partSlot: 'body', x0: 0.55, y0: 0.55, x1: 0.66, y1: 0.63, radius: 0.13, weightGain: 1.1 },
+    { id: 'tail1', parentId: 'spineBase', partSlot: 'tail', x0: 0.68, y0: 0.64, x1: 0.87, y1: 0.58, radius: 0.12, weightGain: 1.4 },
+    { id: 'tail2', parentId: 'tail1', partSlot: 'tail', x0: 0.87, y0: 0.56, x1: 0.84, y1: 0.35, radius: 0.14, weightGain: 1.5 },
+    { id: 'tail3', parentId: 'tail2', partSlot: 'tail', x0: 0.83, y0: 0.35, x1: 0.72, y1: 0.38, radius: 0.14, weightGain: 1.55 },
+    { id: 'frontLegNear', parentId: 'chest', partSlot: 'body', x0: 0.40, y0: 0.46, x1: 0.34, y1: 0.66, radius: 0.11, weightGain: 1.45 },
+    { id: 'frontLegFar', parentId: 'chest', partSlot: 'body', x0: 0.31, y0: 0.47, x1: 0.16, y1: 0.62, radius: 0.12, weightGain: 1.45 },
+    { id: 'hindLegNear', parentId: 'spineBase', partSlot: 'body', x0: 0.60, y0: 0.63, x1: 0.66, y1: 0.75, radius: 0.085, weightGain: 1.35 },
+    { id: 'hindLegNearLower', parentId: 'hindLegNear', partSlot: 'body', x0: 0.66, y0: 0.75, x1: 0.68, y1: 0.86, radius: 0.08, weightGain: 1.5 },
+    { id: 'hindLegFar', parentId: 'spineBase', partSlot: 'body', x0: 0.42, y0: 0.65, x1: 0.40, y1: 0.75, radius: 0.08, weightGain: 1.35 },
+    { id: 'hindLegFarLower', parentId: 'hindLegFar', partSlot: 'body', x0: 0.40, y0: 0.75, x1: 0.33, y1: 0.82, radius: 0.075, weightGain: 1.5 },
+  ],
+
+  // 14. GENBU — Heavy 4-Legged Armored Tortoise with Guardian Stone Serpent Tail
+  myth_genbu: [
+    { id: 'spineMid', parentId: null, partSlot: 'body', x0: 0.58, y0: 0.46, x1: 0.43, y1: 0.45, radius: 0.21, weightGain: 1.15 },
+    { id: 'chest', parentId: 'spineMid', partSlot: 'body', x0: 0.43, y0: 0.45, x1: 0.27, y1: 0.51, radius: 0.18, weightGain: 1.15 },
+    { id: 'neck', parentId: 'chest', partSlot: 'head', x0: 0.27, y0: 0.53, x1: 0.18, y1: 0.50, radius: 0.11, weightGain: 1.2 },
+    { id: 'head', parentId: 'neck', partSlot: 'head', x0: 0.17, y0: 0.50, x1: 0.05, y1: 0.52, radius: 0.13, weightGain: 1.55 },
+    { id: 'spineBase', parentId: 'spineMid', partSlot: 'body', x0: 0.60, y0: 0.48, x1: 0.78, y1: 0.55, radius: 0.19, weightGain: 1.1 },
+    { id: 'tail1', parentId: 'spineBase', partSlot: 'tail', x0: 0.81, y0: 0.57, x1: 0.94, y1: 0.55, radius: 0.10, weightGain: 1.4 },
+    { id: 'tail2', parentId: 'tail1', partSlot: 'tail', x0: 0.93, y0: 0.53, x1: 0.86, y1: 0.30, radius: 0.10, weightGain: 1.5 },
+    { id: 'tail3', parentId: 'tail2', partSlot: 'tail', x0: 0.86, y0: 0.27, x1: 0.74, y1: 0.23, radius: 0.11, weightGain: 1.6 },
+    { id: 'frontLegNear', parentId: 'chest', partSlot: 'body', x0: 0.41, y0: 0.61, x1: 0.42, y1: 0.75, radius: 0.095, weightGain: 1.35 },
+    { id: 'frontLegNearLower', parentId: 'frontLegNear', partSlot: 'body', x0: 0.42, y0: 0.75, x1: 0.45, y1: 0.87, radius: 0.09, weightGain: 1.5 },
+    { id: 'frontLegFar', parentId: 'chest', partSlot: 'body', x0: 0.20, y0: 0.63, x1: 0.17, y1: 0.74, radius: 0.085, weightGain: 1.35 },
+    { id: 'frontLegFarLower', parentId: 'frontLegFar', partSlot: 'body', x0: 0.17, y0: 0.74, x1: 0.15, y1: 0.83, radius: 0.08, weightGain: 1.5 },
+    { id: 'hindLegNear', parentId: 'spineBase', partSlot: 'tail', x0: 0.74, y0: 0.62, x1: 0.81, y1: 0.74, radius: 0.095, weightGain: 1.35 },
+    { id: 'hindLegNearLower', parentId: 'hindLegNear', partSlot: 'tail', x0: 0.81, y0: 0.74, x1: 0.83, y1: 0.85, radius: 0.085, weightGain: 1.5 },
+    { id: 'hindLegFar', parentId: 'spineBase', partSlot: 'tail', x0: 0.58, y0: 0.67, x1: 0.59, y1: 0.81, radius: 0.08, weightGain: 1.35 },
+  ],
+
+  // 15. DAITENGU KUROHANE — Winged Storm-Crow Tengu Demon King
+  myth_daitengu: [
+    { id: 'spineMid', parentId: null, partSlot: 'body', x0: 0.48, y0: 0.52, x1: 0.47, y1: 0.41, radius: 0.14, weightGain: 1.15 },
+    { id: 'chest', parentId: 'spineMid', partSlot: 'body', x0: 0.47, y0: 0.41, x1: 0.46, y1: 0.34, radius: 0.14, weightGain: 1.15 },
+    { id: 'neck', parentId: 'chest', partSlot: 'head', x0: 0.46, y0: 0.34, x1: 0.46, y1: 0.29, radius: 0.09, weightGain: 1.2 },
+    { id: 'head', parentId: 'neck', partSlot: 'head', x0: 0.46, y0: 0.29, x1: 0.38, y1: 0.30, radius: 0.13, weightGain: 1.55 },
+    { id: 'spineBase', parentId: 'spineMid', partSlot: 'body', x0: 0.48, y0: 0.54, x1: 0.50, y1: 0.66, radius: 0.14, weightGain: 1.1 },
+    { id: 'wingNear', parentId: 'chest', partSlot: 'body', x0: 0.58, y0: 0.32, x1: 0.72, y1: 0.22, radius: 0.18, weightGain: 1.4 },
+    { id: 'wingNearOuter', parentId: 'wingNear', partSlot: 'body', x0: 0.72, y0: 0.22, x1: 0.88, y1: 0.58, radius: 0.21, weightGain: 1.6 },
+    { id: 'wingFar', parentId: 'chest', partSlot: 'body', x0: 0.50, y0: 0.28, x1: 0.44, y1: 0.15, radius: 0.14, weightGain: 1.35 },
+    { id: 'tail1', parentId: 'chest', partSlot: 'tail', x0: 0.36, y0: 0.45, x1: 0.24, y1: 0.50, radius: 0.13, weightGain: 1.45 },
+    { id: 'tail2', parentId: 'tail1', partSlot: 'tail', x0: 0.24, y0: 0.50, x1: 0.11, y1: 0.52, radius: 0.15, weightGain: 1.6 },
+    { id: 'hindLegNear', parentId: 'spineBase', partSlot: 'body', x0: 0.56, y0: 0.66, x1: 0.65, y1: 0.78, radius: 0.10, weightGain: 1.35 },
+    { id: 'hindLegNearLower', parentId: 'hindLegNear', partSlot: 'body', x0: 0.65, y0: 0.78, x1: 0.72, y1: 0.94, radius: 0.09, weightGain: 1.5 },
+    { id: 'hindLegFar', parentId: 'spineBase', partSlot: 'body', x0: 0.40, y0: 0.64, x1: 0.33, y1: 0.76, radius: 0.10, weightGain: 1.35 },
+    { id: 'hindLegFarLower', parentId: 'hindLegFar', partSlot: 'body', x0: 0.33, y0: 0.76, x1: 0.34, y1: 0.89, radius: 0.09, weightGain: 1.5 },
+  ],
+
+  // 16. SHUTEN DOJI — Colossal Crimson Oni Warlord with Volcanic Kanabo
+  myth_shuten: [
+    { id: 'spineMid', parentId: null, partSlot: 'body', x0: 0.46, y0: 0.52, x1: 0.42, y1: 0.39, radius: 0.17, weightGain: 1.15 },
+    { id: 'chest', parentId: 'spineMid', partSlot: 'body', x0: 0.42, y0: 0.39, x1: 0.38, y1: 0.31, radius: 0.18, weightGain: 1.15 },
+    { id: 'neck', parentId: 'chest', partSlot: 'head', x0: 0.38, y0: 0.31, x1: 0.34, y1: 0.26, radius: 0.11, weightGain: 1.2 },
+    { id: 'head', parentId: 'neck', partSlot: 'head', x0: 0.34, y0: 0.26, x1: 0.28, y1: 0.16, radius: 0.16, weightGain: 1.55 },
+    { id: 'antlerCrown', parentId: 'head', partSlot: 'head', x0: 0.39, y0: 0.19, x1: 0.64, y1: 0.18, radius: 0.15, weightGain: 1.45 },
+    { id: 'spineBase', parentId: 'spineMid', partSlot: 'body', x0: 0.46, y0: 0.54, x1: 0.47, y1: 0.66, radius: 0.16, weightGain: 1.1 },
+    { id: 'frontLegNear', parentId: 'chest', partSlot: 'body', x0: 0.56, y0: 0.35, x1: 0.63, y1: 0.54, radius: 0.14, weightGain: 1.35 },
+    { id: 'frontLegFar', parentId: 'chest', partSlot: 'body', x0: 0.26, y0: 0.37, x1: 0.16, y1: 0.57, radius: 0.12, weightGain: 1.35 },
+    { id: 'tail1', parentId: 'frontLegNear', partSlot: 'tail', x0: 0.67, y0: 0.44, x1: 0.77, y1: 0.62, radius: 0.14, weightGain: 1.45 },
+    { id: 'tail2', parentId: 'tail1', partSlot: 'tail', x0: 0.77, y0: 0.62, x1: 0.85, y1: 0.82, radius: 0.16, weightGain: 1.6 },
+    { id: 'hindLegNear', parentId: 'spineBase', partSlot: 'body', x0: 0.56, y0: 0.66, x1: 0.63, y1: 0.81, radius: 0.11, weightGain: 1.35 },
+    { id: 'hindLegNearLower', parentId: 'hindLegNear', partSlot: 'body', x0: 0.63, y0: 0.81, x1: 0.68, y1: 0.94, radius: 0.10, weightGain: 1.5 },
+    { id: 'hindLegFar', parentId: 'spineBase', partSlot: 'body', x0: 0.32, y0: 0.66, x1: 0.25, y1: 0.80, radius: 0.11, weightGain: 1.35 },
+    { id: 'hindLegFarLower', parentId: 'hindLegFar', partSlot: 'body', x0: 0.25, y0: 0.80, x1: 0.23, y1: 0.92, radius: 0.10, weightGain: 1.5 },
+  ],
+
+  // 17. YAMATA NO OROCHI — Multi-Headed Thunder Elder Dragon with Kusanagi Sword Tail
+  elder_yamata: [
+    { id: 'spineMid', parentId: null, partSlot: 'body', x0: 0.50, y0: 0.70, x1: 0.36, y1: 0.68, radius: 0.16, weightGain: 1.15 },
+    { id: 'chest', parentId: 'spineMid', partSlot: 'body', x0: 0.36, y0: 0.68, x1: 0.30, y1: 0.53, radius: 0.15, weightGain: 1.15 },
+    { id: 'neck', parentId: 'chest', partSlot: 'head', x0: 0.30, y0: 0.53, x1: 0.33, y1: 0.36, radius: 0.14, weightGain: 1.25 },
+    { id: 'head', parentId: 'neck', partSlot: 'head', x0: 0.33, y0: 0.36, x1: 0.26, y1: 0.22, radius: 0.18, weightGain: 1.55 },
+    { id: 'wingFar', parentId: 'chest', partSlot: 'head', x0: 0.25, y0: 0.56, x1: 0.11, y1: 0.42, radius: 0.16, weightGain: 1.4 },
+    { id: 'wingNear', parentId: 'chest', partSlot: 'body', x0: 0.42, y0: 0.54, x1: 0.56, y1: 0.30, radius: 0.18, weightGain: 1.45 },
+    { id: 'spineBase', parentId: 'spineMid', partSlot: 'body', x0: 0.54, y0: 0.72, x1: 0.68, y1: 0.76, radius: 0.15, weightGain: 1.1 },
+    { id: 'tail1', parentId: 'spineBase', partSlot: 'tail', x0: 0.70, y0: 0.76, x1: 0.91, y1: 0.72, radius: 0.15, weightGain: 1.35 },
+    { id: 'tail2', parentId: 'tail1', partSlot: 'tail', x0: 0.91, y0: 0.70, x1: 0.75, y1: 0.46, radius: 0.14, weightGain: 1.45 },
+    { id: 'tail3', parentId: 'tail2', partSlot: 'tail', x0: 0.76, y0: 0.44, x1: 0.92, y1: 0.24, radius: 0.14, weightGain: 1.6 },
+    { id: 'frontLegNear', parentId: 'chest', partSlot: 'body', x0: 0.44, y0: 0.72, x1: 0.49, y1: 0.85, radius: 0.09, weightGain: 1.35 },
+    { id: 'frontLegNearLower', parentId: 'frontLegNear', partSlot: 'body', x0: 0.49, y0: 0.85, x1: 0.51, y1: 0.94, radius: 0.08, weightGain: 1.5 },
+    { id: 'frontLegFar', parentId: 'chest', partSlot: 'body', x0: 0.26, y0: 0.76, x1: 0.20, y1: 0.91, radius: 0.085, weightGain: 1.4 },
+    { id: 'hindLegNear', parentId: 'spineBase', partSlot: 'tail', x0: 0.64, y0: 0.78, x1: 0.70, y1: 0.92, radius: 0.085, weightGain: 1.4 },
+  ],
+
+  // 18. AMATSUMAGATSUCHI — Floating Celestial Storm Elder Dragon
+  elder_amatsu: [
+    { id: 'spineMid', parentId: null, partSlot: 'body', x0: 0.46, y0: 0.48, x1: 0.31, y1: 0.52, radius: 0.15, weightGain: 1.15 },
+    { id: 'chest', parentId: 'spineMid', partSlot: 'body', x0: 0.31, y0: 0.52, x1: 0.24, y1: 0.42, radius: 0.14, weightGain: 1.15 },
+    { id: 'neck', parentId: 'chest', partSlot: 'head', x0: 0.24, y0: 0.42, x1: 0.25, y1: 0.30, radius: 0.11, weightGain: 1.25 },
+    { id: 'head', parentId: 'neck', partSlot: 'head', x0: 0.25, y0: 0.29, x1: 0.15, y1: 0.32, radius: 0.14, weightGain: 1.55 },
+    { id: 'antlerCrown', parentId: 'head', partSlot: 'head', x0: 0.25, y0: 0.24, x1: 0.36, y1: 0.11, radius: 0.13, weightGain: 1.5 },
+    { id: 'wingNear', parentId: 'chest', partSlot: 'body', x0: 0.41, y0: 0.38, x1: 0.64, y1: 0.28, radius: 0.18, weightGain: 1.4 },
+    { id: 'wingNearOuter', parentId: 'wingNear', partSlot: 'body', x0: 0.64, y0: 0.28, x1: 0.89, y1: 0.32, radius: 0.21, weightGain: 1.6 },
+    { id: 'wingFar', parentId: 'spineMid', partSlot: 'body', x0: 0.58, y0: 0.46, x1: 0.84, y1: 0.56, radius: 0.16, weightGain: 1.4 },
+    { id: 'spineBase', parentId: 'spineMid', partSlot: 'body', x0: 0.48, y0: 0.47, x1: 0.58, y1: 0.58, radius: 0.14, weightGain: 1.1 },
+    { id: 'tail1', parentId: 'spineBase', partSlot: 'tail', x0: 0.58, y0: 0.60, x1: 0.44, y1: 0.72, radius: 0.13, weightGain: 1.35 },
+    { id: 'tail2', parentId: 'tail1', partSlot: 'tail', x0: 0.41, y0: 0.75, x1: 0.54, y1: 0.88, radius: 0.14, weightGain: 1.45 },
+    { id: 'tail3', parentId: 'tail2', partSlot: 'tail', x0: 0.56, y0: 0.87, x1: 0.84, y1: 0.72, radius: 0.17, weightGain: 1.6 },
+    { id: 'frontLegNear', parentId: 'chest', partSlot: 'body', x0: 0.31, y0: 0.58, x1: 0.29, y1: 0.70, radius: 0.08, weightGain: 1.4 },
   ],
 };
 

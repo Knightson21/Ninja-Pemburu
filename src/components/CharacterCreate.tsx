@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft } from './sprites/NinjaSagaIcons';
-import { ELEMENT_INFO } from '../game/catalog';
+import { ELEMENT_INFO, getStarterBodyIdForGender } from '../game/catalog';
 import {
   DEFAULT_APPEARANCE,
   getElementDefaultAccent,
@@ -194,9 +194,11 @@ export const CharacterCreate: React.FC<CharacterCreateProps> = ({
                       <ShinobiSprite
                         key={`create_pose_${previewPose}_${poseReplayKey}`}
                         appearance={starterApp}
+                        bodyEquipmentId={getStarterBodyIdForGender(starterApp.gender)}
                         element={element}
                         outfitPrimary={STARTER_OUTFIT_PRIMARY}
                         outfitAccent={STARTER_OUTFIT_ACCENT}
+                        weaponId="w_kunai_pemula"
                         weaponStyle="kunai"
                         animState={previewPose}
                         size={268}

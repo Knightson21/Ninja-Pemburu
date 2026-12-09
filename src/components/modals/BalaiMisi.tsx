@@ -27,6 +27,7 @@ import {
 import { normalizeDailyState } from '../../game/dailySystem';
 import { hasRequiredRank, resolvePlayerEquipmentVisuals } from '../../game/engine';
 import { computePlayerLuck, previewMissionDropChance } from '../../game/lootSystem';
+import { getActiveStoryRequiredMissionMap } from '../../game/storySystem';
 import { soundFx } from '../../game/sound';
 import type {
   BattleConfig,
@@ -200,6 +201,11 @@ export const BalaiMisi: React.FC<BalaiMisiProps> = ({
   const totalCompletedCount = useMemo(
     () => MISSION_CATALOG.filter((m) => profile.completedMissionIds.includes(m.id)).length,
     [profile.completedMissionIds]
+  );
+
+  const storyRequiredMap = useMemo(
+    () => getActiveStoryRequiredMissionMap(profile, hasRequiredRank),
+    [profile]
   );
 
   const activeCategorySpec = useMemo(
@@ -733,12 +739,15 @@ export const BalaiMisi: React.FC<BalaiMisiProps> = ({
                       const dailyBonusReady = m.category === 'harian' && !completedToday;
                       const dropMat = m.dropMaterialId ? MATERIAL_BY_ID[m.dropMaterialId] : null;
                       const isExpanded = expandedMissionId === m.id;
+                      const storyReq = !completed ? storyRequiredMap[m.id] : undefined;
 
                       return (
                         <MotionCard
                           key={m.id}
                           index={idx}
-                          className="ns-parchment-card rounded-lg p-3"
+                          className={`ns-parchment-card rounded-lg p-3 ${
+                            storyReq ? 'ring-2 ring-[#D97706]' : ''
+                          }`}
                         >
                           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                             <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -816,6 +825,14 @@ export const BalaiMisi: React.FC<BalaiMisiProps> = ({
                                       <span className="text-[#15803D] font-extrabold">✓ Selesai</span>
                                     </>
                                   ) : null}
+                                  {storyReq && (
+                                    <>
+                                      <span aria-hidden="true">·</span>
+                                      <span className="font-extrabold text-[#B45309]">
+                                        ★ Misi Wajib Bab {storyReq.chapterNumber}
+                                      </span>
+                                    </>
+                                  )}
                                 </div>
 
                                 <h4 className="mt-0.5 font-ns-title text-[15px] font-bold text-[#1A0F07] leading-snug">

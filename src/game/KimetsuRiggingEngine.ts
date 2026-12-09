@@ -11,18 +11,22 @@ import {
   type RigCharacterSpec,
   type RigExpression,
 } from './KimetsuRig2DEngine';
+import {
+  prewarmShinobiBodyTemplates,
+  subscribeShinobiBodyReady,
+} from './skinnedShinobiBodyMesh';
 import type { Gender } from './types';
 
 /**
  * ============================================================================
- * KIMETSU RIGGING ENGINE v3 — PURE 3.7-HEAD ARTICULATED 2D SKELETON ADAPTER
+ * KIMETSU RIGGING ENGINE v5 — 6.5-HEAD PAINTED SUMI-E LBS + 2D SKELETAL RIG
  * ============================================================================
- * 100% offline, zero raster JPG sticker pasting, zero async cold-boot latency.
+ * 100% offline unified painted sumi-e LBS body + calligraphic shounen head rig.
  *
  * Powers BOTH:
- *  1. Direct 60 FPS hierarchical bone rendering via `KimetsuRig2DEngine.ts`
+ *  1. Direct 60 FPS hierarchical bone & LBS mesh rendering via `KimetsuRig2DEngine.ts`
  *     (used across Battle, Village Hub, Character Create, Rumah Studio, Shop,
- *     Blacksmith, and Bust-Up Portraits).
+ *     Blacksmith, Bust-Up Portraits, Sensei Shin, NPCs & all 38 Humanoid Enemies).
  *  2. Synchronous 6x6 offline spritesheet atlas & action-strip baking for the
  *     Spritesheet Inspector & Sakuga Gallery.
  */
@@ -119,7 +123,7 @@ export function buildKimetsuRigSignature(spec: KimetsuRigSpec): string {
   const app = spec.appearance;
   const gender: Gender = app?.gender === 'wanita' ? 'wanita' : 'pria';
   return [
-    'ns_gear_v7',
+    'ns_gear_v14_shop_visual_parity',
     KIMETSU_RIG_GRID.canonicalFacing,
     // Slot 1: Head (Full Customization)
     gender,
@@ -133,12 +137,19 @@ export function buildKimetsuRigSignature(spec: KimetsuRigSpec): string {
     app?.headbandStyle ?? 'dahi',
     app?.headbandColor ?? '#C82318',
     app?.headgear ?? 'tidak_ada',
-    // Slot 2: Body Full (Equip-Only)
+    // Slot 2: Body Full & Dynamic Zirah Layers (Equip-Only)
+    spec.bodyEquipmentId ?? '',
     app?.armorStyle ?? 'standar',
     app?.ninjaSagaCostumeId ?? '',
     spec.outfitPrimary ?? '',
     spec.outfitAccent ?? '',
     spec.outfitAuraColor ?? '',
+    spec.vambraceStyle ?? '',
+    spec.vambracePrimaryColor ?? '',
+    spec.vambraceAccentColor ?? '',
+    spec.greavesStyle ?? '',
+    spec.greavesPrimaryColor ?? '',
+    spec.greavesAccentColor ?? '',
     // Slot 3: Hand Weapon (Equip-Only)
     spec.weaponId ?? '',
     spec.weaponStyle ?? 'katana',
@@ -162,6 +173,12 @@ export function buildKimetsuRigSignature(spec: KimetsuRigSpec): string {
 
 const rigAtlasCache = new Map<string, KimetsuRiggedGridAtlas>();
 const MAX_ATLAS_CACHE = 24;
+
+if (typeof window !== 'undefined') {
+  subscribeShinobiBodyReady(() => {
+    rigAtlasCache.clear();
+  });
+}
 
 function putAtlasCache(atlas: KimetsuRiggedGridAtlas): KimetsuRiggedGridAtlas {
   if (rigAtlasCache.has(atlas.signature)) {
@@ -262,7 +279,7 @@ export async function composeKimetsuRiggedGrid(
 }
 
 export function prewarmKimetsuRigEngine(_spec?: KimetsuRigSpec): void {
-  // Pure procedural 2D skeletal rig renders in 0ms without image decoding!
+  prewarmShinobiBodyTemplates();
 }
 
 export function getKimetsuRigCacheStats(): {

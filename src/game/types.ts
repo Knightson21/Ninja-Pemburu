@@ -190,7 +190,9 @@ export interface EquipmentDef {
   source: 'toko' | 'boss' | 'arena' | 'kustom';
   /** Classic Ninja Saga slot visual tier: 'putih' (standard) vs 'emas' (premium with active effect) */
   bgTier?: EquipmentBgTier;
-  /** Links a Baju item directly to one of the 18 authentic Ninja Saga PNG costume sets */
+  /** Strict gender restriction for body outfits ('pria' | 'wanita'); undefined = unisex */
+  allowedGender?: Gender;
+  /** Links a Baju item directly to one of the authentic Ninja Saga costume sets */
   ninjaSagaCostumeId?: string;
   description: string;
   bonusDamage: number;
@@ -238,12 +240,15 @@ export interface MaterialDef {
   description: string;
   bossName: string;
   color: string;
+  /** Optional 1:1 RPG material icon image URL (generated or static asset) */
+  iconImageUrl?: string;
   rarity?: LootRarity;
   partSlot?: MonsterPartSlot;
   sellValueGold?: number;
   sourceSpecies?: MonsterRigSpecies;
   isClassicHuntMaterial?: boolean;
   isClassicTrophy?: boolean;
+  isMythicBossMaterial?: boolean;
 }
 
 export type FaceAccessoryType =
@@ -407,7 +412,27 @@ export type MonsterRigSpecies =
   | 'tamamitsune'
   | 'tengu_bishaten'
   | 'raijinga'
-  | 'naga_merah';
+  | 'naga_merah'
+  | 'myth_kagutsuchi'
+  | 'myth_suijin'
+  | 'myth_nue'
+  | 'myth_kamaitachi'
+  | 'myth_genbu'
+  | 'myth_daitengu'
+  | 'myth_shuten'
+  | 'elder_yamata'
+  | 'elder_amatsu';
+
+export type MythicBossVisualId =
+  | 'kagutsuchi'
+  | 'suijin'
+  | 'nue'
+  | 'kamaitachi'
+  | 'genbu'
+  | 'daitengu'
+  | 'shuten'
+  | 'yamata'
+  | 'amatsu';
 
 export type MonsterVariantTier =
   | 'standar'
@@ -469,6 +494,8 @@ export interface EnemyTemplate {
   hdPortraitUrl?: string;
   /** Authentic transparent PNG cutout for Classic Ninja Saga Hunting House Bosses */
   classicSpriteUrl?: string;
+  /** Dedicated Japanese Mythology Elemental Boss procedural cel-shaded stage sprite */
+  mythicBossVisualId?: MythicBossVisualId;
   monsterRigSpecies?: MonsterRigSpecies;
   monsterSize?: 'small' | 'large';
   breakablePartLabel?: string;
@@ -531,7 +558,9 @@ export interface BossDef {
   hdPortraitUrl?: string;
   /** Transparent PNG cutout URL for Classic Ninja Saga Hunting House bosses */
   classicSpriteUrl?: string;
-  origin?: 'original' | 'classic_ns';
+  /** Procedural cel-shaded stage sprite ID for Japanese Mythology Elemental Bosses */
+  mythicBossVisualId?: MythicBossVisualId;
+  origin?: 'original' | 'classic_ns' | 'mythic_jp';
   trophyMaterialId?: string;
   dropPetSpeciesId?: string;
   dropPetChance?: number;
@@ -692,6 +721,23 @@ export interface ExamQuestion {
 }
 
 export type StoryChapterKind = 'hand_sign' | 'politik' | 'perburuan' | 'gabungan';
+export type StoryDifficulty = 'normal' | 'veteran' | 'legenda';
+export type StoryMasteryGrade = 'B' | 'A' | 'S';
+export type StoryPathId = 'pelindung' | 'bayangan' | 'penakluk';
+export type StoryChallengeContractId = 'no_items' | 'solo_duel' | 'enraged_foes' | 'iron_will';
+
+export interface StoryChapterMasteryRecord {
+  bestGradeByDifficulty: Partial<Record<StoryDifficulty, StoryMasteryGrade>>;
+  clearCount: number;
+  maxContractsCleared: number;
+}
+
+export interface StoryRecordedChoice {
+  chapterId: string;
+  choiceLabel: string;
+  pathId: StoryPathId;
+  decidedAt: number;
+}
 
 export interface HuntingProgressState {
   hunterRank: number;
@@ -705,6 +751,146 @@ export interface StoryProgressState {
   councilScore: number;
   handSignBestStreak: number;
   kageCandidateUnlocked: boolean;
+  pathScores?: Record<StoryPathId, number>;
+  chapterMastery?: Record<string, StoryChapterMasteryRecord>;
+  recordedChoices?: StoryRecordedChoice[];
+  unlockedTitleIds?: string[];
+  equippedTitleId?: string | null;
+  unlockedEndings?: StoryPathId[];
+}
+
+export type VillageFacilityId = 'gerbang' | 'pasar' | 'akademi' | 'bengkel' | 'kuil';
+
+export interface VillageDevelopmentState {
+  facilities: Record<VillageFacilityId, number>;
+  totalGoldDonated: number;
+  totalTpDonated: number;
+}
+
+export type WeaponMasteryCategory = 'pedang' | 'kunai' | 'tombak' | 'sabit_kipas';
+
+export type AdvancedPassiveId =
+  | 'aliran_chakra'
+  | 'langkah_bayangan'
+  | 'insting_pemburu'
+  | 'tekad_baja'
+  | 'kritis_mematikan';
+
+export interface AdvancedTrainingState {
+  weaponMastery: Record<WeaponMasteryCategory, number>;
+  passiveLevels: Record<AdvancedPassiveId, number>;
+  jutsuMastery: Record<string, number>;
+}
+
+export interface HuntingResearchState {
+  branchLevels: Record<ElementType, number>;
+  unlockedExclusiveHuntIds: string[];
+  clearedExclusiveHuntIds: string[];
+}
+
+export type ResidenceRoomId = 'utama' | 'dojo' | 'galeri';
+
+export interface ResidenceFurniturePlacement {
+  uid: string;
+  furnitureId: string;
+  roomId: ResidenceRoomId;
+  gx: number;
+  gy: number;
+  flipped?: boolean;
+}
+
+export interface ResidenceState {
+  houseTier: number; // 0..4
+  ownedFurnitureIds: string[];
+  placedFurnitureIds: string[];
+  displayedTrophyIds: string[];
+  /** Sims Social-style isometric room customization */
+  activeRoomId?: ResidenceRoomId;
+  placements?: ResidenceFurniturePlacement[];
+  ownedWallpaperIds?: string[];
+  equippedWallpaperId?: string;
+  ownedFloorIds?: string[];
+  equippedFloorId?: string;
+  ownedWindowIds?: string[];
+  equippedWindowId?: string;
+  comfortMood?: number; // 0..100
+  lastComfortDay?: string;
+}
+
+export interface ActiveOnsenBuff {
+  bathId: string;
+  name: string;
+  remainingBattles: number;
+  defPct: number;
+  xpPct: number;
+  hpRegenPct: number;
+  cpRegenPct: number;
+}
+
+export interface ActiveRamenBuff {
+  mealId: string;
+  name: string;
+  remainingBattles: number;
+  atkPct: number;
+  critPct: number;
+  hpPct: number;
+  monsterDmgPct: number;
+  luckBonus: number;
+}
+
+export interface HerbGardenPlotState {
+  plotIndex: number;
+  seedId: string | null;
+  plantedAt: number;
+  growthBonusSec: number;
+}
+
+export interface KoiPondState {
+  tier: number; // 0..3
+  feedCount: number;
+  lastHarvestAt: number;
+  totalScalesHarvested: number;
+}
+
+export interface VillageLifeState {
+  onsen: {
+    lastFreeSoakDay: string | null;
+    totalSoaks: number;
+    activeBuff: ActiveOnsenBuff | null;
+  };
+  ramen: {
+    mealsEaten: number;
+    activeBuff: ActiveRamenBuff | null;
+  };
+  garden: {
+    unlockedPlots: number; // 3..6
+    plots: HerbGardenPlotState[];
+    totalHarvested: number;
+    koiPond: KoiPondState;
+  };
+  merchant: {
+    dayKey: string;
+    refreshCount: number;
+    purchasedOfferIds: string[];
+  };
+  events: {
+    eventCycleKey: string;
+    progress: {
+      battlesWon: number;
+      bossesSlain: number;
+      herbsHarvested: number;
+      goldSpentVillage: number;
+    };
+    claimedMilestoneIds: string[];
+  };
+}
+
+export interface CosmeticsState {
+  ownedWeaponAuraIds: string[];
+  equippedWeaponAuraId: string | null;
+  ownedEmoteIds: string[];
+  ownedCosmeticTitleIds: string[];
+  equippedCosmeticTitleId: string | null;
 }
 
 export interface NinjaProfile {
@@ -767,6 +953,20 @@ export interface NinjaProfile {
   modularLoadout?: ModularLoadoutState;
   /** Bad-luck protection counter: increments when no Epik/Legendaris drops, resets on high-tier drop */
   lootPityStreak?: number;
+  /** Donasi & Pembangunan 5 Fasilitas Desa (Gold + TP sink + visual map evolution) */
+  villageDev?: VillageDevelopmentState;
+  /** Kualitas Gear (0: Standar .. 4: Legenda) yang ditingkatkan dengan Gold */
+  equipmentQuality?: Record<string, number>;
+  /** Latihan Lanjutan TP: Weapon Mastery, Skill Pasif, & Jutsu Mastery */
+  advancedTraining?: AdvancedTrainingState;
+  /** Investasi Riset Monster & Kontrak Ekspedisi Eksklusif Balai Perburuan */
+  huntingResearch?: HuntingResearchState;
+  /** Kediaman Pribadi: Tipe Rumah, Furnitur, Dekorasi & Pajangan Trofi */
+  residence?: ResidenceState;
+  /** Butik Kosmetik: Aura Skin Senjata, Emote Karakter, & Gelar Eksklusif */
+  cosmetics?: CosmeticsState;
+  /** Aktivitas Desa Baru: Pemandian Onsen, Kedai Ramen, Kebun Herbal & Koi, Pedagang & Event */
+  villageLife?: VillageLifeState;
 }
 
 export interface ComputedStats {
@@ -877,6 +1077,7 @@ export interface BattleUnit {
   spriteScale?: number;
   hdPortraitUrl?: string;
   classicSpriteUrl?: string;
+  mythicBossVisualId?: MythicBossVisualId;
   monsterRigSpecies?: MonsterRigSpecies;
   monsterSize?: 'small' | 'large';
   breakablePartLabel?: string;
@@ -907,7 +1108,12 @@ export type BattleSourceKind =
   | { type: 'arena'; opponentId: string; mode: '1v1' | '3v3' }
   | { type: 'exam'; examKind: 'chunin' | 'jounin'; stage: 2 | 3 }
   | { type: 'tower'; floor: number }
-  | { type: 'story'; chapterId: string };
+  | {
+      type: 'story';
+      chapterId: string;
+      difficulty?: StoryDifficulty;
+      contractIds?: StoryChallengeContractId[];
+    };
 
 export interface BattleConfig {
   title: string;
@@ -998,6 +1204,11 @@ export interface BattleResultSummary {
   examPromotedTo?: NinjaRank;
   examStageCleared?: number;
   storyChapterCleared?: string;
+  storyDifficulty?: StoryDifficulty;
+  storyGrade?: StoryMasteryGrade;
+  storyContractsCount?: number;
+  unlockedStoryTitleNames?: string[];
+  storyEndingUnlocked?: StoryPathId;
   kageCandidateUnlockedNow?: boolean;
   kageCrownedNow?: boolean;
   partsBrokenCount?: number;
@@ -1048,4 +1259,9 @@ export type VillageBuildingId =
   | 'menara'
   | 'ensiklopedia'
   | 'profil'
-  | 'rumah';
+  | 'rumah'
+  | 'desa'
+  | 'onsen'
+  | 'ramen'
+  | 'kebun'
+  | 'pedagang';

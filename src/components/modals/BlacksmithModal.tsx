@@ -11,6 +11,7 @@ import {
   BLOODLINE_BY_ID,
   EQUIPMENT_CATALOG,
   MATERIAL_BY_ID,
+  isEquipmentAllowedForGender,
 } from '../../game/catalog';
 import {
   CUSTOM_ARMOR_MODELS,
@@ -31,6 +32,13 @@ import {
   getEnhancedEquipmentStats,
   getEquipmentPlusLevel,
 } from '../../game/reincarnationSystem';
+import {
+  MAX_EQUIPMENT_QUALITY_TIER,
+  applyForgeGoldDiscount,
+  getEquipmentQualityMeta,
+  getEquipmentQualityTier,
+  getEquipmentQualityUpgradeCost,
+} from '../../game/villageEconomySystem';
 import { soundFx } from '../../game/sound';
 import type { EquipmentDef, NinjaProfile } from '../../game/types';
 import { EquipmentItemIcon } from '../sprites/EquipmentItemIcon';
@@ -102,9 +110,10 @@ export const BlacksmithModal: React.FC<BlacksmithModalProps> = ({
       EQUIPMENT_CATALOG.filter(
         (e) =>
           e.source === 'boss' &&
-          (e.slot === 'badan' || e.slot === 'senjata' || e.slot === 'aksesori')
+          (e.slot === 'badan' || e.slot === 'senjata' || e.slot === 'aksesori') &&
+          isEquipmentAllowedForGender(e, profile.appearance.gender)
       ),
-    []
+    [profile.appearance.gender]
   );
 
   const gearVisuals = useMemo(() => resolvePlayerEquipmentVisuals(profile), [profile]);
@@ -117,12 +126,17 @@ export const BlacksmithModal: React.FC<BlacksmithModalProps> = ({
         .filter(
           (eq): eq is EquipmentDef =>
             eq !== undefined &&
-            (eq.slot === 'badan' || eq.slot === 'senjata' || eq.slot === 'aksesori')
+            (eq.slot === 'badan' || eq.slot === 'senjata' || eq.slot === 'aksesori') &&
+            isEquipmentAllowedForGender(eq, profile.appearance.gender)
         ),
     [profile]
   );
 
   const equipOwned = (eq: EquipmentDef) => {
+    if (!isEquipmentAllowedForGender(eq, profile.appearance.gender)) {
+      soundFx.playError();
+      return;
+    }
     soundFx.playEquip();
     onUpdateProfile({
       ...profile,
@@ -140,8 +154,13 @@ export const BlacksmithModal: React.FC<BlacksmithModalProps> = ({
   };
 
   const craftMonsterEquipment = (eq: EquipmentDef) => {
+    if (!isEquipmentAllowedForGender(eq, profile.appearance.gender)) {
+      soundFx.playError();
+      return;
+    }
     if (profile.ownedEquipmentIds.includes(eq.id)) return;
-    if (profile.gold < eq.priceGold || profile.level < eq.minLevel) return;
+    const forgePrice = applyForgeGoldDiscount(eq.priceGold, profile);
+    if (profile.gold < forgePrice || profile.level < eq.minLevel) return;
     const recipe = eq.craftRecipe ?? [];
     if (!recipe.every((r) => (profile.materials[r.materialId] ?? 0) >= r.count)) return;
 
@@ -153,7 +172,7 @@ export const BlacksmithModal: React.FC<BlacksmithModalProps> = ({
     soundFx.playForge();
     onUpdateProfile({
       ...profile,
-      gold: profile.gold - eq.priceGold,
+      gold: profile.gold - forgePrice,
       materials: nextMaterials,
       ownedEquipmentIds: [...profile.ownedEquipmentIds, eq.id],
       equipped: {
@@ -180,7 +199,7 @@ export const BlacksmithModal: React.FC<BlacksmithModalProps> = ({
 
   const handleForgeCustomDesign = () => {
     if (!canForgeCustom) return;
-    const created = buildCustomEquipmentDef(draft);
+    const created = buildCustomEquipmentDef(draft, profile.appearance.gender);
     const nextMaterials = { ...profile.materials };
     for (const m of catalyst.materials) {
       nextMaterials[m.materialId] = (nextMaterials[m.materialId] ?? 0) - m.count;
@@ -222,7 +241,10 @@ export const BlacksmithModal: React.FC<BlacksmithModalProps> = ({
 
   const enhanceEquipment = (eq: EquipmentDef, qty: number) => {
     const currentPlus = getEquipmentPlusLevel(profile, eq.id);
-    const totalCost = getBulkEquipmentEnhanceCost(eq, currentPlus, qty);
+    const totalCost = applyForgeGoldDiscount(
+      getBulkEquipmentEnhanceCost(eq, currentPlus, qty),
+      profile
+    );
     if (profile.gold < totalCost) return;
     const nextPlus = currentPlus + qty;
     soundFx.playForge();
@@ -238,6 +260,35 @@ export const BlacksmithModal: React.FC<BlacksmithModalProps> = ({
     pushToast({
       title: `Tempa Berhasil: ${eq.name} +${nextPlus}`,
       description: 'Stat perlengkapan meningkat permanen.',
+      tone: 'levelup',
+    });
+  };
+
+  const upgradeEquipmentQuality = (eq: EquipmentDef) => {
+    const currentTier = getEquipmentQualityTier(profile, eq.id);
+    if (currentTier >= MAX_EQUIPMENT_QUALITY_TIER) return;
+    const cost = getEquipmentQualityUpgradeCost(eq, currentTier, profile);
+    if (profile.gold < cost) {
+      soundFx.playError();
+      return;
+    }
+    const nextTier = currentTier + 1;
+    const nextMeta = getEquipmentQualityMeta(nextTier);
+    soundFx.playLevelUp();
+    onUpdateProfile({
+      ...profile,
+      gold: profile.gold - cost,
+      equipmentQuality: {
+        ...(profile.equipmentQuality ?? {}),
+        [eq.id]: nextTier,
+      },
+    });
+    setFeedback(
+      `Kualitas ${eq.name} naik ke ${nextMeta.name} (${Math.round(nextMeta.statMultiplier * 100)}% stat)!`
+    );
+    pushToast({
+      title: `Kualitas Naik: ${nextMeta.name}!`,
+      description: `${eq.name} kini bertingkat ${nextMeta.name} dengan pengganda stat permanen.`,
       tone: 'levelup',
     });
   };
@@ -267,7 +318,7 @@ export const BlacksmithModal: React.FC<BlacksmithModalProps> = ({
           [
             { id: 'monster', label: 'Tempa Set Monster', icon: Skull },
             { id: 'atelier', label: 'Atelier Desain Kustom', icon: Paintbrush },
-            { id: 'tempa', label: 'Tempa +∞ Pandai Besi', icon: Hammer },
+            { id: 'tempa', label: 'Tempa & Kualitas', icon: Hammer },
           ] as {
             id: BlacksmithTab;
             label: string;
@@ -557,13 +608,17 @@ export const BlacksmithModal: React.FC<BlacksmithModalProps> = ({
                   <ShinobiSprite
                     appearance={{
                       ...gearVisuals.appearance,
+                      ninjaSagaCostumeId:
+                        draft.slot === 'badan' ? undefined : gearVisuals.appearance.ninjaSagaCostumeId,
                       armorStyle:
                         draft.slot === 'badan' ? draft.armorModel : gearVisuals.appearance.armorStyle,
                     }}
+                    bodyEquipmentId={draft.slot === 'badan' ? undefined : gearVisuals.bodyEquipmentId}
                     element={profile.primaryElement}
                     outfitPrimary={draft.slot === 'badan' ? draft.primaryColor : gearVisuals.outfitPrimary}
                     outfitAccent={draft.slot === 'badan' ? draft.accentColor : gearVisuals.outfitAccent}
                     outfitAuraColor={draft.slot === 'badan' ? draft.auraColor : gearVisuals.outfitAuraColor}
+                    weaponId={draft.slot === 'senjata' ? undefined : gearVisuals.weaponId}
                     weaponStyle={draft.slot === 'senjata' ? draft.weaponModel : gearVisuals.weaponStyle}
                     weaponPrimaryColor={
                       draft.slot === 'senjata' ? draft.primaryColor : gearVisuals.weaponPrimaryColor
@@ -724,6 +779,7 @@ export const BlacksmithModal: React.FC<BlacksmithModalProps> = ({
             profile={profile}
             ownedGear={forgeableOwnedGear}
             onEnhance={enhanceEquipment}
+            onUpgradeQuality={upgradeEquipmentQuality}
             onEquip={equipOwned}
           />
         </div>

@@ -92,31 +92,35 @@ export const ParticleBurst: React.FC<ParticleBurstProps> = ({
           className="absolute -translate-x-1/2 -translate-y-1/2"
         >
           {p.shape === 'spark' ? (
-            <svg width={p.size * 2} height={p.size} viewBox="0 0 20 10">
-              <polygon
-                points="0,5 12,1 20,5 12,9"
+            /* Tapered Calligraphic Brush Stroke Fleck */
+            <svg width={p.size * 2.4} height={p.size * 1.1} viewBox="0 0 24 11">
+              <path
+                d="M1 5.5 C7 1.2, 16 1.8, 23 5.5 C16 9.2, 7 9.8, 1 5.5 Z"
                 fill={p.color}
-                stroke="#1E1612"
-                strokeWidth="1.4"
+                stroke="#100A16"
+                strokeWidth="1.3"
               />
             </svg>
           ) : p.shape === 'shard' ? (
-            <div
-              style={{
-                width: p.size,
-                height: p.size,
-                backgroundColor: p.color,
-              }}
-              className="rotate-45 border border-[#1E1612]"
-            />
+            /* Sumi-E Shibuki Teardrop Ink Splatter */
+            <svg width={p.size * 1.8} height={p.size} viewBox="0 0 18 10">
+              <path
+                d="M1 5 Q8 0.5 16 5 Q8 9.5 1 5 Z"
+                fill="#100A16"
+                opacity="0.92"
+              />
+              <ellipse cx="10" cy="5" rx="3.4" ry="1.8" fill={p.color} />
+            </svg>
           ) : (
+            /* Organic Sumi-Ink Droplet */
             <div
               style={{
-                width: p.size,
-                height: p.size,
-                backgroundColor: p.color,
+                width: p.size * 1.35,
+                height: p.size * 0.72,
+                backgroundColor: '#100A16',
+                boxShadow: `0 0 0 1px ${p.color}`,
               }}
-              className="rounded-full border border-[#1E1612]"
+              className="rounded-full"
             />
           )}
         </motion.div>
@@ -126,7 +130,7 @@ export const ParticleBurst: React.FC<ParticleBurstProps> = ({
 };
 
 /* ============================================================================
- * 5. Shockwave — Expanding ink-outlined anime shockwave ring
+ * 5. Shockwave — Expanding Sumi-E Enso Brushstroke Shockwave Ring
  * ============================================================================ */
 export interface ShockwaveProps {
   waveKey: number;
@@ -154,23 +158,31 @@ export const Shockwave: React.FC<ShockwaveProps> = ({
       aria-hidden="true"
     >
       <svg viewBox="0 0 120 120" className="h-full w-full overflow-visible">
-        <circle
-          cx="60"
-          cy="60"
-          r="48"
+        {/* Bold Calligraphic Sumi-Ink Outer Enso Arc */}
+        <path
+          d="M60 10 C90 10, 112 34, 110 64 C108 92, 84 112, 56 110 C28 108, 9 84, 11 56 C13 34, 28 18, 48 12"
+          fill="none"
+          stroke="#100A16"
+          strokeWidth="8.5"
+          strokeLinecap="round"
+          opacity="0.88"
+        />
+        {/* Mineral Elemental Inner Pigment Sweep */}
+        <path
+          d="M64 14 C90 16, 108 38, 106 64 C104 88, 82 106, 58 105 C34 104, 15 84, 17 60"
           fill="none"
           stroke={pal.primary}
-          strokeWidth="6"
-          strokeDasharray="24 8 12 6"
+          strokeWidth="4.5"
+          strokeLinecap="round"
         />
-        <circle
-          cx="60"
-          cy="60"
-          r="38"
+        {/* Washi-Parchment Highlight Accent */}
+        <path
+          d="M28 34 C44 16, 74 14, 92 28"
           fill="none"
           stroke={pal.core}
-          strokeWidth="3"
-          opacity="0.9"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          opacity="0.92"
         />
       </svg>
     </div>

@@ -2,7 +2,9 @@ import {
   BLOODLINE_BY_ID,
   ELEMENT_INFO,
   EQUIPMENT_BY_ID,
+  getStarterBodyIdForGender,
   IDLE_ZONE_BY_ID,
+  isEquipmentAllowedForGender,
   NPC_BY_ID,
   PET_BY_ID,
   RANK_ORDER,
@@ -14,6 +16,7 @@ import type {
   ComputedStats,
   ElementType,
   EnemyTemplate,
+  Gender,
   NinjaProfile,
   NinjaRank,
   OwnedPet,
@@ -29,7 +32,11 @@ import {
   getReincarnationBonuses,
   normalizeReincarnationState,
 } from './reincarnationSystem';
-import { createFreshStoryProgress, normalizeStoryProgress } from './storySystem';
+import {
+  createFreshStoryProgress,
+  getStoryTitlePassiveBonuses,
+  normalizeStoryProgress,
+} from './storySystem';
 import { createFreshHuntingProgress, normalizeHuntingProgress } from './huntingSystem';
 import { getEquippedGearPassiveBonuses, resolveEquipmentById } from './customEquipmentSystem';
 import {
@@ -46,20 +53,168 @@ import {
   getNinjaSagaHairShopMeta,
   isFreeClassicHair,
 } from './ninjaSagaAssetCatalog';
+import {
+  computeAdvancedTrainingBonuses,
+  computeHuntingResearchBonuses,
+  computeResidenceBonuses,
+  computeVillageBonuses,
+  createFreshAdvancedTraining,
+  createFreshCosmetics,
+  createFreshHuntingResearch,
+  createFreshResidence,
+  createFreshVillageDev,
+  getEquipmentQualityTier,
+  getEquippedCosmeticTitle,
+  getEquippedWeaponAuraSkin,
+  normalizeAdvancedTraining,
+  normalizeCosmetics,
+  normalizeHuntingResearch,
+  normalizeResidence,
+  normalizeVillageDev,
+} from './villageEconomySystem';
+import { computeVillageLifeCombatBonuses } from './villageLifeSystem';
 
 const STORAGE_KEY = 'legenda_shinobi_offline_saves_v1';
 
 export function xpForNextLevel(level: number): number {
-  return Math.floor(100 * Math.pow(level, 1.48));
+  const lv = Math.max(1, Math.floor(level));
+  return Math.round(240 * Math.pow(lv, 1.52) + (lv - 1) * 55);
 }
 
 export function petXpForNextLevel(level: number): number {
-  return Math.floor(75 * Math.pow(level, 1.38));
+  const lv = Math.max(1, Math.floor(level));
+  return Math.round(135 * Math.pow(lv, 1.48) + (lv - 1) * 35);
+}
+
+export function resolveBestOwnedBodyForGender(
+  profile: Pick<NinjaProfile, 'ownedEquipmentIds' | 'customEquipments'>,
+  gender: Gender
+): string {
+  const starterId = getStarterBodyIdForGender(gender);
+  let bestId = starterId;
+  let bestLevel = -1;
+  for (const id of profile.ownedEquipmentIds ?? []) {
+    const def = resolveEquipmentById(profile, id);
+    if (!def || def.slot !== 'badan') continue;
+    if (!isEquipmentAllowedForGender(def, gender)) continue;
+    if (def.minLevel > bestLevel) {
+      bestLevel = def.minLevel;
+      bestId = def.id;
+    }
+  }
+  return bestId;
+}
+
+export function applyGenderChangeToProfile(
+  profile: NinjaProfile,
+  nextGender: Gender
+): { nextProfile: NinjaProfile; swappedBodyId: string; didSwapBody: boolean } {
+  const starterId = getStarterBodyIdForGender(nextGender);
+  const ownedSet = new Set(profile.ownedEquipmentIds);
+  ownedSet.add(starterId);
+
+  const currentBody = resolveEquipmentById(profile, profile.equipped.badan);
+  const isCurrentValid = Boolean(
+    currentBody &&
+      currentBody.slot === 'badan' &&
+      isEquipmentAllowedForGender(currentBody, nextGender)
+  );
+  const swappedBodyId = isCurrentValid
+    ? profile.equipped.badan
+    : resolveBestOwnedBodyForGender(
+        { ownedEquipmentIds: Array.from(ownedSet), customEquipments: profile.customEquipments },
+        nextGender
+      );
+  ownedSet.add(swappedBodyId);
+
+  const nextBodyDef = resolveEquipmentById(profile, swappedBodyId);
+  const nextCostumeId =
+    nextBodyDef?.ninjaSagaCostumeId ?? getDefaultNinjaSagaCostume(nextGender);
+
+  const nextProfile: NinjaProfile = {
+    ...profile,
+    ownedEquipmentIds: Array.from(ownedSet),
+    equipped: {
+      ...profile.equipped,
+      badan: swappedBodyId,
+    },
+    appearance: {
+      ...profile.appearance,
+      gender: nextGender,
+      ninjaSagaCostumeId: nextCostumeId,
+      ninjaSagaHairId: isFreeClassicHair(profile.appearance.ninjaSagaHairId)
+        ? getDefaultNinjaSagaHair(nextGender)
+        : profile.appearance.ninjaSagaHairId,
+    },
+  };
+
+  return {
+    nextProfile,
+    swappedBodyId,
+    didSwapBody: swappedBodyId !== profile.equipped.badan,
+  };
 }
 
 export function hasRequiredRank(current: NinjaRank, required?: NinjaRank): boolean {
   if (!required) return true;
   return RANK_ORDER[current] >= RANK_ORDER[required];
+}
+
+// ============================================================
+// CLASSIC NINJA SAGA RANK LEVEL CAPS
+// Genin: Lv.30 · Chunin: Lv.60 · Jounin: Lv.100 · Kage: Bebas (∞)
+// ============================================================
+export const RANK_LEVEL_CAP: Record<NinjaRank, number | null> = {
+  Genin: 30,
+  Chunin: 60,
+  Jounin: 100,
+  Kage: null,
+};
+
+export function getRankLevelCap(rank: NinjaRank): number | null {
+  return RANK_LEVEL_CAP[rank] ?? null;
+}
+
+export function isAtRankLevelCap(profile: Pick<NinjaProfile, 'rank' | 'level'>): boolean {
+  const cap = getRankLevelCap(profile.rank);
+  return cap !== null && profile.level >= cap;
+}
+
+export function getNextRankGateInfo(rank: NinjaRank): {
+  cap: number;
+  nextRank: NinjaRank;
+  nextCapLabel: string;
+  actionLabel: string;
+  targetBuilding: 'ujian' | 'kisah';
+} | null {
+  if (rank === 'Genin') {
+    return {
+      cap: 30,
+      nextRank: 'Chunin',
+      nextCapLabel: 'Lv.60',
+      actionLabel: 'Ujian Chunin',
+      targetBuilding: 'ujian',
+    };
+  }
+  if (rank === 'Chunin') {
+    return {
+      cap: 60,
+      nextRank: 'Jounin',
+      nextCapLabel: 'Lv.100',
+      actionLabel: 'Ujian Jounin',
+      targetBuilding: 'ujian',
+    };
+  }
+  if (rank === 'Jounin') {
+    return {
+      cap: 100,
+      nextRank: 'Kage',
+      nextCapLabel: 'Bebas (∞)',
+      actionLabel: 'Raih Gelar Kage',
+      targetBuilding: 'kisah',
+    };
+  }
+  return null;
 }
 
 export function getElementalMultiplier(attacker: ElementType, defender: ElementType): number {
@@ -93,6 +248,8 @@ export function createNewNinjaProfile(
       : getDefaultNinjaSagaHair(appearance.gender),
   };
 
+  const starterBodyId = getStarterBodyIdForGender(appearance.gender);
+
   return {
     slotId,
     name: name.trim(),
@@ -120,7 +277,7 @@ export function createNewNinjaProfile(
     equippedJutsuIds: ['tai_tendangan_daun', starterElementJutsu],
     ownedEquipmentIds: [
       'h_ikat_pemula',
-      'b_tunik_pemula',
+      starterBodyId,
       'v_balut_pemula',
       'g_sandal_pemula',
       'w_kunai_besi',
@@ -128,7 +285,7 @@ export function createNewNinjaProfile(
     ownedHairIds: [],
     equipped: {
       kepala: 'h_ikat_pemula',
-      badan: 'b_tunik_pemula',
+      badan: starterBodyId,
       vambrace: 'v_balut_pemula',
       greaves: 'g_sandal_pemula',
       senjata: 'w_kunai_besi',
@@ -169,6 +326,12 @@ export function createNewNinjaProfile(
     storyProgress: createFreshStoryProgress(),
     huntingProgress: createFreshHuntingProgress(),
     customEquipments: [],
+    villageDev: createFreshVillageDev(),
+    equipmentQuality: {},
+    advancedTraining: createFreshAdvancedTraining(),
+    huntingResearch: createFreshHuntingResearch(),
+    residence: createFreshResidence(),
+    cosmetics: createFreshCosmetics(),
   };
 }
 
@@ -181,24 +344,48 @@ export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
   const reinc = getReincarnationBonuses(profile);
   const gearPassives = getEquippedGearPassiveBonuses(profile);
 
-  const bodyStats = getEnhancedEquipmentStats(body, body ? getEquipmentPlusLevel(profile, body.id) : 0);
+  const bodyStats = getEnhancedEquipmentStats(
+    body,
+    body ? getEquipmentPlusLevel(profile, body.id) : 0,
+    body ? getEquipmentQualityTier(profile, body.id) : 0
+  );
   const weaponStats = getEnhancedEquipmentStats(
     weapon,
-    weapon ? getEquipmentPlusLevel(profile, weapon.id) : 0
+    weapon ? getEquipmentPlusLevel(profile, weapon.id) : 0,
+    weapon ? getEquipmentQualityTier(profile, weapon.id) : 0
   );
   const accStats = getEnhancedEquipmentStats(
     accessory,
-    accessory ? getEquipmentPlusLevel(profile, accessory.id) : 0
+    accessory ? getEquipmentPlusLevel(profile, accessory.id) : 0,
+    accessory ? getEquipmentQualityTier(profile, accessory.id) : 0
   );
+
+  const villageBonuses = computeVillageBonuses(profile);
+  const advTraining = computeAdvancedTrainingBonuses(profile, weapon);
+  const residenceBonuses = computeResidenceBonuses(profile);
+  const villageLifeBonuses = computeVillageLifeCombatBonuses(profile);
+  const cosmeticTitle = getEquippedCosmeticTitle(profile);
 
   const hairShopMeta = getNinjaSagaHairShopMeta(profile.appearance.ninjaSagaHairId);
 
   const gearDmg =
-    bodyStats.bonusDamage + weaponStats.bonusDamage + accStats.bonusDamage + (hairShopMeta?.bonusDamage ?? 0);
+    bodyStats.bonusDamage +
+    weaponStats.bonusDamage +
+    accStats.bonusDamage +
+    (hairShopMeta?.bonusDamage ?? 0) +
+    residenceBonuses.atkFlat;
   const gearHp =
-    bodyStats.bonusMaxHp + weaponStats.bonusMaxHp + accStats.bonusMaxHp + (hairShopMeta?.bonusMaxHp ?? 0);
+    bodyStats.bonusMaxHp +
+    weaponStats.bonusMaxHp +
+    accStats.bonusMaxHp +
+    (hairShopMeta?.bonusMaxHp ?? 0) +
+    residenceBonuses.hpFlat;
   const gearCp =
-    bodyStats.bonusMaxCp + weaponStats.bonusMaxCp + accStats.bonusMaxCp + (hairShopMeta?.bonusMaxCp ?? 0);
+    bodyStats.bonusMaxCp +
+    weaponStats.bonusMaxCp +
+    accStats.bonusMaxCp +
+    (hairShopMeta?.bonusMaxCp ?? 0) +
+    residenceBonuses.cpFlat;
   const gearCrit =
     bodyStats.bonusCrit + weaponStats.bonusCrit + accStats.bonusCrit + (hairShopMeta?.bonusCrit ?? 0);
   const gearDodge =
@@ -225,18 +412,35 @@ export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
     : null;
   const activePetSpecies = activeOwnedPet ? PET_BY_ID[activeOwnedPet.speciesId] ?? null : null;
   const petOwnerBonus = getPetOwnerPassiveBonuses(activePetSpecies, activeOwnedPet);
+  const storyTitleBonus = getStoryTitlePassiveBonuses(profile);
 
   const baseHp = 130 + (profile.level - 1) * 34 + profile.attributes.tanah * 18 + gearHp;
   const maxHp = Math.round(
     baseHp *
-      (1 + ((bloodline?.bonusHpPercent ?? 0) + gearPassives.maxHpPct + (petOwnerBonus?.maxHpPct ?? 0)) / 100) *
+      (1 +
+        ((bloodline?.bonusHpPercent ?? 0) +
+          gearPassives.maxHpPct +
+          (petOwnerBonus?.maxHpPct ?? 0) +
+          storyTitleBonus.hpPct +
+          villageBonuses.hpPct +
+          residenceBonuses.hpPct +
+          villageLifeBonuses.hpPct +
+          (cosmeticTitle?.hpPct ?? 0)) /
+          100) *
       (1 + reinc.hpPct / 100)
   );
 
   const baseCp = 95 + (profile.level - 1) * 20 + profile.attributes.air * 16 + gearCp;
   const maxCp = Math.round(
     baseCp *
-      (1 + (gearPassives.maxCpPct + (petOwnerBonus?.maxCpPct ?? 0)) / 100) *
+      (1 +
+        (gearPassives.maxCpPct +
+          (petOwnerBonus?.maxCpPct ?? 0) +
+          storyTitleBonus.cpPct +
+          villageBonuses.cpPct +
+          advTraining.cpPct +
+          residenceBonuses.cpPct) /
+          100) *
       (1 + reinc.cpPct / 100)
   );
 
@@ -247,7 +451,13 @@ export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
         ((bloodline?.bonusDamagePercent ?? 0) +
           talentDamagePct +
           gearPassives.damagePct +
-          (petOwnerBonus?.atkPct ?? 0)) /
+          (petOwnerBonus?.atkPct ?? 0) +
+          storyTitleBonus.atkPct +
+          villageBonuses.atkPct +
+          advTraining.atkPct +
+          residenceBonuses.atkPct +
+          villageLifeBonuses.atkPct +
+          (cosmeticTitle?.atkPct ?? 0)) /
           100) *
       (1 + reinc.atkPct / 100)
   );
@@ -255,7 +465,15 @@ export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
   const baseDef = 6 + (profile.level - 1) * 2.1 + profile.attributes.tanah * 1.9;
   const defense = Math.round(
     baseDef *
-      (1 + (talentDefensePct + gearPassives.defensePct + (petOwnerBonus?.defPct ?? 0)) / 100) *
+      (1 +
+        (talentDefensePct +
+          gearPassives.defensePct +
+          (petOwnerBonus?.defPct ?? 0) +
+          storyTitleBonus.defPct +
+          villageBonuses.defPct +
+          advTraining.defPct +
+          villageLifeBonuses.defPct) /
+          100) *
       (1 + reinc.defPct / 100)
   );
 
@@ -264,7 +482,9 @@ export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
       (profile.level - 1) * 1.1 +
       profile.attributes.angin * 1.4 +
       gearSpeed +
-      (petOwnerBonus?.speedFlat ?? 0)
+      (petOwnerBonus?.speedFlat ?? 0) +
+      storyTitleBonus.speedFlat +
+      advTraining.speedFlat
   );
 
   const critChance = Math.min(
@@ -276,6 +496,11 @@ export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
         gearPassives.critPct +
         (petOwnerBonus?.critPct ?? 0) +
         (bloodline?.bonusCritPercent ?? 0) +
+        storyTitleBonus.critPct +
+        villageBonuses.critPct +
+        advTraining.critPct +
+        residenceBonuses.critPct +
+        villageLifeBonuses.critPct +
         reinc.critPct
     )
   );
@@ -288,15 +513,27 @@ export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
         gearDodge +
         gearPassives.dodgePct +
         (petOwnerBonus?.dodgePct ?? 0) +
-        (bloodline?.bonusDodgePercent ?? 0)
+        (bloodline?.bonusDodgePercent ?? 0) +
+        storyTitleBonus.dodgePct +
+        advTraining.dodgePct
     )
   );
 
   const hpRegenPerTurn = Math.round(
-    (maxHp * (talentHpRegenPct + gearPassives.hpRegenPerTurnPct)) / 100
+    (maxHp *
+      (talentHpRegenPct +
+        gearPassives.hpRegenPerTurnPct +
+        advTraining.hpRegenPct +
+        villageLifeBonuses.hpRegenPct)) /
+      100
   );
   const cpRegenPerTurn = Math.round(
-    (maxCp * (3 + profile.attributes.air * 0.25 + talentCpRegenPct + gearPassives.cpRegenPerTurnPct)) /
+    (maxCp *
+      (3 +
+        profile.attributes.air * 0.25 +
+        talentCpRegenPct +
+        gearPassives.cpRegenPerTurnPct +
+        villageLifeBonuses.cpRegenPct)) /
       100
   );
 
@@ -314,7 +551,7 @@ export function computeNinjaStats(profile: NinjaProfile): ComputedStats {
     poisonChancePct: gearPassives.poisonChancePct,
     stunChancePct: gearPassives.stunChancePct,
     lifestealPct: gearPassives.lifestealPct,
-    cpCostDiscountPct: gearPassives.cpCostDiscountPct,
+    cpCostDiscountPct: Math.min(45, gearPassives.cpCostDiscountPct + advTraining.cpCostDiscountPct),
   };
 }
 
@@ -324,7 +561,11 @@ export function resolvePlayerOutfitColors(profile: NinjaProfile): {
   auraColor?: string;
   armorStyleOverride?: AppearanceConfig['armorStyle'];
 } {
-  const body = resolveEquipmentById(profile, profile.equipped.badan);
+  const rawBody = resolveEquipmentById(profile, profile.equipped.badan);
+  const body =
+    rawBody && isEquipmentAllowedForGender(rawBody, profile.appearance.gender)
+      ? rawBody
+      : EQUIPMENT_BY_ID[getStarterBodyIdForGender(profile.appearance.gender)];
   // Strict 4-Slot Rule: Body (Pakaian Full) uses its own fixed cohesive palette & cut (no customizer sliders).
   const primary = body?.visualPrimaryColor ?? '#28364A';
   const accent = body?.visualAccentColor ?? '#C82318';
@@ -341,7 +582,11 @@ export function resolvePlayerEquipmentVisuals(
   tierOverrides?: GearTierOverrideMap
 ) {
   // Strict 4-Slot Visuals: Kepala (customized), Body Full (equip-only), Senjata (equip-only), & Back Item (buy-only).
-  const body = resolveEquipmentById(profile, profile.equipped.badan);
+  const rawBody = resolveEquipmentById(profile, profile.equipped.badan);
+  const body =
+    rawBody && isEquipmentAllowedForGender(rawBody, profile.appearance.gender)
+      ? rawBody
+      : EQUIPMENT_BY_ID[getStarterBodyIdForGender(profile.appearance.gender)];
   const weapon = resolveEquipmentById(profile, profile.equipped.senjata);
   const accessory = resolveEquipmentById(profile, profile.equipped.aksesori);
   const outfit = resolvePlayerOutfitColors(profile);
@@ -352,7 +597,10 @@ export function resolvePlayerEquipmentVisuals(
   const resolvedOutfitAccent = outfit.accent;
 
   const resolvedCostumeId =
-    body && body.id !== 'b_tunik_pemula' && body.ninjaSagaCostumeId
+    body &&
+    body.id !== 'b_tunik_pemula' &&
+    body.id !== 'b_ns_set_01_1' &&
+    body.ninjaSagaCostumeId
       ? body.ninjaSagaCostumeId
       : getDefaultNinjaSagaCostume(profile.appearance.gender);
 
@@ -375,10 +623,11 @@ export function resolvePlayerEquipmentVisuals(
     ? getEquipmentEnhanceVisualTier(getEquipmentPlusLevel(profile, accessory.id)).auraColor
     : undefined;
 
+  const equippedAuraSkin = getEquippedWeaponAuraSkin(profile);
   const resolvedBodyAura = outfit.auraColor ?? bodyTierAura;
   const resolvedWeaponPrimary = weapon?.visualPrimaryColor;
   const resolvedWeaponAccent = weapon?.visualAccentColor;
-  const resolvedWeaponAura = weapon?.customAuraColor ?? weaponTierAura;
+  const resolvedWeaponAura = equippedAuraSkin?.color ?? weapon?.customAuraColor ?? weaponTierAura;
   const resolvedBackStyle = accessory?.visualBack ?? 'tidak_ada';
   const resolvedBackPrimary = accessory?.visualPrimaryColor;
   const resolvedBackAccent = accessory?.visualAccentColor;
@@ -391,6 +640,7 @@ export function resolvePlayerEquipmentVisuals(
     headgearAccentColor: undefined,
     headgearAuraColor: undefined,
     headgearTier: undefined,
+    bodyEquipmentId: body?.id,
     outfitPrimary: resolvedOutfitPrimary,
     outfitAccent: resolvedOutfitAccent,
     outfitAuraColor: resolvedBodyAura,
@@ -432,6 +682,8 @@ export function buildPlayerBattleUnit(profile: NinjaProfile): BattleUnit {
   const vis = resolvePlayerEquipmentVisuals(profile);
   const bloodline = profile.bloodlineId ? BLOODLINE_BY_ID[profile.bloodlineId] : null;
   const gearPassives = getEquippedGearPassiveBonuses(profile);
+  const advTraining = computeAdvancedTrainingBonuses(profile, vis.weapon);
+  const huntResearch = computeHuntingResearchBonuses(profile);
 
   return {
     uid: 'player',
@@ -489,7 +741,11 @@ export function buildPlayerBattleUnit(profile: NinjaProfile): BattleUnit {
     modularVisuals: vis.modularVisuals,
     bloodlineColor: bloodline?.color,
     reincarnationCount: profile.reincarnation?.count ?? 0,
-    bonusMonsterDamagePct: gearPassives.monsterDamagePct,
+    bonusMonsterDamagePct:
+      gearPassives.monsterDamagePct +
+      advTraining.bossDamagePct +
+      huntResearch.allBossAtkPct +
+      computeVillageLifeCombatBonuses(profile).monsterDmgPct,
     burnChancePct: stats.burnChancePct,
     poisonChancePct: stats.poisonChancePct,
     stunChancePct: stats.stunChancePct,
@@ -647,6 +903,7 @@ export function buildEnemyBattleUnit(template: EnemyTemplate, index: number): Ba
     cannotAttack: template.cannotAttack ?? template.spriteId === 'ene_01',
     hdPortraitUrl: template.hdPortraitUrl,
     classicSpriteUrl: template.classicSpriteUrl,
+    mythicBossVisualId: template.mythicBossVisualId,
     monsterRigSpecies: rigSpecies,
     monsterSize: template.monsterSize ?? (template.isBoss ? 'large' : rigSpecies ? 'small' : undefined),
     breakablePartLabel: template.breakablePartLabel ?? bodyParts?.[0]?.name,
@@ -697,25 +954,56 @@ export function applyXpAndRewards(
   effectiveXp: number;
   effectivePetXp: number;
   effectiveGold: number;
+  hitRankLevelCap: boolean;
+  rankLevelCap: number | null;
 } {
   const reinc = getReincarnationBonuses(profile);
-  const mult = gains.skipReincarnationBonus ? 1 : 1 + reinc.xpGoldPct / 100;
-  const effectiveXp = Math.round(gains.xp * mult);
-  const effectivePetXp = gains.petXp ? Math.round(gains.petXp * mult) : 0;
-  const effectiveGold = Math.round(gains.gold * mult);
+  const villageBonuses = computeVillageBonuses(profile);
+  const villageLifeBonuses = computeVillageLifeCombatBonuses(profile);
+  const cosmeticTitle = getEquippedCosmeticTitle(profile);
+  const xpMult = gains.skipReincarnationBonus
+    ? 1
+    : 1 + (reinc.xpGoldPct + villageBonuses.missionXpTpPct + villageLifeBonuses.xpPct) / 100;
+  const goldMult = gains.skipReincarnationBonus
+    ? 1
+    : 1 + (reinc.xpGoldPct + villageBonuses.missionGoldPct + (cosmeticTitle?.goldBonusPct ?? 0)) / 100;
+  const tpMult = gains.skipReincarnationBonus
+    ? 1
+    : 1 + villageBonuses.missionXpTpPct / 100;
+  const rawEffectiveXp = Math.round(gains.xp * xpMult);
+  const effectivePetXp = gains.petXp ? Math.round(gains.petXp * xpMult) : 0;
+  const effectiveGold = Math.round(gains.gold * goldMult);
+  const effectiveTp = Math.round(gains.tp * tpMult);
+
+  const rankLevelCap = getRankLevelCap(profile.rank);
+  const wasAlreadyCapped = rankLevelCap !== null && profile.level >= rankLevelCap;
 
   let level = profile.level;
-  let xp = profile.xp + effectiveXp;
+  let xp = wasAlreadyCapped ? 0 : profile.xp + rawEffectiveXp;
   let freeAttr = profile.freeAttributePoints;
   let levelsGained = 0;
 
-  // Unlimited character level progression (safe guard up to 500 level-ups per reward tick)
-  while (xp >= xpForNextLevel(level) && levelsGained < 500) {
+  // Classic Ninja Saga Rank Level Cap: Genin 30, Chunin 60, Jounin 100, Kage unlimited
+  while (
+    xp >= xpForNextLevel(level) &&
+    levelsGained < 500 &&
+    (rankLevelCap === null || level < rankLevelCap)
+  ) {
     xp -= xpForNextLevel(level);
     level += 1;
     freeAttr += 3;
     levelsGained += 1;
   }
+
+  let hitRankLevelCap = false;
+  if (rankLevelCap !== null && level >= rankLevelCap) {
+    if (xp > 0 || (wasAlreadyCapped && rawEffectiveXp > 0)) {
+      hitRankLevelCap = true;
+    }
+    xp = 0;
+  }
+
+  const effectiveXp = wasAlreadyCapped ? 0 : rawEffectiveXp;
 
   let petLevelsGained = 0;
   let petEvolvedNow = false;
@@ -774,7 +1062,7 @@ export function applyXpAndRewards(
     rank,
     freeAttributePoints: freeAttr,
     gold: profile.gold + effectiveGold,
-    tp: profile.tp + gains.tp,
+    tp: profile.tp + effectiveTp,
     secretScrolls: (profile.secretScrolls ?? 0) + Math.max(0, Math.floor(gains.scrolls ?? 0)),
     arenaTrophies: profile.arenaTrophies + (gains.trophies ?? 0),
     arenaPoints,
@@ -792,6 +1080,8 @@ export function applyXpAndRewards(
     effectiveXp,
     effectivePetXp,
     effectiveGold,
+    hitRankLevelCap,
+    rankLevelCap,
   };
 }
 
@@ -802,6 +1092,8 @@ export interface IdlePreviewResult {
   elapsedSeconds: number;
   cappedSeconds: number;
   maxCapHours: number;
+  houseTierName: string;
+  houseOfflineCapHours: number;
   speedMultiplier: number;
   petBonusPct: number;
   npcBonusPct: number;
@@ -827,43 +1119,56 @@ export function getDojoUpgradeCost(currentLevel: number): number {
   return Math.round(lv10Base * Math.pow(1.36, Math.min(lv - 10, 40)) * (1 + Math.max(0, lv - 50) * 0.35));
 }
 
+/** Pemangkasan hadiah Idle -70% agar resource tidak cepat menumpuk & progres aktif tetap utama */
+const IDLE_REBALANCE_MULT = 0.3;
+
 export function calculateIdlePreview(profile: NinjaProfile, nowMs: number = Date.now()): IdlePreviewResult {
   const zone = IDLE_ZONE_BY_ID[profile.idleState.activeZoneId] ?? IDLE_ZONE_BY_ID.idle_boneka;
   const dojoLv = Math.max(1, Math.floor(profile.idleState.dojoLevel));
   const reinc = getReincarnationBonuses(profile);
+  const villageBonuses = computeVillageBonuses(profile);
+  const residenceBonuses = computeResidenceBonuses(profile);
 
-  // Unlimited capacity: starts at 4h, +1h per 2 Dojo levels + Reincarnation Tree offline hours
-  const maxCapHours = 4 + Math.floor((dojoLv - 1) * 0.85) + reinc.idleExtraHours;
+  // Batas jam offline terikat pada Upgrade Rumah Pribadi (2j -> 3j -> 4j -> 6j -> 8j) + bonus prestige maks +2j
+  const houseOfflineCapHours = residenceBonuses.houseTierMeta.offlineCapHours;
+  const maxCapHours = houseOfflineCapHours + Math.min(2, Math.floor(reinc.idleExtraHours * 0.5));
   const maxCapSeconds = maxCapHours * 3600;
 
   const elapsedSeconds = Math.max(0, Math.floor((nowMs - profile.idleState.lastClaimAt) / 1000));
   const cappedSeconds = Math.min(elapsedSeconds, maxCapSeconds);
 
-  const dojoBonusPct = (dojoLv - 1) * 18; // +18% per Dojo level (unlimited!)
+  const dojoBonusPct = Math.min(120, (dojoLv - 1) * 8);
   const activePetSpecies = profile.activePetSpeciesId ? PET_BY_ID[profile.activePetSpeciesId] : null;
   const activeOwnedPet = profile.activePetSpeciesId
     ? profile.ownedPets.find((p) => p.speciesId === profile.activePetSpeciesId) ?? null
     : null;
   const petBonusPct = activePetSpecies
-    ? getPetEffectiveStats(activePetSpecies, activeOwnedPet).idleBonusPercent
+    ? Math.round(getPetEffectiveStats(activePetSpecies, activeOwnedPet).idleBonusPercent * 0.65)
     : 0;
 
   let npcBonusPct = 0;
   for (const npcId of profile.hiredNpcIds) {
     const npc = NPC_BY_ID[npcId];
-    if (npc) npcBonusPct += Math.round(npc.idleBonusPercent * 0.5);
+    if (npc) npcBonusPct += Math.round(npc.idleBonusPercent * 0.3);
   }
-  npcBonusPct = Math.min(80, npcBonusPct);
+  npcBonusPct = Math.min(40, npcBonusPct);
 
-  const reincarnationBonusPct = reinc.idleSpeedPct;
+  const reincarnationBonusPct = Math.round(reinc.idleSpeedPct * 0.5);
   const speedMultiplier =
-    1 + (dojoBonusPct + petBonusPct + npcBonusPct + reincarnationBonusPct) / 100;
-  const xpGoldMult = 1 + reinc.xpGoldPct / 100;
+    1 +
+    (dojoBonusPct +
+      petBonusPct +
+      npcBonusPct +
+      reincarnationBonusPct +
+      Math.round(villageBonuses.idleSpeedPct * 0.5) +
+      residenceBonuses.idleBonusPct) /
+      100;
+  const xpGoldMult = 1 + (reinc.xpGoldPct * 0.4) / 100;
 
-  const xpPerMin = Math.round(zone.xpPerMin * speedMultiplier * xpGoldMult);
-  const goldPerMin = Math.round(zone.goldPerMin * speedMultiplier * xpGoldMult);
-  const tpPerMin = Math.round(zone.tpPerMin * speedMultiplier);
-  const petXpPerMin = Math.round(zone.petXpPerMin * speedMultiplier * xpGoldMult);
+  const xpPerMin = Math.max(1, Math.round(zone.xpPerMin * IDLE_REBALANCE_MULT * speedMultiplier * xpGoldMult));
+  const goldPerMin = Math.max(1, Math.round(zone.goldPerMin * IDLE_REBALANCE_MULT * speedMultiplier * xpGoldMult));
+  const tpPerMin = Math.max(0.5, Math.round(zone.tpPerMin * IDLE_REBALANCE_MULT * speedMultiplier * 10) / 10);
+  const petXpPerMin = Math.max(1, Math.round(zone.petXpPerMin * IDLE_REBALANCE_MULT * speedMultiplier * xpGoldMult));
 
   const minutes = cappedSeconds / 60;
   const pendingXp = Math.floor(minutes * xpPerMin);
@@ -872,8 +1177,9 @@ export function calculateIdlePreview(profile: NinjaProfile, nowMs: number = Date
   const pendingPetXp = profile.activePetSpeciesId ? Math.floor(minutes * petXpPerMin) : 0;
 
   let pendingMaterial: { materialId: string; count: number } | null = null;
-  if (zone.bonusMaterialId && zone.materialDropMinutes && minutes >= zone.materialDropMinutes) {
-    const count = Math.floor(minutes / zone.materialDropMinutes);
+  const scaledMatMinutes = zone.materialDropMinutes ? Math.round(zone.materialDropMinutes * 1.8) : 0;
+  if (zone.bonusMaterialId && scaledMatMinutes > 0 && minutes >= scaledMatMinutes) {
+    const count = Math.floor(minutes / scaledMatMinutes);
     if (count > 0) {
       pendingMaterial = { materialId: zone.bonusMaterialId, count };
     }
@@ -883,6 +1189,8 @@ export function calculateIdlePreview(profile: NinjaProfile, nowMs: number = Date
     elapsedSeconds,
     cappedSeconds,
     maxCapHours,
+    houseTierName: residenceBonuses.houseTierMeta.name,
+    houseOfflineCapHours,
     speedMultiplier,
     petBonusPct,
     npcBonusPct,
@@ -890,7 +1198,7 @@ export function calculateIdlePreview(profile: NinjaProfile, nowMs: number = Date
     reincarnationBonusPct,
     xpPerMin,
     goldPerMin,
-    tpPerMin,
+    tpPerMin: Math.round(tpPerMin * 10) / 10,
     petXpPerMin,
     pendingXp,
     pendingGold,
@@ -961,9 +1269,12 @@ function hydrateProfile(p: NinjaProfile | null | undefined): NinjaProfile | null
     : [];
   const customIdSet = new Set(customEquipments.map((c) => c.id));
 
+  const playerGender: Gender = p.appearance?.gender === 'wanita' ? 'wanita' : 'pria';
+  const starterBodyId = getStarterBodyIdForGender(playerGender);
+
   const starterIds = [
     'h_ikat_pemula',
-    'b_tunik_pemula',
+    starterBodyId,
     'v_balut_pemula',
     'g_sandal_pemula',
     'w_kunai_besi',
@@ -978,18 +1289,30 @@ function hydrateProfile(p: NinjaProfile | null | undefined): NinjaProfile | null
   }
 
   const rawEq = (p.equipped ?? {}) as Record<string, string | undefined>;
-  const validOrDefault = (candidate: string | undefined, slot: 'kepala' | 'badan' | 'vambrace' | 'greaves' | 'senjata', fallback: string) => {
+  const validOrDefault = (
+    candidate: string | undefined,
+    slot: 'kepala' | 'badan' | 'vambrace' | 'greaves' | 'senjata',
+    fallback: string
+  ) => {
     if (!candidate) return fallback;
     const mapped = LEGACY_BODY_ID_MAP[candidate] ?? candidate;
     const def = EQUIPMENT_BY_ID[mapped] ?? customEquipments.find((c) => c.id === mapped);
-    if (def && def.slot === slot) {
+    if (def && def.slot === slot && isEquipmentAllowedForGender(def, playerGender)) {
       migratedOwned.add(mapped);
       return mapped;
     }
     return fallback;
   };
 
-  const equippedBodyId = validOrDefault(rawEq.badan ?? rawEq.kostum, 'badan', 'b_tunik_pemula');
+  const bestGenderBodyFallback = resolveBestOwnedBodyForGender(
+    { ownedEquipmentIds: Array.from(migratedOwned), customEquipments },
+    playerGender
+  );
+  const equippedBodyId = validOrDefault(
+    rawEq.badan ?? rawEq.kostum,
+    'badan',
+    bestGenderBodyFallback
+  );
   const equippedBodyDef =
     EQUIPMENT_BY_ID[equippedBodyId] ?? customEquipments.find((c) => c.id === equippedBodyId);
 
@@ -1000,10 +1323,11 @@ function hydrateProfile(p: NinjaProfile | null | undefined): NinjaProfile | null
 
   const syncedAppearance: AppearanceConfig = {
     ...p.appearance,
+    gender: playerGender,
     ninjaSagaCostumeId:
-      equippedBodyId !== 'b_tunik_pemula' && equippedBodyDef?.ninjaSagaCostumeId
+      equippedBodyId !== starterBodyId && equippedBodyDef?.ninjaSagaCostumeId
         ? equippedBodyDef.ninjaSagaCostumeId
-        : getDefaultNinjaSagaCostume(p.appearance?.gender ?? 'pria'),
+        : getDefaultNinjaSagaCostume(playerGender),
   };
 
   const equippedAccessoryId = (() => {
@@ -1049,6 +1373,12 @@ function hydrateProfile(p: NinjaProfile | null | undefined): NinjaProfile | null
     storyProgress: normalizeStoryProgress(p.storyProgress),
     huntingProgress: normalizeHuntingProgress(p),
     customEquipments,
+    villageDev: normalizeVillageDev(p.villageDev),
+    equipmentQuality: p.equipmentQuality ?? {},
+    advancedTraining: normalizeAdvancedTraining(p.advancedTraining),
+    huntingResearch: normalizeHuntingResearch(p.huntingResearch),
+    residence: normalizeResidence(p.residence),
+    cosmetics: normalizeCosmetics(p.cosmetics),
   };
 }
 

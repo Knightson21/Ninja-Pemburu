@@ -186,7 +186,7 @@ function buildMission(spec: CompactMissionSpec): MissionDef {
   const lv = spec.minLevel;
   const category = spec.category ?? 'peringkat';
 
-  const baseXp = Math.round(68 + lv * 34 + Math.pow(lv, 1.45) * 3.8);
+  const baseXp = Math.round(40 + lv * 18 + Math.pow(lv, 1.5) * 28);
   const baseGold = Math.round(90 + lv * 46 + Math.pow(lv, 1.38) * 5.2);
   const baseTp = Math.round(9 + lv * 2.2 + (spec.rank === 'S' ? 28 : spec.rank === 'A' ? 16 : spec.rank === 'B' ? 8 : 0));
 

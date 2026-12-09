@@ -10,7 +10,10 @@ import {
   calculateIdlePreview,
   formatDurationId,
   getDojoUpgradeCost,
+  getNextRankGateInfo,
+  getRankLevelCap,
   hasRequiredRank,
+  isAtRankLevelCap,
   resolvePlayerEquipmentVisuals,
 } from '../../game/engine';
 import { incrementDailyProgress } from '../../game/dailySystem';
@@ -66,14 +69,15 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
 
     if (!hasAnything && !overrideZoneId) return;
 
-    const { updated, levelsGained, petLevelsGained, petEvolvedNow } = applyXpAndRewards(profile, {
-      xp: latest.pendingXp,
-      petXp: latest.pendingPetXp,
-      gold: latest.pendingGold,
-      tp: latest.pendingTp,
-      skipReincarnationBonus: true,
-      materials: latest.pendingMaterial ? [latest.pendingMaterial] : [],
-    });
+    const { updated, levelsGained, petLevelsGained, petEvolvedNow, hitRankLevelCap, effectiveXp } =
+      applyXpAndRewards(profile, {
+        xp: latest.pendingXp,
+        petXp: latest.pendingPetXp,
+        gold: latest.pendingGold,
+        tp: latest.pendingTp,
+        skipReincarnationBonus: true,
+        materials: latest.pendingMaterial ? [latest.pendingMaterial] : [],
+      });
 
     let nextProfile: NinjaProfile = {
       ...updated,
@@ -100,7 +104,9 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
 
     if (hasAnything) {
       const parts = [
-        `+${latest.pendingXp} XP`,
+        hitRankLevelCap
+          ? `XP Tertahan di Cap Lv.${getRankLevelCap(profile.rank)}`
+          : `+${effectiveXp} XP`,
         `+${latest.pendingGold} Gold`,
         `+${latest.pendingTp} TP`,
       ];
@@ -158,7 +164,7 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
   return (
     <ModalShell
       title="Dojo Latihan & Patroli Idle"
-      subtitle="Progres berjalan otomatis secara real-time maupun saat browser ditutup (100% offline)."
+      subtitle="Latihan pasif seimbang (-70% agar misi & berburu tetap utama). Batas jam offline mengikuti Tier Rumah Pribadi."
       onClose={onClose}
       rightSlot={
         <div className="font-mono-num text-sm font-bold text-[#FDE047]">
@@ -169,6 +175,15 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
       {claimToast && (
         <div className="mb-4 rounded-lg border border-[#15803D] bg-[#EAF7EE] px-4 py-2.5 text-sm font-semibold text-[#14532D]">
           {claimToast}
+        </div>
+      )}
+
+      {isAtRankLevelCap(profile) && (
+        <div className="mb-4 rounded-lg border border-[#D97706] bg-[#FEF3C7] px-4 py-2.5 text-xs font-bold text-[#78350F]">
+          Karaktermu tertahan di batas pangkat {profile.rank} (Lv.{getRankLevelCap(profile.rank)}). XP
+          karakter berhenti sementara hingga kamu menyelesaikan{' '}
+          {getNextRankGateInfo(profile.rank)?.actionLabel ?? 'kenaikan pangkat'}, namun Gold, TP, XP Pet
+          &amp; Material tetap didapat penuh!
         </div>
       )}
 
@@ -218,6 +233,7 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
             />
             {activeOwnedPet && activePetSpecies && (
               <PetSprite
+                petId={activePetSpecies.id}
                 visualType={activePetSpecies.visualType}
                 spriteImageUrl={activePetSpecies.spriteImageUrl}
                 spriteChromaKey={activePetSpecies.spriteChromaKey}
@@ -276,8 +292,11 @@ export const IdleDojoModal: React.FC<IdleDojoModalProps> = ({
                 </span>
               </div>
               <span className="font-mono-num text-xs font-semibold text-[#5C3A21]">
-                Maks Penyimpanan Offline: {preview.maxCapHours} jam ({capProgressPct}%)
+                Kapasitas Offline: {preview.maxCapHours} jam ({capProgressPct}%) · {preview.houseTierName}
               </span>
+            </div>
+            <div className="mt-1 text-[11px] font-medium text-[#7C4A22]">
+              Upgrade Rumah Pribadi untuk memperbesar kapasitas offline (2j → 3j → 4j → 6j → 8j).
             </div>
 
             <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">

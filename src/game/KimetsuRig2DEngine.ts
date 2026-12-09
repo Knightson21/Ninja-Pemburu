@@ -1,3 +1,25 @@
+import {
+  buildRigDebugSnapshot,
+  getCompiledShinobiBodyForOutfitSync,
+  getDyedShinobiBodyTexture,
+  resolveShinobiBodyTemplateId,
+  solveShinobiBodyMeshPose,
+  type SolvedShinobiBodyFrame,
+} from './skinnedShinobiBodyMesh';
+import {
+  getCasBackItemSpriteSync,
+  getCasHeadgearSpriteSync,
+  getCasWeaponSpriteSync,
+  resolveCasShopTorsoEntry,
+} from './casEquipmentAtlas';
+import { renderSumieLayeredBodyComposite } from './sumieCostumeLayering';
+import {
+  drawRigDebugOverlay,
+  getWeaponGripConfig,
+  type CharacterFacing,
+  type RigDebugOptions,
+  type RigDebugSnapshot,
+} from '../character/core/ModularCharacterFramework';
 import type {
   AppearanceConfig,
   ArmorStyleType,
@@ -5,8 +27,10 @@ import type {
   ElementType,
   FaceAccessoryType,
   Gender,
+  GreavesVisualStyle,
   HeadbandStyle,
   HeadgearType,
+  VambraceVisualStyle,
   WeaponVisualStyle,
 } from './types';
 
@@ -34,6 +58,7 @@ export type RigAction = 'idle' | 'run' | 'attack' | 'cast' | 'hit' | 'dodge' | '
 
 export interface RigCharacterSpec {
   appearance: AppearanceConfig;
+  bodyEquipmentId?: string;
   outfitPrimary?: string;
   outfitAccent?: string;
   outfitAuraColor?: string;
@@ -46,6 +71,14 @@ export interface RigCharacterSpec {
   backPrimaryColor?: string;
   backAccentColor?: string;
   backAuraColor?: string;
+  vambraceStyle?: VambraceVisualStyle;
+  vambracePrimaryColor?: string;
+  vambraceAccentColor?: string;
+  vambraceAuraColor?: string;
+  greavesStyle?: GreavesVisualStyle;
+  greavesPrimaryColor?: string;
+  greavesAccentColor?: string;
+  greavesAuraColor?: string;
   element?: ElementType;
   bloodlineColor?: string;
   reincarnationCount?: number;
@@ -560,358 +593,376 @@ export const RIG_ACTION_DURATIONS: Record<
   RigAction,
   { duration: number; loop: boolean; holdLast: boolean }
 > = {
-  idle: { duration: 1.9, loop: true, holdLast: false },
-  run: { duration: 0.5, loop: true, holdLast: false },
-  attack: { duration: 0.52, loop: false, holdLast: false },
-  cast: { duration: 0.84, loop: false, holdLast: false },
-  hit: { duration: 0.44, loop: false, holdLast: false },
-  dodge: { duration: 0.42, loop: false, holdLast: false },
-  win: { duration: 1.25, loop: false, holdLast: true },
-  dead: { duration: 0.68, loop: false, holdLast: true },
+  idle: { duration: 2.45, loop: true, holdLast: false },
+  run: { duration: 0.44, loop: true, holdLast: false },
+  attack: { duration: 0.50, loop: false, holdLast: false },
+  cast: { duration: 0.82, loop: false, holdLast: false },
+  hit: { duration: 0.42, loop: false, holdLast: false },
+  dodge: { duration: 0.40, loop: false, holdLast: false },
+  win: { duration: 1.32, loop: false, holdLast: true },
+  dead: { duration: 0.72, loop: false, holdLast: true },
 };
 
 export const RIG_BONE_KEYFRAMES: Record<RigAction, SixBoneTrack> = {
-  // IDLE: Strict 3/4 standing pose -> gentle athletic breathing & wind ripple
+  // IDLE: Grounded, weighted 19yo martial-arts breathing stance (zero cartoon bounce!)
   idle: [
     { ...STANDING_POSE },
     {
       ...STANDING_POSE,
-      pelvisY: 153.2,
-      torsoTilt: 1.2,
-      headTilt: -1.8,
-      frontShoulder: 14,
-      frontElbow: -65,
-      rearShoulder: -26,
-      hairSway: 3,
-      haoriBillow: 3,
-      bandWave: 5,
-      vfxPhase: 1.05,
-    },
-    {
-      ...STANDING_POSE,
-      pelvisY: 152.2,
-      torsoTilt: 0.5,
-      headTilt: -2.4,
-      frontKnee: 11,
-      rearKnee: 15,
-      frontShoulder: 12,
-      frontElbow: -68,
-      rearShoulder: -28,
-      hairSway: 5.5,
-      haoriBillow: 5,
-      bandWave: 9,
-      backLag: 2,
-      vfxPhase: 2.1,
-    },
-    {
-      ...STANDING_POSE,
-      pelvisY: 152.6,
-      torsoTilt: 1.0,
-      headTilt: -1.5,
-      frontShoulder: 13.5,
-      frontElbow: -66,
-      hairSway: 6,
-      haoriBillow: 5.5,
-      bandWave: 11,
-      backLag: 2.5,
-      vfxPhase: 3.15,
-    },
-    {
-      ...STANDING_POSE,
       pelvisY: 153.6,
-      torsoTilt: 1.8,
-      headTilt: -0.6,
-      frontShoulder: 15.5,
-      frontElbow: -63,
-      hairSway: 2.5,
-      haoriBillow: 2.5,
-      bandWave: 4,
-      vfxPhase: 4.2,
-    },
-    {
-      ...STANDING_POSE,
-      pelvisY: 154.5,
-      torsoTilt: 2.4,
-      headTilt: -0.2,
-      frontKnee: 16,
-      rearKnee: 20,
-      frontShoulder: 17,
-      frontElbow: -60,
-      hairSway: -1,
-      haoriBillow: -1,
-      bandWave: -2,
-      vfxPhase: 5.25,
-    },
-  ],
-
-  // RUN: Authentic 2-beat Shinobi sprint with real scissoring legs, knee bend & sweeping arms!
-  run: [
-    {
-      ...STANDING_POSE,
-      rootDx: 4,
-      pelvisY: 159,
-      torsoTilt: 22,
-      headTilt: -14,
-      frontHip: -36,
-      frontKnee: 22,
-      rearHip: 34,
-      rearKnee: 46,
-      frontShoulder: 46,
-      frontElbow: -28,
-      frontWrist: 26,
-      rearShoulder: -42,
-      rearElbow: -48,
-      hairSway: -16,
-      haoriBillow: -22,
-      bandWave: -24,
-      backLag: -16,
-      dustPuff: 0.9,
-      vfxPhase: 0.0,
-    },
-    {
-      ...STANDING_POSE,
-      rootDx: 10,
-      pelvisY: 150,
-      torsoTilt: 25,
-      headTilt: -16,
-      frontHip: -10,
-      frontKnee: 56,
-      rearHip: 8,
-      rearKnee: 64,
-      frontShoulder: 54,
-      frontElbow: -22,
-      frontWrist: 32,
-      rearShoulder: -16,
-      rearElbow: -62,
-      hairSway: -22,
-      haoriBillow: -28,
-      bandWave: -30,
-      backLag: -20,
-      dustPuff: 0.3,
+      torsoTilt: 1.5,
+      headTilt: -1.4,
+      frontKnee: 13.5,
+      rearKnee: 17.5,
+      frontShoulder: 15.0,
+      frontElbow: -63.5,
+      rearShoulder: -25.0,
+      hairSway: 1.8,
+      haoriBillow: 2.0,
+      bandWave: 3.2,
       vfxPhase: 1.05,
     },
     {
       ...STANDING_POSE,
-      rootDx: 12,
-      pelvisY: 153,
-      torsoTilt: 24,
-      headTilt: -15,
-      frontHip: 26,
-      frontKnee: 42,
-      rearHip: -32,
-      rearKnee: 24,
-      frontShoulder: 50,
-      frontElbow: -25,
-      frontWrist: 30,
-      rearShoulder: 18,
-      rearElbow: -54,
-      hairSway: -20,
-      haoriBillow: -26,
-      bandWave: -28,
-      backLag: -18,
+      pelvisY: 153.1,
+      torsoTilt: 1.0,
+      headTilt: -1.8,
+      frontKnee: 12.8,
+      rearKnee: 16.8,
+      frontShoulder: 14.0,
+      frontElbow: -65.0,
+      rearShoulder: -26.0,
+      hairSway: 3.2,
+      haoriBillow: 3.4,
+      bandWave: 5.5,
+      backLag: 1.2,
       vfxPhase: 2.1,
     },
     {
       ...STANDING_POSE,
-      rootDx: 5,
-      pelvisY: 159,
-      torsoTilt: 22,
-      headTilt: -14,
-      frontHip: 36,
-      frontKnee: 48,
-      rearHip: -38,
-      rearKnee: 20,
-      frontShoulder: 44,
-      frontElbow: -30,
-      frontWrist: 24,
-      rearShoulder: 36,
-      rearElbow: -42,
-      hairSway: -15,
-      haoriBillow: -21,
-      bandWave: -22,
-      backLag: -15,
-      dustPuff: 0.92,
+      pelvisY: 153.4,
+      torsoTilt: 1.3,
+      headTilt: -1.3,
+      frontShoulder: 14.6,
+      frontElbow: -64.0,
+      hairSway: 3.4,
+      haoriBillow: 3.6,
+      bandWave: 6.0,
+      backLag: 1.4,
       vfxPhase: 3.15,
     },
     {
       ...STANDING_POSE,
-      rootDx: 10,
-      pelvisY: 149,
-      torsoTilt: 25,
-      headTilt: -16,
-      frontHip: 10,
-      frontKnee: 68,
-      rearHip: -10,
-      rearKnee: 54,
-      frontShoulder: 55,
-      frontElbow: -20,
-      frontWrist: 34,
-      rearShoulder: 8,
-      rearElbow: -60,
-      hairSway: -23,
-      haoriBillow: -29,
-      bandWave: -32,
-      backLag: -21,
-      dustPuff: 0.35,
+      pelvisY: 153.9,
+      torsoTilt: 1.9,
+      headTilt: -0.8,
+      frontShoulder: 15.6,
+      frontElbow: -62.5,
+      hairSway: 1.6,
+      haoriBillow: 1.8,
+      bandWave: 2.6,
       vfxPhase: 4.2,
     },
     {
       ...STANDING_POSE,
-      rootDx: 8,
-      pelvisY: 154,
-      torsoTilt: 23,
-      headTilt: -15,
-      frontHip: -24,
-      frontKnee: 36,
-      rearHip: 26,
-      rearKnee: 38,
-      frontShoulder: 48,
-      frontElbow: -26,
-      frontWrist: 28,
-      rearShoulder: -24,
-      rearElbow: -50,
-      hairSway: -18,
-      haoriBillow: -24,
-      bandWave: -26,
-      backLag: -17,
+      pelvisY: 154.2,
+      torsoTilt: 2.2,
+      headTilt: -0.6,
+      frontKnee: 14.8,
+      rearKnee: 18.6,
+      frontShoulder: 16.4,
+      frontElbow: -61.2,
+      hairSway: -0.4,
+      haoriBillow: -0.5,
+      bandWave: -0.8,
       vfxPhase: 5.25,
     },
   ],
 
-  // ATTACK: Coiled anticipation -> explosive breathing slash lunge -> full follow-through -> stance recover
-  attack: [
-    // F1: Coiled windup (weapon raised high back, knees bent)
+  // RUN: Authentic Low-Leaning Naruto-Run! Steep 34° forward torso lean, eyes locked straight ahead,
+  // BOTH arms swept aerodynamically back behind the hips, and full 6-phase scissoring shinobi sprint legs!
+  run: [
+    // F1: Front foot contact strike (low centre of gravity, rear leg extended back)
     {
       ...STANDING_POSE,
-      rootDx: -12,
+      rootDx: 6,
       pelvisY: 162,
-      torsoTilt: -14,
-      headTilt: 8,
-      frontHip: 26,
-      frontKnee: 38,
-      rearHip: -22,
-      rearKnee: 34,
-      frontShoulder: 132,
-      frontElbow: -56,
-      frontWrist: -36,
-      rearShoulder: -48,
-      rearElbow: -64,
-      hairSway: 12,
-      haoriBillow: 14,
-      bandWave: 16,
-      backLag: 12,
-      dustPuff: 0.4,
+      torsoTilt: 33,
+      headTilt: -24,
+      frontHip: -48,
+      frontKnee: 24,
+      rearHip: 44,
+      rearKnee: 52,
+      frontShoulder: 66,
+      frontElbow: -16,
+      frontWrist: 28,
+      rearShoulder: 74,
+      rearElbow: -18,
+      hairSway: -26,
+      haoriBillow: -30,
+      bandWave: -34,
+      backLag: -22,
+      dustPuff: 0.95,
       expression: 'fierce',
       vfxPhase: 0.0,
     },
-    // F2: Explosive burst lunge + initial blade whip
+    // F2: Front drive-under / passing (rear heel folded sharply up toward hip)
+    {
+      ...STANDING_POSE,
+      rootDx: 10,
+      pelvisY: 155,
+      torsoTilt: 36,
+      headTilt: -27,
+      frontHip: -14,
+      frontKnee: 56,
+      rearHip: 10,
+      rearKnee: 84,
+      frontShoulder: 72,
+      frontElbow: -14,
+      frontWrist: 32,
+      rearShoulder: 80,
+      rearElbow: -16,
+      hairSway: -30,
+      haoriBillow: -35,
+      bandWave: -38,
+      backLag: -25,
+      dustPuff: 0.35,
+      expression: 'fierce',
+      vfxPhase: 1.05,
+    },
+    // F3: Explosive sprint flight push-off (rear knee whipping forward, front leg driving back)
+    {
+      ...STANDING_POSE,
+      rootDx: 13,
+      pelvisY: 149,
+      torsoTilt: 35,
+      headTilt: -26,
+      frontHip: 34,
+      frontKnee: 46,
+      rearHip: -38,
+      rearKnee: 36,
+      frontShoulder: 70,
+      frontElbow: -16,
+      frontWrist: 30,
+      rearShoulder: 76,
+      rearElbow: -18,
+      hairSway: -28,
+      haoriBillow: -33,
+      bandWave: -36,
+      backLag: -24,
+      dustPuff: 0.1,
+      expression: 'fierce',
+      vfxPhase: 2.1,
+    },
+    // F4: Rear foot contact strike (mirror phase of F1 for silky 2-beat cadence)
+    {
+      ...STANDING_POSE,
+      rootDx: 6,
+      pelvisY: 162,
+      torsoTilt: 33,
+      headTilt: -24,
+      frontHip: 46,
+      frontKnee: 54,
+      rearHip: -48,
+      rearKnee: 22,
+      frontShoulder: 64,
+      frontElbow: -18,
+      frontWrist: 26,
+      rearShoulder: 72,
+      rearElbow: -20,
+      hairSway: -25,
+      haoriBillow: -29,
+      bandWave: -33,
+      backLag: -21,
+      dustPuff: 0.95,
+      expression: 'fierce',
+      vfxPhase: 3.15,
+    },
+    // F5: Rear drive-under / passing (front heel kicked high cleanly)
+    {
+      ...STANDING_POSE,
+      rootDx: 10,
+      pelvisY: 155,
+      torsoTilt: 36,
+      headTilt: -27,
+      frontHip: 12,
+      frontKnee: 86,
+      rearHip: -14,
+      rearKnee: 56,
+      frontShoulder: 74,
+      frontElbow: -14,
+      frontWrist: 34,
+      rearShoulder: 82,
+      rearElbow: -16,
+      hairSway: -31,
+      haoriBillow: -36,
+      bandWave: -40,
+      backLag: -26,
+      dustPuff: 0.35,
+      expression: 'fierce',
+      vfxPhase: 4.2,
+    },
+    // F6: Flight reach into next front contact strike
+    {
+      ...STANDING_POSE,
+      rootDx: 12,
+      pelvisY: 149,
+      torsoTilt: 34,
+      headTilt: -25,
+      frontHip: -36,
+      frontKnee: 38,
+      rearHip: 32,
+      rearKnee: 48,
+      frontShoulder: 68,
+      frontElbow: -16,
+      frontWrist: 30,
+      rearShoulder: 76,
+      rearElbow: -18,
+      hairSway: -27,
+      haoriBillow: -32,
+      bandWave: -35,
+      backLag: -23,
+      dustPuff: 0.1,
+      expression: 'fierce',
+      vfxPhase: 5.25,
+    },
+  ],
+
+  // ATTACK: Explosive Kimetsu-Style Breathing Sword Slash!
+  // Coiled batto windup -> flash-step whip -> deep grounded cleave -> heavy follow-through -> crisp zanshin recover
+  attack: [
+    // F1: Coiled windup (low centre of gravity, sword drawn high over rear shoulder)
+    {
+      ...STANDING_POSE,
+      rootDx: -14,
+      pelvisY: 165,
+      torsoTilt: -16,
+      headTilt: 10,
+      frontHip: -24,
+      frontKnee: 48,
+      rearHip: 32,
+      rearKnee: 38,
+      frontShoulder: 140,
+      frontElbow: -58,
+      frontWrist: -38,
+      rearShoulder: -52,
+      rearElbow: -68,
+      hairSway: 14,
+      haoriBillow: 16,
+      bandWave: 18,
+      backLag: 14,
+      dustPuff: 0.45,
+      expression: 'fierce',
+      vfxPhase: 0.0,
+    },
+    // F2: Explosive burst flash-step lunge + initial blade whip
+    {
+      ...STANDING_POSE,
+      rootDx: 12,
+      pelvisY: 158,
+      torsoTilt: 24,
+      headTilt: -16,
+      frontHip: -42,
+      frontKnee: 40,
+      rearHip: 40,
+      rearKnee: 16,
+      frontShoulder: -102,
+      frontElbow: -16,
+      frontWrist: -18,
+      rearShoulder: 46,
+      rearElbow: -38,
+      hairSway: -22,
+      haoriBillow: -28,
+      bandWave: -32,
+      backLag: -20,
+      weaponSmear: 1.0,
+      slashArc: 0.85,
+      slashProgress: 0.24,
+      dustPuff: 1.0,
+      ghostTrail: 0.55,
+      expression: 'fierce',
+      vfxPhase: 1.1,
+    },
+    // F3: Peak Kimetsu Breathing-Style slash impact (anchored low lunge, full extension!)
+    {
+      ...STANDING_POSE,
+      rootDx: 26,
+      pelvisY: 162,
+      torsoTilt: 28,
+      headTilt: -20,
+      frontHip: -48,
+      frontKnee: 46,
+      rearHip: 46,
+      rearKnee: 12,
+      frontShoulder: -38,
+      frontElbow: -10,
+      frontWrist: 28,
+      rearShoulder: 62,
+      rearElbow: -26,
+      hairSway: -28,
+      haoriBillow: -36,
+      bandWave: -38,
+      backLag: -26,
+      weaponSmear: 1.0,
+      slashArc: 1.0,
+      slashProgress: 0.65,
+      dustPuff: 0.7,
+      ghostTrail: 0.52,
+      expression: 'fierce',
+      vfxPhase: 2.2,
+    },
+    // F4: Deep weighted follow-through lock
+    {
+      ...STANDING_POSE,
+      rootDx: 26,
+      pelvisY: 164,
+      torsoTilt: 22,
+      headTilt: -14,
+      frontHip: -44,
+      frontKnee: 44,
+      rearHip: 42,
+      rearKnee: 18,
+      frontShoulder: -14,
+      frontElbow: -18,
+      frontWrist: 46,
+      rearShoulder: 52,
+      rearElbow: -34,
+      hairSway: -20,
+      haoriBillow: -26,
+      bandWave: -28,
+      backLag: -20,
+      weaponSmear: 0.42,
+      slashArc: 0.72,
+      slashProgress: 0.92,
+      expression: 'fierce',
+      vfxPhase: 3.3,
+    },
+    // F5: Crisp zanshin pull-back recovery
     {
       ...STANDING_POSE,
       rootDx: 10,
       pelvisY: 157,
-      torsoTilt: 16,
-      headTilt: -10,
-      frontHip: -34,
-      frontKnee: 36,
-      rearHip: 34,
-      rearKnee: 16,
-      frontShoulder: -92,
-      frontElbow: -24,
-      frontWrist: -20,
-      rearShoulder: 36,
-      rearElbow: -42,
-      hairSway: -18,
-      haoriBillow: -24,
-      bandWave: -26,
-      backLag: -16,
-      weaponSmear: 0.9,
-      slashArc: 0.78,
-      slashProgress: 0.25,
-      dustPuff: 0.95,
-      ghostTrail: 0.4,
-      expression: 'fierce',
-      vfxPhase: 1.1,
-    },
-    // F3: Peak Breathing-Style slash impact
-    {
-      ...STANDING_POSE,
-      rootDx: 22,
-      pelvisY: 159,
-      torsoTilt: 24,
-      headTilt: -14,
-      frontHip: -40,
-      frontKnee: 42,
-      rearHip: 40,
-      rearKnee: 14,
-      frontShoulder: -52,
-      frontElbow: -12,
-      frontWrist: 22,
-      rearShoulder: 52,
-      rearElbow: -30,
-      hairSway: -24,
-      haoriBillow: -32,
-      bandWave: -34,
-      backLag: -22,
-      weaponSmear: 1.0,
-      slashArc: 1.0,
-      slashProgress: 0.65,
-      dustPuff: 0.65,
-      ghostTrail: 0.48,
-      expression: 'fierce',
-      vfxPhase: 2.2,
-    },
-    // F4: Deep slash follow-through
-    {
-      ...STANDING_POSE,
-      rootDx: 24,
-      pelvisY: 161,
-      torsoTilt: 20,
-      headTilt: -10,
-      frontHip: -36,
-      frontKnee: 40,
-      rearHip: 36,
-      rearKnee: 18,
-      frontShoulder: -24,
-      frontElbow: -18,
-      frontWrist: 42,
-      rearShoulder: 44,
-      rearElbow: -36,
-      hairSway: -18,
-      haoriBillow: -24,
-      bandWave: -24,
-      backLag: -18,
-      weaponSmear: 0.45,
-      slashArc: 0.78,
-      slashProgress: 0.9,
-      expression: 'fierce',
-      vfxPhase: 3.3,
-    },
-    // F5: Crisp pull-back recovery
-    {
-      ...STANDING_POSE,
-      rootDx: 10,
-      pelvisY: 156,
       torsoTilt: 8,
       headTilt: -4,
-      frontHip: -10,
-      frontKnee: 22,
-      rearHip: 10,
-      rearKnee: 20,
-      frontShoulder: 4,
-      frontElbow: -48,
-      frontWrist: 10,
-      rearShoulder: 4,
-      rearElbow: -42,
+      frontHip: -16,
+      frontKnee: 24,
+      rearHip: 16,
+      rearKnee: 22,
+      frontShoulder: 6,
+      frontElbow: -52,
+      frontWrist: 12,
+      rearShoulder: -10,
+      rearElbow: -44,
       hairSway: -8,
       haoriBillow: -10,
       bandWave: -10,
       backLag: -8,
-      slashArc: 0.25,
+      slashArc: 0.2,
       slashProgress: 1.0,
       expression: 'neutral',
       vfxPhase: 4.4,
     },
-    // F6: Settle cleanly back into 3/4 stance
+    // F6: Settle cleanly back into weighted 3/4 battle stance
     {
       ...STANDING_POSE,
       rootDx: 2,
@@ -924,22 +975,23 @@ export const RIG_BONE_KEYFRAMES: Record<RigAction, SixBoneTrack> = {
     },
   ],
 
-  // CAST: Deep chakra focus -> hand-seal / breathing surge -> swirling elemental rings
+  // CAST: Crisp Shinobi Mudra Hand-Seal at chest -> Assertive forward jutsu release!
   cast: [
+    // F1: Grounded stance, hands snapping cleanly to sternum for Tora seal
     {
       ...STANDING_POSE,
-      pelvisY: 161,
+      pelvisY: 162,
       torsoTilt: 6,
-      headTilt: 4,
-      frontHip: 20,
-      frontKnee: 34,
-      rearHip: -20,
-      rearKnee: 36,
-      frontShoulder: -36,
-      frontElbow: -88,
-      frontWrist: -28,
-      rearShoulder: -48,
-      rearElbow: -78,
+      headTilt: -2,
+      frontHip: -22,
+      frontKnee: 36,
+      rearHip: 24,
+      rearKnee: 34,
+      frontShoulder: -38,
+      frontElbow: -96,
+      frontWrist: -24,
+      rearShoulder: -52,
+      rearElbow: -84,
       hairSway: 6,
       haoriBillow: 8,
       bandWave: 10,
@@ -948,122 +1000,135 @@ export const RIG_BONE_KEYFRAMES: Record<RigAction, SixBoneTrack> = {
       expression: 'fierce',
       vfxPhase: 0.0,
     },
+    // F2: Tight chakra compression (Mi -> Tatsu seal, wind rising around cloak)
     {
       ...STANDING_POSE,
-      pelvisY: 155,
-      torsoTilt: -2,
+      pelvisY: 159,
+      torsoTilt: 2,
       headTilt: -4,
-      frontHip: 14,
-      frontKnee: 18,
-      rearHip: -16,
-      rearKnee: 22,
-      frontShoulder: -56,
-      frontElbow: -76,
-      frontWrist: -36,
-      rearShoulder: -64,
-      rearElbow: -72,
-      hairSway: -12,
-      haoriBillow: -16,
-      bandWave: -18,
-      backLag: -8,
-      castAura: 0.8,
+      frontHip: -20,
+      frontKnee: 30,
+      rearHip: 22,
+      rearKnee: 30,
+      frontShoulder: -48,
+      frontElbow: -92,
+      frontWrist: -30,
+      rearShoulder: -60,
+      rearElbow: -82,
+      hairSway: -14,
+      haoriBillow: -18,
+      bandWave: -22,
+      backLag: -10,
+      castAura: 0.82,
       dustPuff: 0.65,
       expression: 'fierce',
       vfxPhase: 1.05,
     },
+    // F3: Assertive forward jutsu release thrust!
     {
       ...STANDING_POSE,
-      pelvisY: 150,
-      torsoTilt: -6,
-      headTilt: -8,
-      frontHip: 12,
-      frontKnee: 10,
-      rearHip: -14,
-      rearKnee: 14,
-      frontShoulder: -74,
-      frontElbow: -62,
-      frontWrist: -42,
-      rearShoulder: -78,
-      rearElbow: -60,
-      hairSway: -18,
-      haoriBillow: -24,
-      bandWave: -26,
-      backLag: -12,
+      rootDx: 10,
+      pelvisY: 156,
+      torsoTilt: 14,
+      headTilt: -10,
+      frontHip: -32,
+      frontKnee: 34,
+      rearHip: 34,
+      rearKnee: 20,
+      frontShoulder: -88,
+      frontElbow: -18,
+      frontWrist: -12,
+      rearShoulder: 42,
+      rearElbow: -56,
+      hairSway: -24,
+      haoriBillow: -28,
+      bandWave: -32,
+      backLag: -16,
       castAura: 1.0,
+      dustPuff: 0.85,
       expression: 'fierce',
       vfxPhase: 2.1,
     },
+    // F4: Peak jutsu projection hold
     {
       ...STANDING_POSE,
-      pelvisY: 149,
-      torsoTilt: -7,
-      headTilt: -9,
-      frontHip: 12,
-      frontKnee: 10,
-      rearHip: -14,
-      rearKnee: 14,
-      frontShoulder: -78,
-      frontElbow: -58,
-      frontWrist: -45,
-      rearShoulder: -82,
-      rearElbow: -56,
-      hairSway: -20,
-      haoriBillow: -26,
-      bandWave: -28,
-      backLag: -14,
+      rootDx: 12,
+      pelvisY: 157,
+      torsoTilt: 15,
+      headTilt: -11,
+      frontHip: -34,
+      frontKnee: 36,
+      rearHip: 36,
+      rearKnee: 18,
+      frontShoulder: -92,
+      frontElbow: -14,
+      frontWrist: -8,
+      rearShoulder: 46,
+      rearElbow: -52,
+      hairSway: -26,
+      haoriBillow: -30,
+      bandWave: -34,
+      backLag: -18,
       castAura: 1.0,
       expression: 'fierce',
       vfxPhase: 3.15,
     },
+    // F5: Controlled retraction
     {
       ...STANDING_POSE,
-      pelvisY: 152,
-      torsoTilt: -2,
-      headTilt: -3,
-      frontShoulder: -42,
-      frontElbow: -70,
-      frontWrist: -26,
-      rearShoulder: -50,
-      rearElbow: -62,
+      rootDx: 5,
+      pelvisY: 155,
+      torsoTilt: 6,
+      headTilt: -4,
+      frontHip: -18,
+      frontKnee: 22,
+      rearHip: 20,
+      rearKnee: 22,
+      frontShoulder: -40,
+      frontElbow: -64,
+      frontWrist: -18,
+      rearShoulder: -14,
+      rearElbow: -56,
       hairSway: -10,
-      haoriBillow: -14,
+      haoriBillow: -12,
       bandWave: -14,
-      castAura: 0.68,
+      castAura: 0.55,
       expression: 'fierce',
       vfxPhase: 4.2,
     },
+    // F6: Settle back into battle stance
     {
       ...STANDING_POSE,
       pelvisY: 154,
-      torsoTilt: 1,
-      frontShoulder: 6,
-      frontElbow: -64,
-      castAura: 0.28,
+      torsoTilt: 2,
+      frontShoulder: 10,
+      frontElbow: -62,
+      castAura: 0.2,
       vfxPhase: 5.25,
     },
   ],
 
-  // HIT: Crisp impact shock -> backward stagger skid -> balance recovery
+  // HIT: Crisp martial-arts impact shock -> weighted foot-brace skid -> guard recovery (zero goofy flailing)
   hit: [
     {
       ...STANDING_POSE,
-      rootDx: -12,
-      pelvisY: 151,
-      torsoTilt: -18,
-      headTilt: -18,
-      frontHip: -12,
-      frontKnee: 24,
-      rearHip: 12,
-      rearKnee: 28,
-      frontShoulder: 46,
-      frontElbow: -38,
-      frontWrist: -20,
-      rearShoulder: -54,
-      rearElbow: -28,
-      hairSway: 18,
-      haoriBillow: 22,
-      bandWave: 24,
-      backLag: 16,
+      rootDx: -10,
+      pelvisY: 155,
+      torsoTilt: -14,
+      headTilt: -14,
+      frontHip: -22,
+      frontKnee: 28,
+      rearHip: 20,
+      rearKnee: 30,
+      frontShoulder: 34,
+      frontElbow: -54,
+      frontWrist: -14,
+      rearShoulder: -38,
+      rearElbow: -50,
+      hairSway: 16,
+      haoriBillow: 20,
+      bandWave: 22,
+      backLag: 14,
       hitSpark: 1.0,
       dustPuff: 0.85,
       expression: 'wince',
@@ -1071,23 +1136,23 @@ export const RIG_BONE_KEYFRAMES: Record<RigAction, SixBoneTrack> = {
     },
     {
       ...STANDING_POSE,
-      rootDx: -22,
-      pelvisY: 157,
-      torsoTilt: -24,
-      headTilt: -22,
-      frontHip: -18,
-      frontKnee: 36,
-      rearHip: 18,
-      rearKnee: 38,
-      frontShoulder: 58,
-      frontElbow: -30,
-      frontWrist: -26,
-      rearShoulder: -66,
-      rearElbow: -22,
-      hairSway: 24,
-      haoriBillow: 28,
-      bandWave: 30,
-      backLag: 22,
+      rootDx: -20,
+      pelvisY: 160,
+      torsoTilt: -19,
+      headTilt: -16,
+      frontHip: -28,
+      frontKnee: 38,
+      rearHip: 26,
+      rearKnee: 36,
+      frontShoulder: 44,
+      frontElbow: -46,
+      frontWrist: -20,
+      rearShoulder: -48,
+      rearElbow: -42,
+      hairSway: 22,
+      haoriBillow: 26,
+      bandWave: 28,
+      backLag: 20,
       hitSpark: 0.72,
       dustPuff: 0.95,
       expression: 'wince',
@@ -1095,44 +1160,44 @@ export const RIG_BONE_KEYFRAMES: Record<RigAction, SixBoneTrack> = {
     },
     {
       ...STANDING_POSE,
-      rootDx: -17,
-      pelvisY: 160,
-      torsoTilt: -15,
-      headTilt: -12,
-      frontHip: -8,
-      frontKnee: 34,
-      rearHip: 12,
+      rootDx: -16,
+      pelvisY: 161,
+      torsoTilt: -12,
+      headTilt: -10,
+      frontHip: -22,
+      frontKnee: 36,
+      rearHip: 22,
       rearKnee: 34,
-      frontShoulder: 40,
-      frontElbow: -42,
-      rearShoulder: -48,
-      rearElbow: -32,
-      hairSway: 16,
-      haoriBillow: 18,
-      bandWave: 20,
-      backLag: 14,
-      hitSpark: 0.3,
+      frontShoulder: 32,
+      frontElbow: -54,
+      rearShoulder: -36,
+      rearElbow: -46,
+      hairSway: 14,
+      haoriBillow: 16,
+      bandWave: 18,
+      backLag: 12,
+      hitSpark: 0.28,
       dustPuff: 0.45,
       expression: 'wince',
       vfxPhase: 2.2,
     },
     {
       ...STANDING_POSE,
-      rootDx: -9,
+      rootDx: -8,
       pelvisY: 158,
-      torsoTilt: -6,
+      torsoTilt: -5,
       headTilt: -4,
-      frontHip: 6,
+      frontHip: -16,
       frontKnee: 24,
-      rearHip: -6,
+      rearHip: 16,
       rearKnee: 26,
-      frontShoulder: 26,
-      frontElbow: -54,
-      rearShoulder: -34,
-      rearElbow: -38,
-      hairSway: 8,
-      haoriBillow: 10,
-      bandWave: 10,
+      frontShoulder: 22,
+      frontElbow: -58,
+      rearShoulder: -28,
+      rearElbow: -44,
+      hairSway: 6,
+      haoriBillow: 8,
+      bandWave: 8,
       expression: 'wince',
       vfxPhase: 3.3,
     },
@@ -1141,8 +1206,8 @@ export const RIG_BONE_KEYFRAMES: Record<RigAction, SixBoneTrack> = {
       rootDx: -3,
       pelvisY: 155,
       torsoTilt: -1,
-      hairSway: 3,
-      haoriBillow: 3,
+      hairSway: 2,
+      haoriBillow: 2,
       vfxPhase: 4.4,
     },
     {
@@ -1151,26 +1216,26 @@ export const RIG_BONE_KEYFRAMES: Record<RigAction, SixBoneTrack> = {
     },
   ],
 
-  // DODGE: Agile mid-air shinobi backhop with full-silhouette elemental afterimages
+  // DODGE: Sleek low shinobi back-evasion leap with tucked knees & ink afterimages
   dodge: [
     {
       ...STANDING_POSE,
       rootDx: -6,
-      pelvisY: 163,
-      torsoTilt: 14,
-      headTilt: -8,
-      frontHip: 24,
+      pelvisY: 164,
+      torsoTilt: 18,
+      headTilt: -12,
+      frontHip: -26,
       frontKnee: 46,
-      rearHip: -24,
+      rearHip: 26,
       rearKnee: 46,
-      frontShoulder: 30,
-      frontElbow: -54,
-      rearShoulder: -38,
-      rearElbow: -52,
+      frontShoulder: 38,
+      frontElbow: -44,
+      rearShoulder: 46,
+      rearElbow: -42,
       hairSway: 10,
       haoriBillow: 14,
       bandWave: 14,
-      alpha: 0.92,
+      alpha: 0.94,
       dustPuff: 0.9,
       ghostTrail: 0.55,
       vfxPhase: 0.0,
@@ -1178,20 +1243,20 @@ export const RIG_BONE_KEYFRAMES: Record<RigAction, SixBoneTrack> = {
     {
       ...STANDING_POSE,
       rootDx: -20,
-      pelvisY: 140,
-      torsoTilt: -12,
-      headTilt: 6,
-      frontHip: -30,
-      frontKnee: 74,
-      rearHip: -10,
-      rearKnee: 82,
-      frontShoulder: 46,
-      frontElbow: -42,
-      rearShoulder: -56,
-      rearElbow: -48,
+      pelvisY: 142,
+      torsoTilt: 8,
+      headTilt: -6,
+      frontHip: -38,
+      frontKnee: 78,
+      rearHip: -14,
+      rearKnee: 84,
+      frontShoulder: 54,
+      frontElbow: -32,
+      rearShoulder: 62,
+      rearElbow: -34,
       hairSway: 22,
       haoriBillow: 28,
-      bandWave: 28,
+      bandWave: 30,
       backLag: 18,
       alpha: 0.72,
       ghostTrail: 1.0,
@@ -1200,17 +1265,17 @@ export const RIG_BONE_KEYFRAMES: Record<RigAction, SixBoneTrack> = {
     {
       ...STANDING_POSE,
       rootDx: -26,
-      pelvisY: 136,
-      torsoTilt: -14,
-      headTilt: 8,
-      frontHip: -34,
-      frontKnee: 78,
-      rearHip: -14,
-      rearKnee: 86,
-      frontShoulder: 50,
-      frontElbow: -38,
-      rearShoulder: -60,
-      rearElbow: -44,
+      pelvisY: 138,
+      torsoTilt: 6,
+      headTilt: -4,
+      frontHip: -42,
+      frontKnee: 82,
+      rearHip: -18,
+      rearKnee: 88,
+      frontShoulder: 58,
+      frontElbow: -28,
+      rearShoulder: 66,
+      rearElbow: -30,
       hairSway: 24,
       haoriBillow: 30,
       bandWave: 32,
@@ -1222,16 +1287,17 @@ export const RIG_BONE_KEYFRAMES: Record<RigAction, SixBoneTrack> = {
     {
       ...STANDING_POSE,
       rootDx: -16,
-      pelvisY: 146,
-      torsoTilt: -4,
-      frontHip: -10,
-      frontKnee: 48,
-      rearHip: 6,
-      rearKnee: 52,
-      frontShoulder: 34,
-      frontElbow: -52,
-      rearShoulder: -42,
-      rearElbow: -44,
+      pelvisY: 148,
+      torsoTilt: 10,
+      headTilt: -6,
+      frontHip: -24,
+      frontKnee: 52,
+      rearHip: 16,
+      rearKnee: 48,
+      frontShoulder: 40,
+      frontElbow: -46,
+      rearShoulder: 44,
+      rearElbow: -42,
       hairSway: 14,
       haoriBillow: 18,
       bandWave: 18,
@@ -1243,10 +1309,10 @@ export const RIG_BONE_KEYFRAMES: Record<RigAction, SixBoneTrack> = {
       ...STANDING_POSE,
       rootDx: -5,
       pelvisY: 161,
-      torsoTilt: 6,
-      frontHip: 20,
+      torsoTilt: 8,
+      frontHip: -22,
       frontKnee: 36,
-      rearHip: -20,
+      rearHip: 22,
       rearKnee: 36,
       hairSway: 6,
       haoriBillow: 8,
@@ -1509,19 +1575,26 @@ function lerp(a: number, b: number, t: number): number {
 
 function smoothEase(t: number): number {
   const c = Math.max(0, Math.min(1, t));
-  return c * c * (3 - 2 * c);
+  // Quintic S-curve (smootherstar) eliminates robotic linear starts & rubbery cartoon bounce
+  return c * c * c * (c * (c * 6 - 15) + 10);
 }
 
 function warpTimeline(action: RigAction, normT: number): number {
   const t = Math.max(0, Math.min(1, normT));
   if (action === 'attack') {
-    if (t < 0.2) return (t / 0.2) * 0.18;
-    if (t < 0.42) return 0.18 + Math.pow((t - 0.2) / 0.22, 0.72) * 0.34;
-    if (t < 0.65) return 0.52 + ((t - 0.42) / 0.23) * 0.16;
-    return 0.68 + smoothEase((t - 0.65) / 0.35) * 0.32;
+    // Weighted martial-arts timing: deliberate coil -> explosive strike -> heavy follow-through settle
+    if (t < 0.24) return smoothEase(t / 0.24) * 0.2;
+    if (t < 0.44) return 0.2 + Math.pow((t - 0.24) / 0.2, 0.62) * 0.36;
+    if (t < 0.68) return 0.56 + smoothEase((t - 0.44) / 0.24) * 0.16;
+    return 0.72 + smoothEase((t - 0.68) / 0.32) * 0.28;
   }
-  if (action === 'hit') return Math.pow(t, 0.68);
-  if (action === 'dodge') return Math.pow(t, 0.78);
+  if (action === 'cast') {
+    if (t < 0.28) return smoothEase(t / 0.28) * 0.3;
+    if (t < 0.74) return 0.3 + ((t - 0.28) / 0.46) * 0.46;
+    return 0.76 + smoothEase((t - 0.74) / 0.26) * 0.24;
+  }
+  if (action === 'hit') return Math.pow(t, 0.58);
+  if (action === 'dodge') return Math.pow(t, 0.72);
   return t;
 }
 
@@ -1602,10 +1675,193 @@ function computeNaturalAnimeBlink(lt: number): number {
   return Math.max(0, Math.min(1, b));
 }
 
+/**
+ * Applies dedicated martial-arts jutsu stance kinematics on top of the base rig
+ * track so every BattleScreen animState (`guard_seal`, `throw_burst`, `sky_summon`,
+ * `aerial_leap`, `palm_slam`, `ground_slam`, `crouch_charge`, `surge_coil`,
+ * `spin_kick`, `backhop`, `anticipation`, `stunned`, `ragdoll_combo`) displays a
+ * distinct, weighted anime combat posture while preserving 100% of all 40 skill VFX!
+ */
+function applyCombatStanceKinematics(
+  pose: RigBonePose,
+  combatStance: string | undefined,
+  normT: number,
+  lt: number
+): void {
+  if (!combatStance) return;
+  const wave = Math.sin(normT * Math.PI);
+  const strike = normT < 0.26
+    ? -smoothEase(normT / 0.26)
+    : normT < 0.62
+    ? Math.sin(((normT - 0.26) / 0.36) * Math.PI)
+    : (1 - smoothEase((normT - 0.62) / 0.38)) * 0.3;
+
+  switch (combatStance) {
+    case 'guard_seal': {
+      // Grounded horse-stance + crisp two-handed chest mudra seal (zero float!)
+      const hold = Math.sin(Math.min(1, normT * 1.35) * Math.PI * 0.5);
+      pose.rootDx = -2 * hold;
+      pose.pelvisY = 154 + 6.5 * hold;
+      pose.torsoTilt = 4 * hold;
+      pose.headTilt = -3 * hold;
+      pose.frontHip = 22 * hold;
+      pose.frontKnee = 26 * hold;
+      pose.rearHip = -22 * hold;
+      pose.rearKnee = 28 * hold;
+      pose.frontShoulder = -42 * hold;
+      pose.frontElbow = -96 * hold;
+      pose.frontWrist = -30 * hold;
+      pose.rearShoulder = -52 * hold;
+      pose.rearElbow = -86 * hold;
+      pose.castAura = Math.max(pose.castAura, 0.85 * hold);
+      pose.expression = 'fierce';
+      break;
+    }
+    case 'throw_burst': {
+      // Low coiled side-arm kunai / shuriken whip-release stance
+      const snap = Math.max(0, strike);
+      const coil = Math.max(0, -strike);
+      pose.rootDx = -8 * coil + 14 * snap;
+      pose.pelvisY = 158 + 4 * coil;
+      pose.torsoTilt = -12 * coil + 20 * snap;
+      pose.headTilt = 6 * coil - 10 * snap;
+      pose.frontShoulder = 68 * coil - 84 * snap;
+      pose.frontElbow = -74 * coil - 10 * snap;
+      pose.frontWrist = -22 * coil + 28 * snap;
+      pose.rearShoulder = -36 * coil + 44 * snap;
+      pose.rearElbow = -56 * coil - 26 * snap;
+      pose.hairSway = 10 * coil - 18 * snap;
+      pose.haoriBillow = 12 * coil - 22 * snap;
+      pose.weaponSmear = Math.max(pose.weaponSmear, snap * 0.85);
+      pose.expression = 'fierce';
+      break;
+    }
+    case 'sky_summon':
+    case 'aerial_leap': {
+      // Brief grounded spring-load into sharp athletic airborne strike tuck
+      const isCoil = normT < 0.24;
+      const air = isCoil ? 0 : Math.sin(((normT - 0.24) / 0.76) * Math.PI);
+      const crouch = isCoil ? smoothEase(normT / 0.24) : 0;
+      pose.rootDx = 12 * air - 4 * crouch;
+      pose.rootDy = -22 * air;
+      pose.pelvisY = 154 + 10 * crouch - 14 * air;
+      pose.torsoTilt = 14 * crouch - 8 * air;
+      pose.headTilt = -6 * crouch + 5 * air;
+      pose.frontHip = 24 * crouch - 34 * air;
+      pose.frontKnee = 44 * crouch + 72 * air;
+      pose.rearHip = -22 * crouch + 18 * air;
+      pose.rearKnee = 42 * crouch + 66 * air;
+      pose.frontShoulder = -108 * air + 36 * crouch;
+      pose.frontElbow = -32 * air - 54 * crouch;
+      pose.rearShoulder = -66 * air;
+      pose.haoriBillow = -24 * air + 10 * crouch;
+      pose.hairSway = -18 * air;
+      pose.castAura = Math.max(pose.castAura, 0.72 * air);
+      pose.expression = 'fierce';
+      break;
+    }
+    case 'palm_slam':
+    case 'ground_slam': {
+      // Heavy upward breath load -> crushing forward-downward earth slam!
+      const coil = Math.max(0, -strike);
+      const slam = Math.max(0, strike);
+      pose.rootDx = -10 * coil + 18 * slam;
+      pose.pelvisY = 152 - 5 * coil + 14 * slam;
+      pose.torsoTilt = -16 * coil + 30 * slam;
+      pose.headTilt = 10 * coil - 14 * slam;
+      pose.frontHip = 22 * coil - 38 * slam;
+      pose.frontKnee = 22 * coil + 48 * slam;
+      pose.rearHip = -18 * coil + 36 * slam;
+      pose.rearKnee = 20 * coil + 24 * slam;
+      pose.frontShoulder = -124 * coil + 42 * slam;
+      pose.frontElbow = -44 * coil - 14 * slam;
+      pose.frontWrist = -28 * coil + 38 * slam;
+      pose.rearShoulder = -68 * coil + 48 * slam;
+      pose.dustPuff = Math.max(pose.dustPuff, slam * 0.95);
+      pose.haoriBillow = 14 * coil - 26 * slam;
+      pose.expression = 'fierce';
+      break;
+    }
+    case 'crouch_charge':
+    case 'surge_coil':
+    case 'anticipation': {
+      // Low rooted martial breath-charge stance with trailing chakra wind drag
+      const charge = 0.65 + 0.35 * wave;
+      const tremor = Math.sin(lt * 16) * 0.8;
+      pose.rootDx = -6 * charge + tremor;
+      pose.pelvisY = 163 + 2.5 * charge;
+      pose.torsoTilt = 15 * charge;
+      pose.headTilt = -10 * charge;
+      pose.frontHip = 26 * charge;
+      pose.frontKnee = 42 * charge;
+      pose.rearHip = -26 * charge;
+      pose.rearKnee = 44 * charge;
+      pose.frontShoulder = 34 * charge;
+      pose.frontElbow = -78 * charge;
+      pose.rearShoulder = -44 * charge;
+      pose.rearElbow = -64 * charge;
+      pose.hairSway = -14 * charge;
+      pose.haoriBillow = -20 * charge;
+      pose.castAura = Math.max(pose.castAura, 0.78 * charge);
+      pose.dustPuff = Math.max(pose.dustPuff, 0.45 * charge);
+      pose.expression = 'fierce';
+      break;
+    }
+    case 'spin_kick':
+    case 'ragdoll_combo': {
+      // Heavy taijutsu / blade combo snap with strong hip-shoulder counter-rotation
+      const snap = Math.max(0, strike);
+      pose.rootDx = 20 * snap;
+      pose.pelvisY = 156 - 6 * snap;
+      pose.torsoTilt = 22 * snap;
+      pose.headTilt = -12 * snap;
+      pose.frontHip = -42 * snap;
+      pose.frontKnee = 30 * snap;
+      pose.rearHip = 38 * snap;
+      pose.rearKnee = 26 * snap;
+      pose.frontShoulder = -78 * snap;
+      pose.frontElbow = -18 * snap;
+      pose.rearShoulder = 54 * snap;
+      pose.slashArc = Math.max(pose.slashArc, 0.9 * snap);
+      pose.expression = 'fierce';
+      break;
+    }
+    case 'backhop': {
+      // Athletic low shinobi evasion slide (grounded weight, zero goofy balloon bounce)
+      pose.rootDx = -22 * wave;
+      pose.pelvisY = 154 - 8 * wave;
+      pose.torsoTilt = -10 * wave;
+      pose.headTilt = 6 * wave;
+      pose.frontHip = -24 * wave;
+      pose.frontKnee = 54 * wave;
+      pose.rearHip = -8 * wave;
+      pose.rearKnee = 58 * wave;
+      pose.ghostTrail = Math.max(pose.ghostTrail, 0.85 * wave);
+      pose.alpha = 0.78 + 0.22 * (1 - wave);
+      break;
+    }
+    case 'stunned': {
+      // Weighted dazed sway without cartoonish flailing
+      const sway = Math.sin(lt * 4.2);
+      pose.rootDx = sway * 3.5;
+      pose.pelvisY = 158 + Math.abs(sway) * 1.5;
+      pose.torsoTilt = -6 + sway * 5;
+      pose.headTilt = 8 - sway * 6;
+      pose.frontShoulder = 24 + sway * 5;
+      pose.frontElbow = -44;
+      pose.rearShoulder = -18 - sway * 4;
+      pose.expression = 'wince';
+      break;
+    }
+    default:
+      break;
+  }
+}
+
 export function evaluateRigBonePose(
   action: RigAction,
   elapsedSec: number,
-  options?: { lowHp?: boolean; liveTimeSec?: number }
+  options?: { lowHp?: boolean; liveTimeSec?: number; combatStance?: string }
 ): RigBonePose {
   const track = RIG_BONE_KEYFRAMES[action];
   const meta = RIG_ACTION_DURATIONS[action];
@@ -1639,101 +1895,101 @@ export function evaluateRigBonePose(
 
   const pose = blendRigBonePoses(track[i0], track[i1], localT);
 
+  // Apply dedicated martial-arts jutsu stance when BattleScreen specifies a rich combatStance
+  if (options?.combatStance && !inRestBeat) {
+    applyCombatStanceKinematics(pose, options.combatStance, normT, lt);
+  }
+
   // Living crystalline eye shimmer on every frame
-  pose.irisShimmer = 0.5 + 0.5 * Math.sin(lt * 2.9 + 0.4);
+  pose.irisShimmer = 0.5 + 0.5 * Math.sin(lt * 2.5 + 0.4);
 
   // Natural automatic anime double-blink & subtle eye micro-glance during idle / win / rest
   if (action === 'idle' || action === 'win' || inRestBeat) {
     pose.blink = computeNaturalAnimeBlink(lt);
-    // Gentle organic eye glance (holds focus, subtly shifts, returns smoothly)
-    const glancePhase = (lt % 6.2) / 6.2;
-    if (glancePhase > 0.25 && glancePhase < 0.48) {
-      const gp = Math.sin(((glancePhase - 0.25) / 0.23) * Math.PI);
-      pose.eyeGazeX = gp * 0.72;
-      pose.eyeGazeY = -gp * 0.22;
-    } else if (glancePhase > 0.68 && glancePhase < 0.84) {
-      const gp = Math.sin(((glancePhase - 0.68) / 0.16) * Math.PI);
-      pose.eyeGazeX = -gp * 0.42;
-      pose.eyeGazeY = gp * 0.16;
+    const glancePhase = (lt % 6.8) / 6.8;
+    if (glancePhase > 0.25 && glancePhase < 0.46) {
+      const gp = Math.sin(((glancePhase - 0.25) / 0.21) * Math.PI);
+      pose.eyeGazeX = gp * 0.62;
+      pose.eyeGazeY = -gp * 0.16;
+    } else if (glancePhase > 0.7 && glancePhase < 0.84) {
+      const gp = Math.sin(((glancePhase - 0.7) / 0.14) * Math.PI);
+      pose.eyeGazeX = -gp * 0.36;
+      pose.eyeGazeY = gp * 0.12;
     }
 
-    const breeze = Math.sin(lt * 2.35) * 3.4 + Math.sin(lt * 4.05 + 1.1) * 1.35;
-    const lagBreeze = Math.sin(lt * 2.35 - 0.58) * 4.1 + Math.sin(lt * 4.05 + 0.45) * 1.65;
-    const tipWave = Math.sin(lt * 2.35 - 1.28) * 6.4 + Math.sin(lt * 4.9 - 0.8) * 2.4;
-    const ahogeBounce = Math.sin(lt * 3.8 - 0.35) * 4.6 + Math.sin(lt * 7.2 + 0.9) * 1.8;
+    // Calmer, weighted anime wind ripple (no bouncy cartoon wobble!)
+    const breeze = Math.sin(lt * 1.95) * 2.4 + Math.sin(lt * 3.4 + 1.1) * 0.9;
+    const lagBreeze = Math.sin(lt * 1.95 - 0.62) * 3.1 + Math.sin(lt * 3.4 + 0.45) * 1.1;
+    const tipWave = Math.sin(lt * 1.95 - 1.32) * 4.8 + Math.sin(lt * 4.2 - 0.8) * 1.6;
+    const ahogeBounce = Math.sin(lt * 3.1 - 0.35) * 2.8 + Math.sin(lt * 6.0 + 0.9) * 1.0;
 
     pose.haoriBillow += breeze;
     pose.hairSway += lagBreeze;
-    pose.hairBackLag = pose.hairSway * 0.95 + lagBreeze * 0.65 - pose.headTilt * 0.35;
-    pose.hairTailMid = pose.hairSway * 1.18 + lagBreeze * 0.9 - pose.torsoTilt * 0.32;
-    pose.hairTailTip = pose.hairSway * 1.05 + tipWave * 1.15;
-    pose.hairBangSway = Math.sin(lt * 2.35 - 0.25) * 2.2 + pose.headTilt * 0.28;
-    pose.hairAhogeSpring = ahogeBounce - pose.headTilt * 0.55;
-    pose.bandWave += lagBreeze * 1.4;
-    pose.vfxPhase = lt * 2.4;
+    pose.hairBackLag = pose.hairSway * 0.9 + lagBreeze * 0.55 - pose.headTilt * 0.3;
+    pose.hairTailMid = pose.hairSway * 1.1 + lagBreeze * 0.75 - pose.torsoTilt * 0.28;
+    pose.hairTailTip = pose.hairSway * 1.0 + tipWave * 0.95;
+    pose.hairBangSway = Math.sin(lt * 1.95 - 0.25) * 1.5 + pose.headTilt * 0.22;
+    pose.hairAhogeSpring = ahogeBounce - pose.headTilt * 0.4;
+    pose.bandWave += lagBreeze * 1.15;
+    pose.vfxPhase = lt * 2.1;
   } else if (action === 'attack' || action === 'cast') {
-    // Locked intense forward battle gaze!
-    pose.eyeGazeX = 0.75;
-    pose.eyeGazeY = -0.15;
-    pose.irisShimmer = 0.85 + 0.15 * Math.sin(lt * 12);
+    pose.eyeGazeX = 0.78;
+    pose.eyeGazeY = -0.14;
+    pose.irisShimmer = 0.85 + 0.15 * Math.sin(lt * 11);
     if (action === 'cast') {
-      // Upward surging chakra wind lifting every hair strand dramatically!
-      const flutter = Math.sin(lt * 15.5) * 5.2;
-      const midFlutter = Math.sin(lt * 15.5 - 0.65) * 7.5;
-      const tipFlutter = Math.sin(lt * 17.2 - 1.35) * 10.5;
+      const flutter = Math.sin(lt * 13.5) * 4.0;
+      const midFlutter = Math.sin(lt * 13.5 - 0.65) * 6.0;
+      const tipFlutter = Math.sin(lt * 15.0 - 1.35) * 8.2;
       pose.haoriBillow += flutter;
-      pose.hairSway += Math.sin(lt * 15.5 - 0.55) * 5.2;
-      pose.hairBackLag = 10 + midFlutter * 0.85;
-      pose.hairTailMid = 14 + midFlutter * 1.1;
-      pose.hairTailTip = 18 + tipFlutter;
-      pose.hairBangSway = Math.sin(lt * 18 - 0.25) * 4.8 - 3.5;
-      pose.hairAhogeSpring = Math.sin(lt * 21) * 9.5 + 6;
-      pose.bandWave += Math.sin(lt * 18 - 0.9) * 6;
-      pose.vfxPhase = lt * 5.2;
+      pose.hairSway += Math.sin(lt * 13.5 - 0.55) * 4.2;
+      pose.hairBackLag = 8 + midFlutter * 0.75;
+      pose.hairTailMid = 12 + midFlutter * 0.95;
+      pose.hairTailTip = 15 + tipFlutter;
+      pose.hairBangSway = Math.sin(lt * 15 - 0.25) * 3.4 - 2.6;
+      pose.hairAhogeSpring = Math.sin(lt * 17) * 6.5 + 4;
+      pose.bandWave += Math.sin(lt * 15 - 0.9) * 4.8;
+      pose.vfxPhase = lt * 4.8;
     } else {
-      // Attack lunge inertia: whip back on forward slash, snap forward on follow-through
-      const lungeInertia = pose.rootDx * 0.55 + pose.torsoTilt * 0.42;
-      pose.hairBackLag = pose.hairSway * 1.1 + lungeInertia * 0.52;
-      pose.hairTailMid = pose.hairSway * 1.35 + lungeInertia * 0.78 + Math.sin(lt * 14 - 0.5) * 4.2;
-      pose.hairTailTip = pose.hairSway * 1.55 + lungeInertia * 0.95 + Math.sin(lt * 16 - 1.25) * 7.8;
-      pose.hairBangSway = pose.hairSway * 0.42 + pose.headTilt * 0.28;
-      pose.hairAhogeSpring = -lungeInertia * 0.55 + Math.sin(lt * 19) * 6.5;
+      const lungeInertia = pose.rootDx * 0.52 + pose.torsoTilt * 0.38;
+      pose.hairBackLag = pose.hairSway * 1.0 + lungeInertia * 0.48;
+      pose.hairTailMid = pose.hairSway * 1.25 + lungeInertia * 0.72 + Math.sin(lt * 13 - 0.5) * 3.4;
+      pose.hairTailTip = pose.hairSway * 1.45 + lungeInertia * 0.88 + Math.sin(lt * 14 - 1.25) * 6.2;
+      pose.hairBangSway = pose.hairSway * 0.38 + pose.headTilt * 0.24;
+      pose.hairAhogeSpring = -lungeInertia * 0.48 + Math.sin(lt * 16) * 4.8;
     }
   } else if (action === 'run') {
-    pose.eyeGazeX = 0.6;
-    const stride = Math.sin(lt * 13.5);
-    const strideLag = Math.sin(lt * 13.5 - 0.65);
-    const strideTip = Math.sin(lt * 13.5 - 1.35);
-    const flutter = Math.sin(lt * 16) * 4.5;
+    pose.eyeGazeX = 0.62;
+    const stride = Math.sin(lt * 12.8);
+    const strideLag = Math.sin(lt * 12.8 - 0.65);
+    const strideTip = Math.sin(lt * 12.8 - 1.35);
+    const flutter = Math.sin(lt * 15) * 3.8;
     pose.haoriBillow += flutter;
-    pose.hairSway += strideLag * 4.2;
-    // Strong backward aerodynamic drag + vertical stride bounce S-wave!
-    pose.hairBackLag = 11.5 + strideLag * 5.2;
-    pose.hairTailMid = 16.5 + strideLag * 7.5;
-    pose.hairTailTip = 21.0 + strideTip * 10.5;
-    pose.hairBangSway = 4.2 + stride * 2.6;
-    pose.hairAhogeSpring = 9.5 + Math.sin(lt * 13.5 - 0.35) * 6.8;
-    pose.bandWave += Math.sin(lt * 18 - 0.9) * 6;
-    pose.vfxPhase = lt * 5.2;
+    pose.hairSway += strideLag * 3.6;
+    pose.hairBackLag = 10.5 + strideLag * 4.4;
+    pose.hairTailMid = 15.0 + strideLag * 6.2;
+    pose.hairTailTip = 19.0 + strideTip * 8.5;
+    pose.hairBangSway = 3.6 + stride * 2.1;
+    pose.hairAhogeSpring = 7.5 + Math.sin(lt * 12.8 - 0.35) * 5.0;
+    pose.bandWave += Math.sin(lt * 16 - 0.9) * 5.0;
+    pose.vfxPhase = lt * 4.8;
   } else {
-    // Hit recoil, dodge dash, dead — crisp inertial follow-through
-    const impactInertia = pose.hairSway + pose.rootDx * 0.35 - pose.headTilt * 0.4;
-    pose.hairBackLag = impactInertia * 1.05;
-    pose.hairTailMid = impactInertia * 1.28 + Math.sin(lt * 12 - 0.6) * 3.5;
-    pose.hairTailTip = impactInertia * 1.48 + Math.sin(lt * 12 - 1.3) * 5.5;
-    pose.hairBangSway = pose.hairSway * 0.48 + pose.headTilt * 0.3;
-    pose.hairAhogeSpring = -impactInertia * 0.45 + Math.sin(lt * 16) * 5.0;
+    const impactInertia = pose.hairSway + pose.rootDx * 0.32 - pose.headTilt * 0.36;
+    pose.hairBackLag = impactInertia * 1.0;
+    pose.hairTailMid = impactInertia * 1.2 + Math.sin(lt * 11 - 0.6) * 2.8;
+    pose.hairTailTip = impactInertia * 1.38 + Math.sin(lt * 11 - 1.3) * 4.5;
+    pose.hairBangSway = pose.hairSway * 0.42 + pose.headTilt * 0.25;
+    pose.hairAhogeSpring = -impactInertia * 0.38 + Math.sin(lt * 14) * 3.8;
   }
 
-  // Low-HP fatigued panting during idle
+  // Low-HP fatigued panting during idle (weighted, controlled breathing)
   if (options?.lowHp && action === 'idle') {
-    const pant = Math.sin(lt * 5.2);
-    pose.pelvisY += 2.5 + pant * 1.4;
-    pose.torsoTilt += 6 + pant * 1.6;
-    pose.headTilt += 4;
-    pose.frontShoulder += 8 + pant * 2;
-    pose.hairBangSway += pant * 1.4;
-    pose.hairAhogeSpring += pant * 2.5;
+    const pant = Math.sin(lt * 4.4);
+    pose.pelvisY += 2.2 + pant * 1.1;
+    pose.torsoTilt += 5.5 + pant * 1.3;
+    pose.headTilt += 3.5;
+    pose.frontShoulder += 7 + pant * 1.6;
+    pose.hairBangSway += pant * 1.0;
+    pose.hairAhogeSpring += pant * 1.8;
   }
 
   return pose;
@@ -1837,6 +2093,22 @@ function drawBackItem(
   phase: number
 ): void {
   if (!style || style === 'tidak_ada') return;
+
+  // Prefer newly generated CAS rigid back-item sprite mounted to Back_Item socket
+  const casBack = getCasBackItemSpriteSync(style);
+  if (casBack) {
+    const { sprite, spec } = casBack;
+    ctx.save();
+    ctx.translate(spec.offsetX, spec.offsetY);
+    ctx.rotate(spec.baseRotateDeg * RAD);
+    const scale = spec.rigSizePx / Math.max(1, Math.max(sprite.width, sprite.height));
+    const dw = sprite.width * scale;
+    const dh = sprite.height * scale;
+    ctx.drawImage(sprite.canvas, -spec.anchorX * dw, -spec.anchorY * dh, dw, dh);
+    ctx.restore();
+    return;
+  }
+
   const elPal = ELEMENT_PALETTE[element];
   const pri = deriveCelTone(primaryHex, '#B91C1C');
   const acc = deriveCelTone(accentHex, '#EAB308');
@@ -2630,8 +2902,8 @@ function drawArticulatedLeg(
   isRear: boolean,
   rimColor: string
 ): void {
-  const thighLen = 37;
-  const shinLen = 36;
+  const thighLen = 49;
+  const shinLen = 48;
   const clothTone = isRear ? outfit.uniformTone.shadow : outfit.uniformTone.base;
   const clothShade = isRear ? outfit.uniformTone.deep : outfit.uniformTone.shadow2;
   const isBaggyHakama = outfit.hasHaori || outfit.archetype === 'genin_slayer';
@@ -2641,14 +2913,14 @@ function drawArticulatedLeg(
   ctx.rotate(hipDeg * RAD);
 
   if (isBaggyHakama) {
-    // Authentic billowing pleated Kimetsu hakama thigh (tapers & puffs dynamically over knee!)
+    // Sleek 19-year-old athletic pleated Kimetsu hakama thigh (tapers cleanly over knee)
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(-12.2, -3);
-    ctx.arc(0, 0, 12.2, Math.PI, 0, false);
-    ctx.bezierCurveTo(13.8, thighLen * 0.42, 13.6, thighLen * 0.84, 10.2, thighLen + 2);
-    ctx.quadraticCurveTo(0, thighLen + 6.5, -10.8, thighLen + 2);
-    ctx.bezierCurveTo(-14.2, thighLen * 0.84, -14.0, thighLen * 0.42, -12.2, -3);
+    ctx.moveTo(-10.6, -3);
+    ctx.arc(0, 0, 10.6, Math.PI, 0, false);
+    ctx.bezierCurveTo(11.8, thighLen * 0.42, 11.4, thighLen * 0.84, 8.8, thighLen + 2);
+    ctx.quadraticCurveTo(0, thighLen + 5.5, -9.2, thighLen + 2);
+    ctx.bezierCurveTo(-12.0, thighLen * 0.84, -12.0, thighLen * 0.42, -10.6, -3);
     ctx.closePath();
     ctx.fillStyle = clothTone;
     ctx.fill();
@@ -2657,47 +2929,47 @@ function drawArticulatedLeg(
     ctx.clip();
     // 1-Shadow + deep occlusion under hips & knee overhang
     ctx.fillStyle = clothShade;
-    ctx.fillRect(-16, -12, 14.5, thighLen + 20);
+    ctx.fillRect(-14, -12, 12.5, thighLen + 20);
     ctx.fillStyle = outfit.uniformTone.deep;
-    ctx.fillRect(-16, -12, 32, 11);
+    ctx.fillRect(-14, -12, 28, 11);
     if (!isRear) {
       ctx.strokeStyle = rimColor;
       ctx.globalAlpha = 0.44;
-      ctx.lineWidth = 1.75;
+      ctx.lineWidth = 1.65;
       ctx.beginPath();
-      ctx.moveTo(11.6, 2);
-      ctx.bezierCurveTo(13.0, thighLen * 0.45, 12.6, thighLen * 0.82, 9.5, thighLen);
+      ctx.moveTo(10.0, 2);
+      ctx.bezierCurveTo(11.2, thighLen * 0.45, 10.8, thighLen * 0.82, 8.2, thighLen);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
     ctx.restore();
 
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.15;
+    ctx.lineWidth = 2.0;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-12.2, 0);
-    ctx.bezierCurveTo(-14.0, thighLen * 0.42, -14.2, thighLen * 0.84, -10.8, thighLen + 2);
-    ctx.moveTo(12.2, 0);
-    ctx.bezierCurveTo(13.8, thighLen * 0.42, 13.6, thighLen * 0.84, 10.2, thighLen + 2);
+    ctx.moveTo(-10.6, 0);
+    ctx.bezierCurveTo(-12.0, thighLen * 0.42, -12.0, thighLen * 0.84, -9.2, thighLen + 2);
+    ctx.moveTo(10.6, 0);
+    ctx.bezierCurveTo(11.8, thighLen * 0.42, 11.4, thighLen * 0.84, 8.8, thighLen + 2);
     ctx.stroke();
 
     // Crisp Iro-Tore vertical hakama pleats & anime knee tension Y-folds
     ctx.strokeStyle = outfit.uniformTone.ink;
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 1.05;
     ctx.beginPath();
-    ctx.moveTo(-4.8, 6);
-    ctx.quadraticCurveTo(-5.8, thighLen * 0.55, -4.4, thighLen - 2);
-    ctx.moveTo(3.6, 8);
-    ctx.quadraticCurveTo(4.2, thighLen * 0.55, 2.5, thighLen - 3);
-    ctx.moveTo(-6.2, thighLen - 8);
-    ctx.lineTo(1.2, thighLen - 3);
+    ctx.moveTo(-4.2, 6);
+    ctx.quadraticCurveTo(-5.0, thighLen * 0.55, -3.8, thighLen - 2);
+    ctx.moveTo(3.2, 8);
+    ctx.quadraticCurveTo(3.8, thighLen * 0.55, 2.2, thighLen - 3);
+    ctx.moveTo(-5.4, thighLen - 8);
+    ctx.lineTo(1.0, thighLen - 3);
     ctx.stroke();
     ctx.restore();
   } else {
-    // Sleek sculpted tactical/armored shinobi thigh (no black O-ring at hip/knee!)
-    drawCapsuleSegment(ctx, thighLen, 11.6, 8.8, clothTone, clothShade, 2.15, isRear ? undefined : rimColor);
+    // Sleek sculpted 19-year-old athletic shinobi thigh
+    drawCapsuleSegment(ctx, thighLen, 10.0, 7.6, clothTone, clothShade, 2.0, isRear ? undefined : rimColor);
     ctx.strokeStyle = outfit.uniformTone.ink;
     ctx.lineWidth = 1.1;
     ctx.lineCap = 'round';
@@ -2739,34 +3011,34 @@ function drawArticulatedLeg(
   ctx.translate(0, thighLen);
   ctx.rotate(kneeDeg * RAD);
 
-  // Sculpted lower shin (seamless ball socket under hakama puff / knee cap!)
-  drawCapsuleSegment(ctx, shinLen, 8.3, 6.0, clothTone, clothShade, 2.15, isRear ? undefined : rimColor);
+  // Sculpted athletic 19-year-old lower shin
+  drawCapsuleSegment(ctx, shinLen, 7.3, 5.2, clothTone, clothShade, 2.0, isRear ? undefined : rimColor);
 
   // Baggy hakama bloused fold overhanging top of kyahan wrap!
   if (isBaggyHakama) {
     ctx.save();
     ctx.fillStyle = clothTone;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.0;
+    ctx.lineWidth = 1.9;
     ctx.beginPath();
-    ctx.moveTo(-10.4, -2);
-    ctx.quadraticCurveTo(-11.8, 7.5, -7.8, 10.4);
-    ctx.quadraticCurveTo(0, 12.6, 7.8, 10.2);
-    ctx.quadraticCurveTo(11.2, 7.0, 9.8, -2);
+    ctx.moveTo(-9.0, -2);
+    ctx.quadraticCurveTo(-10.2, 7.5, -6.8, 10.2);
+    ctx.quadraticCurveTo(0, 12.2, 6.8, 10.0);
+    ctx.quadraticCurveTo(9.8, 7.0, 8.5, -2);
     ctx.closePath();
     ctx.fill();
     ctx.save();
     ctx.clip();
     ctx.fillStyle = clothShade;
-    ctx.fillRect(-13, -3, 12, 16);
+    ctx.fillRect(-11, -3, 10.5, 16);
     ctx.fillStyle = outfit.uniformTone.deep;
-    ctx.fillRect(-13, 7.5, 26, 6);
+    ctx.fillRect(-11, 7.5, 22, 6);
     ctx.restore();
     ctx.beginPath();
-    ctx.moveTo(-10.2, 0);
-    ctx.quadraticCurveTo(-11.8, 7.5, -7.8, 10.4);
-    ctx.quadraticCurveTo(0, 12.6, 7.8, 10.2);
-    ctx.quadraticCurveTo(11.2, 7.0, 9.6, 0);
+    ctx.moveTo(-8.8, 0);
+    ctx.quadraticCurveTo(-10.2, 7.5, -6.8, 10.2);
+    ctx.quadraticCurveTo(0, 12.2, 6.8, 10.0);
+    ctx.quadraticCurveTo(9.8, 7.0, 8.3, 0);
     ctx.stroke();
     ctx.restore();
   }
@@ -2774,32 +3046,32 @@ function drawArticulatedLeg(
   // Leg wrap (Kimetsu kyahan) OR multi-plate Samurai/Tenno greaves
   ctx.save();
   if (outfit.hasArmorPlates) {
-    const greaveGrad = ctx.createLinearGradient(-7, 6, 7, 6);
+    const greaveGrad = ctx.createLinearGradient(-6.4, 6, 6.4, 6);
     greaveGrad.addColorStop(0, outfit.haoriPrimary.deep);
     greaveGrad.addColorStop(0.55, outfit.haoriPrimary.base);
     greaveGrad.addColorStop(1, outfit.haoriPrimary.light);
     ctx.fillStyle = greaveGrad;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.9;
+    ctx.lineWidth = 1.85;
     ctx.beginPath();
-    ctx.roundRect(-7.4, 7, 14.8, shinLen - 8, 4.2);
+    ctx.roundRect(-6.4, 7, 12.8, shinLen - 8, 3.8);
     ctx.fill();
     ctx.stroke();
     // Specular metallic streak on greave
     ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(2.2, 10, 2.2, shinLen - 14);
+    ctx.fillRect(1.8, 10, 2.0, shinLen - 14);
     // Knee cap plate + gold/cyan horizontal armor straps
     ctx.fillStyle = outfit.haoriAccent.base;
     ctx.beginPath();
-    ctx.ellipse(1, 5.5, 6.8, 4.6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0.8, 5.5, 6.0, 4.2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.strokeStyle = outfit.haoriAccent.base;
-    ctx.lineWidth = 1.75;
-    for (const gy of [16, 24]) {
+    ctx.lineWidth = 1.65;
+    for (const gy of [16, 26, 36]) {
       ctx.beginPath();
-      ctx.moveTo(-6.8, gy);
-      ctx.lineTo(6.8, gy);
+      ctx.moveTo(-6.0, gy);
+      ctx.lineTo(6.0, gy);
       ctx.stroke();
     }
   } else {
@@ -2807,9 +3079,9 @@ function drawArticulatedLeg(
     const wrapTone = deriveCelTone(outfit.wrapColor, '#E2E8F0');
     ctx.fillStyle = isRear ? wrapTone.shadow : wrapTone.base;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.85;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.roundRect(-7.2, 9.0, 14.4, shinLen - 10.0, 3.8);
+    ctx.roundRect(-6.4, 9.0, 12.8, shinLen - 10.0, 3.5);
     ctx.fill();
     ctx.save();
     ctx.clip();
@@ -3708,8 +3980,8 @@ function drawArticulatedArm(
     smear: number;
   }
 ): void {
-  const upperLen = 28;
-  const foreLen = 26;
+  const upperLen = 34;
+  const foreLen = 32;
   const sleeveTone = outfit.hasHaori ? outfit.haoriPrimary : outfit.uniformTone;
   const sleeveFill = isRear ? sleeveTone.shadow : sleeveTone.base;
   const sleeveShade = isRear ? sleeveTone.deep : sleeveTone.shadow2;
@@ -3718,8 +3990,8 @@ function drawArticulatedArm(
   ctx.translate(shoulderX, shoulderY);
   ctx.rotate(shoulderDeg * RAD);
 
-  // Upper Arm wrapped directly in costume sleeve (top cap stroked cleanly for shoulder contour, bottom open!)
-  drawCapsuleSegment(ctx, upperLen, 8.3, 6.8, sleeveFill, sleeveShade, 2.1, isRear ? undefined : rimColor, {
+  // Upper Arm wrapped directly in costume sleeve (sleek 19-year-old athletic proportions)
+  drawCapsuleSegment(ctx, upperLen, 7.1, 5.8, sleeveFill, sleeveShade, 1.95, isRear ? undefined : rimColor, {
     strokeTopCap: true,
     strokeBottomCap: false,
   });
@@ -3845,22 +4117,22 @@ function drawArticulatedArm(
     ctx.stroke();
     ctx.restore();
   } else {
-    // Fitted shinobi forearm with elbow crease & armored/wrapped bracer
-    drawCapsuleSegment(ctx, foreLen, 6.7, 5.2, sleeveFill, sleeveShade, 2.1, isRear ? undefined : rimColor);
+    // Fitted 19-year-old athletic shinobi forearm with elbow crease & armored/wrapped bracer
+    drawCapsuleSegment(ctx, foreLen, 5.8, 4.5, sleeveFill, sleeveShade, 1.95, isRear ? undefined : rimColor);
     ctx.fillStyle = outfit.hasArmorPlates ? outfit.haoriPrimary.base : outfit.haoriAccent.base;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.7;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(-6.0, foreLen - 14.5, 12.0, 11.5, 3);
+    ctx.roundRect(-5.2, foreLen - 15.5, 10.4, 12.0, 2.8);
     ctx.fill();
     ctx.stroke();
     ctx.strokeStyle = outfit.hasArmorPlates ? outfit.haoriAccent.base : sleeveTone.ink;
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(-5.2, foreLen - 10.5);
-    ctx.lineTo(5.2, foreLen - 10.5);
-    ctx.moveTo(-5.2, foreLen - 6.5);
-    ctx.lineTo(5.2, foreLen - 6.5);
+    ctx.moveTo(-4.5, foreLen - 11.2);
+    ctx.lineTo(4.5, foreLen - 11.2);
+    ctx.moveTo(-4.5, foreLen - 7.0);
+    ctx.lineTo(4.5, foreLen - 7.0);
     ctx.stroke();
   }
 
@@ -3927,7 +4199,8 @@ function drawWeaponGeometry(
   primaryHex: string | undefined,
   accentHex: string | undefined,
   auraHex: string | undefined,
-  element: ElementType
+  element: ElementType,
+  weaponId?: string
 ): void {
   const elPal = ELEMENT_PALETTE[element];
   const edgeGlow = auraHex || elPal.glow;
@@ -3938,6 +4211,21 @@ function drawWeaponGeometry(
   // Weapon points forward-up along +X / -Y from hand grip (0, 3)
   ctx.translate(2, 3);
   ctx.rotate(-0.18);
+
+  // Prefer newly generated CAS rigid weapon sprite sandwiched cleanly inside 5-finger grip!
+  const casWeapon = getCasWeaponSpriteSync(style, weaponId);
+  if (casWeapon) {
+    const { sprite, spec } = casWeapon;
+    ctx.rotate((90 + spec.handRotateDeg) * RAD);
+    const scaleH = spec.rigLengthPx / Math.max(1, sprite.height);
+    const scaleW = scaleH * (spec.widthScale ?? 1);
+    const dw = sprite.width * scaleW;
+    const dh = sprite.height * scaleH;
+    ctx.drawImage(sprite.canvas, -spec.gripX * dw, -spec.gripY * dh, dw, dh);
+    ctx.restore();
+    return;
+  }
+
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.05;
   ctx.lineJoin = 'round';
@@ -4564,7 +4852,8 @@ function drawEquippedWeapon(
   accentHex: string | undefined,
   auraHex: string | undefined,
   element: ElementType,
-  smear: number
+  smear: number,
+  weaponId?: string
 ): void {
   if (smear > 0.08) {
     for (const [lagDeg, alpha] of [
@@ -4574,11 +4863,11 @@ function drawEquippedWeapon(
       ctx.save();
       ctx.globalAlpha *= alpha * smear;
       ctx.rotate(lagDeg * RAD);
-      drawWeaponGeometry(ctx, style, primaryHex, accentHex, auraHex, element);
+      drawWeaponGeometry(ctx, style, primaryHex, accentHex, auraHex, element, weaponId);
       ctx.restore();
     }
   }
-  drawWeaponGeometry(ctx, style, primaryHex, accentHex, auraHex, element);
+  drawWeaponGeometry(ctx, style, primaryHex, accentHex, auraHex, element, weaponId);
 }
 
 // ============================================================================
@@ -5383,93 +5672,114 @@ function drawAnimeHeadBase(
   skin: CelTone,
   rimColor: string
 ): void {
-  // Ninja Saga Klasik Remastered 3/4 proportions: fuller heroic/cute cheeks, generous forehead, clean tidy chin
-  const rx = isFemale ? 22.0 : 22.8;
-  const ry = isFemale ? 23.0 : 23.6;
-  const chinX = isFemale ? 4.8 : 4.6;
-  const chinY = isFemale ? 24.4 : 25.0;
-  const jawX = isFemale ? -15.4 : -16.2;
-  const jawY = isFemale ? 14.2 : 14.8;
+  // 19-Year-Old Anime Shounen 6.5-Head 3/4 Skull: sharper sculpted jaw, lean cheeks, heroic anime chin
+  const rx = isFemale ? 20.4 : 21.0;
+  const ry = isFemale ? 22.8 : 23.4;
+  const chinX = isFemale ? 5.0 : 4.8;
+  const chinY = isFemale ? 25.4 : 26.2;
+  const jawX = isFemale ? -14.2 : -15.0;
+  const jawY = isFemale ? 14.8 : 15.6;
 
   ctx.save();
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.75;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  // Iconic Ninja Saga smooth rounded-3/4 head silhouette
+  // Sleek Anime Shounen 3/4 head silhouette (zero chibi roundness)
   ctx.fillStyle = skin.base;
   ctx.beginPath();
-  ctx.moveTo(-rx, -4.6);
-  // Generous rounded upper cranium dome (clean headroom for forehead + hitai-ate + vector bangs)
-  ctx.bezierCurveTo(-rx - 0.5, -ry - 4.2, rx - 1.8, -ry - 4.4, rx - 0.6, -6.2);
-  // Smooth fuller Ninja Saga right cheek sweeping gracefully to chin
-  ctx.bezierCurveTo(rx + 1.1, 0.8, rx + 0.9, 9.6, rx - 2.6, 15.8);
-  ctx.bezierCurveTo(rx - 5.2, 20.6, chinX + 6.4, chinY - 0.6, chinX + 1.0, chinY + 0.2);
-  // Tidy rounded Ninja Saga chin
-  ctx.quadraticCurveTo(chinX - 1.8, chinY + 0.3, chinX - 4.4, chinY - 0.8);
-  // Clean sweeping near jawline up to cheek corner below ear
+  ctx.moveTo(-rx, -5.0);
+  // Crisp upper cranium dome
+  ctx.bezierCurveTo(-rx - 0.3, -ry - 3.6, rx - 1.6, -ry - 3.8, rx - 0.8, -6.4);
+  // Sculpted lean anime right cheek sweeping to sharper chin
+  ctx.bezierCurveTo(rx + 0.5, 0.8, rx + 0.2, 9.8, rx - 3.2, 16.4);
+  ctx.bezierCurveTo(rx - 5.8, 21.6, chinX + 5.6, chinY - 0.8, chinX + 0.8, chinY + 0.3);
+  // Defined young-adult anime chin
+  ctx.quadraticCurveTo(chinX - 1.6, chinY + 0.4, chinX - 4.0, chinY - 0.8);
+  // Crisp angular near jawline up to ear corner
   ctx.bezierCurveTo(
-    jawX + 5.0,
-    chinY - 2.2,
-    jawX + 1.6,
-    jawY + 4.4,
+    jawX + 4.8,
+    chinY - 2.4,
+    jawX + 1.4,
+    jawY + 4.6,
     jawX,
     jawY
   );
-  // Near cheek edge rising seamlessly behind ear to left temple
-  ctx.bezierCurveTo(-rx + 1.4, 8.8, -rx + 0.2, 2.2, -rx, -4.6);
+  // Near cheek edge rising cleanly to left temple
+  ctx.bezierCurveTo(-rx + 1.4, 8.8, -rx + 0.2, 2.2, -rx, -5.0);
   ctx.closePath();
   ctx.fill();
 
-  // Clean 2-Tone Ninja Saga Remastered Flash Cel-Shading (crisp, bright, zero muddy gradients)
+  // Sumi-E Painterly 2-Tier Cel-Shading (matches painted Village Monster & Body Template brushwork)
   ctx.save();
   ctx.clip();
 
-  // 1. Single crisp 2-tone cel shadow crescent along left temple & underside of near jaw
+  // 1. Broad cool-umber sumi shadow plane along left temple, cheekbone hollow & underside of jaw
   ctx.fillStyle = skin.shadow;
   ctx.beginPath();
   ctx.moveTo(-rx - 4, -ry - 4);
-  ctx.lineTo(-rx * 0.42, -ry - 4);
-  ctx.bezierCurveTo(-rx * 0.58, -1.5, -rx * 0.6, 10.5, -rx * 0.14, chinY + 3);
+  ctx.lineTo(-rx * 0.36, -ry - 4);
+  ctx.bezierCurveTo(-rx * 0.56, -2.0, -rx * 0.62, 10.2, -rx * 0.08, chinY + 3);
   ctx.lineTo(-rx - 4, chinY + 3);
   ctx.closePath();
   ctx.fill();
 
-  // 2. Clean subtle cheek highlights on lit right cheek (Flash vector polish)
-  ctx.fillStyle = skin.light;
-  ctx.globalAlpha = 0.48;
+  // 1b. Deeper sumi-e jaw & temple occlusion step (gives sculpted 19yo anime bone structure)
+  ctx.fillStyle = skin.shadow2;
+  ctx.globalAlpha = 0.58;
   ctx.beginPath();
-  ctx.ellipse(14.8, 8.6, 3.6, 1.9, -0.22, 0, Math.PI * 2);
-  ctx.ellipse(chinX + 0.6, chinY - 2.2, 2.2, 0.95, -0.1, 0, Math.PI * 2);
+  ctx.moveTo(-rx - 3, -ry - 3);
+  ctx.lineTo(-rx * 0.68, -ry - 3);
+  ctx.bezierCurveTo(-rx * 0.78, 2.0, -rx * 0.74, 13.5, jawX + 3.2, chinY + 2);
+  ctx.lineTo(-rx - 3, chinY + 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // 1c. Warm coral subsurface scattering band along shadow terminator (unifies with painted hands!)
+  ctx.strokeStyle = skin.subsurface;
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  ctx.moveTo(-rx * 0.42, -ry * 0.6);
+  ctx.bezierCurveTo(-rx * 0.57, -1.0, -rx * 0.58, 10.6, -rx * 0.14, chinY - 1);
+  ctx.stroke();
+
+  // 1d. Subtle brow-ridge & lower-lip painterly cast shadows
+  ctx.fillStyle = skin.shadow;
+  ctx.globalAlpha = 0.38;
+  ctx.beginPath();
+  ctx.ellipse(-3.2, -1.8, 6.2, 2.2, 0.06, 0, Math.PI * 2);
+  ctx.ellipse(13.6, -2.0, 4.8, 2.0, -0.06, 0, Math.PI * 2);
+  ctx.ellipse(6.2, 19.6, 3.6, 1.35, -0.06, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
 
-  // 3. Soft Ninja Saga rosy cheek blush (calibrated below the larger eyes!)
+  // 2. Crisp painterly highlight on cheekbone & nose bridge
+  ctx.fillStyle = skin.light;
+  ctx.globalAlpha = 0.44;
+  ctx.beginPath();
+  ctx.ellipse(14.6, 8.2, 3.4, 1.7, -0.24, 0, Math.PI * 2);
+  ctx.ellipse(chinX + 0.5, chinY - 2.3, 2.0, 0.85, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // 3. Restrained anime cheek warmth (non-chibi 19yo palette)
   if (isFemale) {
-    ctx.fillStyle = 'rgba(244, 114, 144, 0.26)';
+    ctx.fillStyle = 'rgba(232, 104, 130, 0.20)';
     ctx.beginPath();
-    ctx.ellipse(-5.6, 11.2, 4.8, 2.2, -0.05, 0, Math.PI * 2);
-    ctx.ellipse(15.2, 10.4, 3.8, 1.8, 0.08, 0, Math.PI * 2);
+    ctx.ellipse(-5.6, 10.8, 4.4, 1.9, -0.05, 0, Math.PI * 2);
+    ctx.ellipse(15.0, 10.1, 3.4, 1.5, 0.08, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(235, 92, 122, 0.34)';
-    ctx.lineWidth = 0.9;
-    for (const bx of [-6.8, -5.1, -3.4]) {
-      ctx.beginPath();
-      ctx.moveTo(bx, 11.9);
-      ctx.lineTo(bx + 0.85, 10.3);
-      ctx.stroke();
-    }
   } else {
-    ctx.fillStyle = 'rgba(222, 118, 102, 0.12)';
+    ctx.fillStyle = 'rgba(210, 110, 94, 0.10)';
     ctx.beginPath();
-    ctx.ellipse(-5.6, 11.4, 3.8, 1.7, 0, 0, Math.PI * 2);
+    ctx.ellipse(-5.6, 11.2, 3.4, 1.4, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // 4. Clean subtle studio rim highlight along far-right cheek contour
+  // 4. Sumi-e rim highlight along lit far-right cheek
   ctx.strokeStyle = rimColor;
-  ctx.globalAlpha = 0.36;
+  ctx.globalAlpha = 0.38;
   ctx.lineWidth = 1.65;
   ctx.beginPath();
   ctx.moveTo(rx - 0.9, -5.8);
@@ -5479,12 +5789,21 @@ function drawAnimeHeadBase(
 
   ctx.restore();
 
-  // Master bold uniform Ninja Saga black ink head contour
+  // Master variable-weight calligraphic sumi-e ink head contour
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.65;
   ctx.stroke();
 
-  // Classic Rounded Ninja Saga Left Ear (bold outer curve + flat cel shadow + clean inner C-stroke)
+  // Extra bold sumi-ink weight along shadow-side jawline (tapered brush feel matching body templates!)
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3.25;
+  ctx.beginPath();
+  ctx.moveTo(chinX + 0.8, chinY + 0.3);
+  ctx.quadraticCurveTo(chinX - 1.6, chinY + 0.4, chinX - 4.0, chinY - 0.8);
+  ctx.bezierCurveTo(jawX + 4.8, chinY - 2.4, jawX + 1.4, jawY + 4.6, jawX, jawY);
+  ctx.stroke();
+
+  // Sculpted Sumi-E Left Ear (tapered ink contour + shaded concha + Iro-Tore antihelix)
   const earX = -rx + 1.2;
   const earY = 4.2;
   ctx.save();
@@ -5506,16 +5825,15 @@ function drawAnimeHeadBase(
   ctx.restore();
 
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.45;
   ctx.beginPath();
   ctx.moveTo(earX + 0.3, earY - 5.0);
   ctx.bezierCurveTo(earX - 5.2, earY - 6.4, earX - 6.8, earY - 0.6, earX - 5.2, earY + 3.8);
   ctx.bezierCurveTo(earX - 4.1, earY + 6.8, earX - 1.2, earY + 7.4, earX + 1.2, earY + 5.6);
   ctx.stroke();
 
-  // Clean classic Ninja Saga inner ear C-line
   ctx.strokeStyle = skin.ink;
-  ctx.lineWidth = 1.3;
+  ctx.lineWidth = 1.35;
   ctx.beginPath();
   ctx.moveTo(earX - 0.4, earY - 2.6);
   ctx.quadraticCurveTo(earX - 3.6, earY - 1.0, earX - 1.4, earY + 3.0);
@@ -5754,30 +6072,33 @@ function drawAnimeFaceFeatures(
     );
     ctx.fill();
 
-    // Crisp dark limbal iris border ring (gives iconic Ninja Saga pop!)
+    // Crisp dark sumi limbal iris border ring
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.45;
+    ctx.lineWidth = 1.55;
     ctx.beginPath();
     ctx.ellipse(ix, iy, irisRx, irisRy, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Signature Ninja Saga BIG Crisp Round White Catchlight (upper-right) + Mini Lower Dot!
+    // Painterly Sumi-E Crystalline Specular Highlights (angled anime diamond glint + crisp rim arc!)
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
-    ctx.arc(
-      ix + irisRx * 0.38,
-      iy - irisRy * 0.36,
-      Math.max(1.45, irisRx * 0.4 + irisShimmer * 0.14),
+    ctx.ellipse(
+      ix + irisRx * 0.36,
+      iy - irisRy * 0.34,
+      Math.max(1.25, irisRx * 0.33 + irisShimmer * 0.1),
+      Math.max(0.95, irisRy * 0.24),
+      -0.32,
       0,
       Math.PI * 2
     );
     ctx.fill();
 
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
     ctx.beginPath();
     ctx.arc(
-      ix - irisRx * 0.34,
-      iy + irisRy * 0.38,
-      Math.max(0.8, irisRx * 0.2),
+      ix - irisRx * 0.32,
+      iy + irisRy * 0.36,
+      Math.max(0.7, irisRx * 0.17),
       0,
       Math.PI * 2
     );
@@ -5785,19 +6106,19 @@ function drawAnimeFaceFeatures(
 
     ctx.restore();
 
-    // 3. Bold Iconic Ninja Saga Upper Eyelash Arch (thick sweeping Flash-vector black stroke!)
+    // 3. Bold Calligraphic Sumi-E Upper Eyelash Arch (sharp 19yo anime shounen brush stroke)
     ctx.fillStyle = INK;
-    const lashW = (isFemale ? 2.95 : 2.55) * prof.lashBold;
-    const outerWing = isFemale ? prof.wing * 1.15 : prof.wing * 0.55;
+    const lashW = (isFemale ? 3.1 : 2.75) * prof.lashBold;
+    const outerWing = isFemale ? prof.wing * 1.2 : prof.wing * 0.72;
     ctx.beginPath();
-    ctx.moveTo(-rx - (!isFar ? outerWing : 0.6), 0.7);
+    ctx.moveTo(-rx - (!isFar ? outerWing : 0.6), 0.5);
     ctx.bezierCurveTo(
       -rx * 0.55,
-      -topArch - lashW * 0.85,
-      rx * 0.52,
       -topArch - lashW * 0.9,
-      rx + (isFar ? outerWing * 0.9 : 0.7),
-      -0.6
+      rx * 0.52,
+      -topArch - lashW * 0.95,
+      rx + (isFar ? outerWing * 0.95 : 0.7),
+      -0.8
     );
     ctx.bezierCurveTo(
       rx * 0.52,
@@ -5805,15 +6126,15 @@ function drawAnimeFaceFeatures(
       -rx * 0.48,
       -topArch + 0.75,
       -rx + 0.3,
-      1.2
+      1.1
     );
     ctx.closePath();
     ctx.fill();
 
-    // Cute female outer lash flicks (classic Ninja Saga kunoichi charm)
+    // Sharp kunoichi outer sumi lash flicks
     if (isFemale) {
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.65;
       ctx.lineCap = 'round';
       if (!isFar) {
         ctx.beginPath();
@@ -5830,52 +6151,54 @@ function drawAnimeFaceFeatures(
       }
     }
 
-    // Clean subtle upper eyelid crease line
+    // Crisp sumi-e upper eyelid crease line
     ctx.strokeStyle = skin.ink;
-    ctx.lineWidth = 1.05;
+    ctx.lineWidth = 1.15;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-rx * 0.62, -topArch - 1.6);
-    ctx.quadraticCurveTo(0, -topArch - 2.8, rx * 0.62, -topArch - 1.6);
+    ctx.moveTo(-rx * 0.62, -topArch - 1.5);
+    ctx.quadraticCurveTo(0, -topArch - 2.7, rx * 0.62, -topArch - 1.5);
     ctx.stroke();
 
-    // Clean crisp lower eyelid line
+    // Crisp sumi-e lower eyelid line
     ctx.strokeStyle = INK;
-    ctx.lineWidth = isFemale ? 1.45 : 1.25;
+    ctx.lineWidth = isFemale ? 1.55 : 1.35;
     ctx.beginPath();
     ctx.moveTo(-rx * 0.68, openRy * 0.76);
-    ctx.quadraticCurveTo(0, openRy * 1.05, rx * 0.68, openRy * 0.65);
+    ctx.quadraticCurveTo(0, openRy * 1.02, rx * 0.68, openRy * 0.64);
     ctx.stroke();
 
     ctx.restore();
   };
 
-  // Golden-ratio Ninja Saga eye placement (ample clean forehead above y = -3.0!)
-  drawNinjaSagaEye(-3.2, 3.4, 6.8, 6.0, false);
-  drawNinjaSagaEye(13.8, 3.0, 5.5, 5.6, true);
+  // Sharp 19-year-old Anime Shounen eye proportions (sleeker height than chibi Flash ovals!)
+  const eyeRyNear = isFemale ? 5.3 : 4.85;
+  const eyeRyFar = isFemale ? 5.0 : 4.55;
+  drawNinjaSagaEye(-3.2, 3.2, 6.7, eyeRyNear, false);
+  drawNinjaSagaEye(13.8, 2.8, 5.4, eyeRyFar, true);
 
-  // Crisp full-opacity Ninja Saga eyebrows underneath bangs
+  // Crisp full-opacity sumi-e eyebrows underneath bangs
   drawAnimeEyebrows(ctx, gender, style, hair, expression, 1);
 
-  // Minimal clean Ninja Saga 3/4 nose (crisp tiny vector L-tick + subtle warm shadow dot)
+  // Sculpted Sumi-E 19yo 3/4 Nose Bridge + Painterly Cast Shadow Triangle
   ctx.fillStyle = skin.shadow;
-  ctx.globalAlpha = 0.45;
+  ctx.globalAlpha = 0.56;
   ctx.beginPath();
-  ctx.moveTo(7.6, 6.8);
-  ctx.lineTo(9.4, 9.8);
-  ctx.lineTo(7.0, 10.1);
+  ctx.moveTo(7.4, 5.2);
+  ctx.lineTo(9.8, 10.2);
+  ctx.lineTo(6.6, 10.6);
   ctx.closePath();
   ctx.fill();
   ctx.globalAlpha = 1;
 
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.65;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(8.1, 6.7);
-  ctx.lineTo(9.4, 9.7);
-  ctx.lineTo(7.9, 10.4);
+  ctx.moveTo(8.0, 5.6);
+  ctx.lineTo(9.6, 9.9);
+  ctx.lineTo(7.7, 10.6);
   ctx.stroke();
 
   // Beauty mark for style 4 female (Kunoichi Misterius)
@@ -6301,8 +6624,9 @@ function drawHairFlyawaysAndAhoge(
 }
 
 /**
- * Helper: Renders a single sculpted Ninja Saga Flash-vector hair lock clump
- * (bold black outline, clean 2-tone cel gradient + optional ombre tip, subtle interior groove).
+ * Helper: Renders a single sculpted Sumi-E Painterly anime hair lock clump
+ * (bold calligraphic sumi-ink outline, 2-tier cel shadow wash, subtle painterly sheen,
+ * optional ombre tip, and dual calligraphic interior ink strand strokes).
  */
 function drawNinjaSagaLockClump(
   ctx: CanvasRenderingContext2D,
@@ -6320,41 +6644,62 @@ function drawNinjaSagaLockClump(
 
   ctx.save();
   ctx.clip();
+  // Rich 2-tier sumi-e painterly shadow wash
   if (shadedSide === 'left') {
     ctx.fillStyle = hair.shadow;
-    ctx.globalAlpha = hairTip ? 0.52 : 0.88;
+    ctx.globalAlpha = hairTip ? 0.56 : 0.9;
     ctx.fillRect(-36, gradY0 - 6, 23, gradY1 - gradY0 + 18);
+    ctx.fillStyle = hair.deep;
+    ctx.globalAlpha = 0.35;
+    ctx.fillRect(-36, gradY0 - 6, 13, gradY1 - gradY0 + 18);
     ctx.globalAlpha = 1;
   } else if (shadedSide === 'right') {
     ctx.fillStyle = hair.shadow;
-    ctx.globalAlpha = hairTip ? 0.42 : 0.72;
+    ctx.globalAlpha = hairTip ? 0.45 : 0.76;
     ctx.fillRect(14, gradY0 - 6, 18, gradY1 - gradY0 + 18);
     ctx.globalAlpha = 1;
   }
+  // Subtle painterly hair sheen ribbon across upper-mid clump
+  const sheenY = gradY0 + (gradY1 - gradY0) * 0.32;
+  ctx.fillStyle = hair.light;
+  ctx.globalAlpha = 0.26;
+  ctx.fillRect(-34, sheenY - 2.2, 68, 3.6);
+  ctx.globalAlpha = 1;
+
   if (hairTip) {
     const tipWash = ctx.createLinearGradient(0, gradY0 + (gradY1 - gradY0) * 0.42, 0, gradY1 + 2);
     tipWash.addColorStop(0, 'rgba(0,0,0,0)');
     tipWash.addColorStop(0.62, hairTip.base);
     tipWash.addColorStop(1, hairTip.light);
-    ctx.globalAlpha = 0.78;
+    ctx.globalAlpha = 0.82;
     ctx.fillStyle = tipWash;
     ctx.fillRect(-38, gradY0, 76, gradY1 - gradY0 + 12);
     ctx.globalAlpha = 1;
   }
   if (groove) {
-    ctx.strokeStyle = hair.ink;
-    ctx.globalAlpha = 0.65;
-    ctx.lineWidth = 1.05;
+    // Primary calligraphic sumi-e interior strand stroke + companion hair highlight line
+    ctx.strokeStyle = INK;
+    ctx.globalAlpha = 0.42;
+    ctx.lineWidth = 1.25;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(groove[0], groove[1]);
     ctx.quadraticCurveTo(groove[2], groove[3], groove[4], groove[5]);
+    ctx.stroke();
+
+    ctx.strokeStyle = hair.light;
+    ctx.globalAlpha = 0.34;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(groove[0] + 1.5, groove[1] + 0.5);
+    ctx.quadraticCurveTo(groove[2] + 1.4, groove[3], groove[4] + 0.8, groove[5] - 1.2);
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
   ctx.restore();
 
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.35;
+  ctx.lineWidth = 2.6;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.stroke();
@@ -6473,27 +6818,46 @@ function drawHairFrontBaseLayer(
   ctx.closePath();
   ctx.fill();
 
-  // Signature Ninja Saga Glossy Crown Halo Highlight Band (crisp stylized Flash highlight!)
+  // Layered Sumi-E Painterly Crown Luster (organic ukiyo-e hair sheen, zero plastic Flash stickers!)
   if (!tucked) {
+    // Deep sumi root crown shadow
+    ctx.fillStyle = hair.deep;
+    ctx.globalAlpha = 0.34;
+    ctx.beginPath();
+    ctx.ellipse(-2, crownTopY + 3.5, 16, 4.5, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft feathered painterly sheen band
     ctx.fillStyle = hair.light;
-    ctx.globalAlpha = 0.78;
+    ctx.globalAlpha = 0.56;
     ctx.beginPath();
     ctx.moveTo(-16.5, -19.5);
-    ctx.quadraticCurveTo(-1.0, -26.5, 16.5, -20.5);
-    ctx.lineTo(18.2, -17.2);
-    ctx.quadraticCurveTo(10.5, -20.6, 5.2, -19.0);
-    ctx.lineTo(2.4, -21.8);
-    ctx.lineTo(-2.5, -19.2);
-    ctx.lineTo(-6.2, -21.2);
-    ctx.quadraticCurveTo(-11.4, -19.2, -15.6, -16.8);
+    ctx.quadraticCurveTo(-1.0, -26.2, 16.5, -20.2);
+    ctx.lineTo(17.8, -17.4);
+    ctx.quadraticCurveTo(10.5, -20.4, 5.2, -18.8);
+    ctx.lineTo(2.4, -21.4);
+    ctx.lineTo(-2.5, -19.0);
+    ctx.lineTo(-6.2, -20.8);
+    ctx.quadraticCurveTo(-11.4, -19.0, -15.6, -16.8);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = '#FFFFFF';
-    ctx.globalAlpha = 0.58;
+    // Crisp broken calligraphic ink hair-part strokes cutting across the sheen
+    ctx.strokeStyle = INK;
+    ctx.globalAlpha = 0.36;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.ellipse(4.8, -22.2, 4.2, 1.2, -0.06, 0, Math.PI * 2);
-    ctx.ellipse(-8.5, -20.6, 2.4, 0.95, 0.22, 0, Math.PI * 2);
+    ctx.moveTo(-6.5, -25.5);
+    ctx.quadraticCurveTo(-5.0, -20.5, -7.2, -15.2);
+    ctx.moveTo(4.2, -26.0);
+    ctx.quadraticCurveTo(6.2, -21.0, 5.6, -15.6);
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.globalAlpha = 0.42;
+    ctx.beginPath();
+    ctx.ellipse(6.2, -21.8, 3.8, 1.0, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(-7.8, -20.4, 2.1, 0.85, 0.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
   }
@@ -6510,7 +6874,7 @@ function drawHairFrontBaseLayer(
   ctx.restore();
 
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.45;
+  ctx.lineWidth = 2.75;
   ctx.stroke();
 
   // 2. Outer Face-Framing Side-Locks (Yoko-gami) — STRICTLY OUTSIDE BOTH EYE WINDOWS!
@@ -6894,6 +7258,24 @@ function drawHeadgearLayer(
   rimColor: string
 ): void {
   if (!headgear || headgear === 'tidak_ada') return;
+
+  // Prefer newly generated 3/4 CAS rigid headgear sprite mounted to Head_Socket
+  const casHeadgear = getCasHeadgearSpriteSync(headgear);
+  if (casHeadgear) {
+    const { sprite, spec } = casHeadgear;
+    ctx.save();
+    ctx.translate(spec.offsetX, spec.offsetY);
+    if (spec.baseRotateDeg) {
+      ctx.rotate(spec.baseRotateDeg * RAD);
+    }
+    const scale = spec.rigWidthPx / Math.max(1, sprite.width);
+    const dw = sprite.width * scale;
+    const dh = sprite.height * scale;
+    ctx.drawImage(sprite.canvas, -spec.anchorX * dw, -spec.anchorY * dh, dw, dh);
+    ctx.restore();
+    return;
+  }
+
   ctx.save();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.25;
@@ -7143,81 +7525,127 @@ function drawBreathingSlashVfx(
   cy: number,
   element: ElementType,
   slashColor: string,
-  glowColor: string,
+  _glowColor: string,
   brightColor: string,
   strength: number,
   progress: number
 ): void {
-  const startA = -Math.PI * 0.72 + progress * 0.42;
-  const endA = Math.PI * 0.24 + progress * 0.45;
-  const radius = 68 + progress * 12;
+  const startA = -Math.PI * 0.78 + progress * 0.44;
+  const endA = Math.PI * 0.28 + progress * 0.46;
+  const radius = 66 + progress * 14;
+  const steps = 16;
 
   ctx.save();
   ctx.translate(cx, cy);
   ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
 
-  // Outer elemental ribbon
-  ctx.shadowColor = glowColor;
-  ctx.shadowBlur = 14;
-  ctx.strokeStyle = slashColor;
-  ctx.lineWidth = (15 - progress * 4) * strength;
-  ctx.globalAlpha = 0.84 * strength;
+  // 1. Tapered Calligraphic Sumi-E Dry-Brush Base Crescent (razor-sharp tips, bold ink belly!)
+  const maxWidth = (18 - progress * 5) * strength;
   ctx.beginPath();
-  ctx.arc(4, 0, radius, startA, endA);
-  ctx.stroke();
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const a = startA + (endA - startA) * t;
+    const taper = Math.sin(t * Math.PI) ** 0.72;
+    const rOuter = radius + maxWidth * 0.56 * taper;
+    const px = 4 + Math.cos(a) * rOuter;
+    const py = Math.sin(a) * rOuter;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  for (let i = steps; i >= 0; i--) {
+    const t = i / steps;
+    const a = startA + (endA - startA) * t;
+    const taper = Math.sin(t * Math.PI) ** 0.85;
+    const rInner = radius - maxWidth * 0.48 * taper;
+    const px = 4 + Math.cos(a) * rInner;
+    const py = Math.sin(a) * rInner;
+    ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = INK;
+  ctx.globalAlpha = 0.86 * strength;
+  ctx.fill();
 
-  // Element-specific Breathing-Style motif
-  ctx.shadowBlur = 4;
+  // 2. Ukiyo-E Mineral Pigment Inner Sweep
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const a = startA + (endA - startA) * t;
+    const taper = Math.sin(t * Math.PI) ** 0.8;
+    const rOuter = radius + maxWidth * 0.38 * taper;
+    const px = 5 + Math.cos(a) * rOuter;
+    const py = Math.sin(a) * rOuter;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  for (let i = steps; i >= 0; i--) {
+    const t = i / steps;
+    const a = startA + (endA - startA) * t;
+    const taper = Math.sin(t * Math.PI) ** 0.9;
+    const rInner = radius - maxWidth * 0.22 * taper;
+    const px = 5 + Math.cos(a) * rInner;
+    const py = Math.sin(a) * rInner;
+    ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = slashColor;
+  ctx.globalAlpha = 0.88 * strength;
+  ctx.fill();
+
+  // 3. Dry-brush Kasure Bristle & Element Motif
   if (element === 'petir') {
     ctx.strokeStyle = brightColor;
-    ctx.lineWidth = 3.2 * strength;
-    ctx.globalAlpha = 0.96 * strength;
+    ctx.lineWidth = 2.8 * strength;
+    ctx.globalAlpha = 0.95 * strength;
     ctx.beginPath();
-    for (let i = 0; i <= 9; i++) {
-      const a = startA + (endA - startA) * (i / 9);
-      const r = radius + (i % 2 === 0 ? 8 : -8);
-      const px = 4 + Math.cos(a) * r;
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      const a = startA + (endA - startA) * t;
+      const r = radius + (i % 2 === 0 ? 7.5 : -6.5) * Math.sin(t * Math.PI);
+      const px = 5 + Math.cos(a) * r;
       const py = Math.sin(a) * r;
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
     ctx.stroke();
-  } else if (element === 'air') {
-    ctx.strokeStyle = brightColor;
-    ctx.lineWidth = 4.4 * strength;
-    ctx.globalAlpha = 0.92 * strength;
-    ctx.beginPath();
-    ctx.arc(6, 0, radius - 3, startA + 0.08, endA - 0.05);
-    ctx.stroke();
-    for (let i = 0; i < 6; i++) {
-      const a = startA + (endA - startA) * ((i + 0.4) / 6);
-      const wx = 4 + Math.cos(a) * (radius + 9 + (i % 2) * 4);
-      const wy = Math.sin(a) * (radius + 9 + (i % 2) * 4);
-      ctx.fillStyle = brightColor;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(wx, wy, 3.4 * strength, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
   } else {
+    // Crisp Washi-Parchment highlight blade edge
     ctx.strokeStyle = brightColor;
-    ctx.lineWidth = 4.6 * strength;
-    ctx.globalAlpha = 0.94 * strength;
+    ctx.lineWidth = 2.6 * strength;
+    ctx.globalAlpha = 0.9 * strength;
     ctx.beginPath();
-    ctx.arc(6, 0, radius - 2, startA + 0.06, endA - 0.04);
+    ctx.arc(5, 0, radius + 1.5, startA + 0.14, endA - 0.12);
+    ctx.stroke();
+
+    // Kasure dry-brush split trailing stroke
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8 * strength;
+    ctx.globalAlpha = 0.72 * strength;
+    ctx.beginPath();
+    ctx.arc(3, 0, radius + maxWidth * 0.5 + 4, startA + 0.22, endA - 0.18);
     ctx.stroke();
   }
 
-  // Crisp sumi-ink outer edge
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.2;
-  ctx.globalAlpha = 0.78 * strength;
-  ctx.beginPath();
-  ctx.arc(4, 0, radius + 9, startA + 0.1, endA - 0.08);
-  ctx.stroke();
+  // 4. Shibuki Sumi-Ink Splatter Droplets flung off the blade path
+  for (let i = 0; i < 6; i++) {
+    const t = 0.22 + i * 0.14;
+    const a = startA + (endA - startA) * t;
+    const spread = (i % 2 === 0 ? 1 : -1) * (8 + (i * 3.2) % 9);
+    const sx = 4 + Math.cos(a) * (radius + spread + progress * 6);
+    const sy = Math.sin(a) * (radius + spread + progress * 6);
+    const rx = (2.8 - i * 0.25) * strength;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(a + Math.PI * 0.5);
+    ctx.fillStyle = i % 2 === 0 ? INK : brightColor;
+    ctx.globalAlpha = (0.82 - i * 0.07) * strength;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, Math.max(1.2, rx * 1.9), Math.max(0.8, rx * 0.7), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   ctx.restore();
 }
 
@@ -7258,7 +7686,10 @@ function drawSkeletonCharacterCore(
   ctx: CanvasRenderingContext2D,
   spec: RigCharacterSpec,
   pose: RigBonePose,
-  drawWeaponSmear: boolean
+  drawWeaponSmear: boolean,
+  bodyFrameOverride?: SolvedShinobiBodyFrame,
+  facing: CharacterFacing = 'right',
+  onDebugSnapshot?: (snapshot: RigDebugSnapshot) => void
 ): void {
   const app = spec.appearance;
   const gender: Gender = app?.gender === 'wanita' ? 'wanita' : 'pria';
@@ -7286,11 +7717,248 @@ function drawSkeletonCharacterCore(
   const tucked = hasHatTuck(headgear);
   const hideMouth = faceAcc === 'masker' || faceAcc === 'menpo_besi' || headgear === 'topeng_anbu';
 
+  // TRUE 6.5-HEAD 19-YEAR-OLD ANIME SHOUNEN SKELETON GEOMETRY (ZERO CHIBI)
+  // Pelvis sits at y=128 in standing idle (feet flush at groundBaselineY=240; total height ~224px; head ~34.5px -> 6.5 Heads!)
   const pelvisX = 128 + pose.rootDx;
-  const pelvisY = pose.pelvisY + pose.rootDy;
-  const shoulderOffX = isFemale ? 16 : 18;
-  const shoulderY = -41;
+  const pelvisY =
+    (pose.pelvisY > 154
+      ? 128 + ((pose.pelvisY - 154) / 60) * (214 - 128)
+      : 128 + (pose.pelvisY - 154) * 1.05) + pose.rootDy;
+  const shoulderOffX = isFemale ? 14.5 : 17.2;
+  const shoulderY = -56;
+  const HEAD_SOCKET_X = 1.5;
+  const HEAD_SOCKET_Y = -72;
+  const HEAD_SCALE_X = 0.74;
+  const HEAD_SCALE_Y = 0.76;
+  const HEAD_PIVOT_Y = -23.5;
 
+  // ============================================================================
+  // HYBRID PAINTED SUMI-E LBS BODY MESH + SOCKETED SUMI-E HEAD / WEAPON / BACK
+  // Matches Original Village Monsters & Pets seamlessly while preserving 100%
+  // of costume dyeing, 12 hairstyles, 8 faces, headbands, headgear, back items & weapons!
+  // ============================================================================
+  const shopTorsoEntry = resolveCasShopTorsoEntry(spec.bodyEquipmentId, app?.ninjaSagaCostumeId);
+  const bodyTemplateId = shopTorsoEntry
+    ? shopTorsoEntry.baseTemplate
+    : resolveShinobiBodyTemplateId(app?.armorStyle, gender, app?.ninjaSagaCostumeId);
+  const compiledBody = getCompiledShinobiBodyForOutfitSync(
+    bodyTemplateId,
+    spec.bodyEquipmentId,
+    app?.ninjaSagaCostumeId
+  );
+
+  if (compiledBody) {
+    const bodyFrame =
+      bodyFrameOverride && bodyFrameOverride.templateId === compiledBody.templateId
+        ? { ...bodyFrameOverride, facing }
+        : solveShinobiBodyMeshPose(compiledBody, pose, undefined, facing, spec.weaponStyle);
+    const useNativeShopColors = Boolean(shopTorsoEntry?.preserveNativeColors);
+    const dyePrimary = useNativeShopColors
+      ? shopTorsoEntry!.nativePrimary
+      : spec.outfitPrimary || app?.outfitPrimaryColor || outfit.haoriPrimary.base;
+    const dyeAccent = useNativeShopColors
+      ? shopTorsoEntry!.nativeAccent
+      : spec.outfitAccent || app?.outfitAccentColor || outfit.haoriAccent.base;
+    const dyeSkin = app?.skinColor || '#F7D3B0';
+    const dyedTexture = useNativeShopColors
+      ? compiledBody.baseCroppedCanvas
+      : getDyedShinobiBodyTexture(compiledBody, dyePrimary, dyeAccent, dyeSkin);
+
+    const headMountX = bodyFrame.neckX + 0.5;
+    const headMountY = bodyFrame.neckY - 1.5;
+    const headMountRad = bodyFrame.neckRad;
+    const isCastingMudra = pose.castAura > 0.35;
+
+    const resolvedLayerOrder = renderSumieLayeredBodyComposite(
+      ctx,
+      compiledBody,
+      bodyFrame,
+      dyedTexture,
+      {
+        armorStyle: app?.armorStyle ?? 'standar',
+        outfitPrimary: dyePrimary,
+        outfitAccent: dyeAccent,
+        outfitAuraColor: spec.outfitAuraColor,
+        skinBase: skin.base,
+        skinShadow: skin.shadow,
+        element,
+        vambraceStyle: spec.vambraceStyle,
+        vambracePrimaryColor: spec.vambracePrimaryColor,
+        vambraceAccentColor: spec.vambraceAccentColor,
+        greavesStyle: spec.greavesStyle,
+        greavesPrimaryColor: spec.greavesPrimaryColor,
+        greavesAccentColor: spec.greavesAccentColor,
+        weaponStyle: spec.weaponStyle,
+        weaponPrimaryColor: spec.weaponPrimaryColor,
+        weaponAccentColor: spec.weaponAccentColor,
+        weaponAuraColor: spec.weaponAuraColor,
+        backStyle: spec.backStyle,
+        backPrimaryColor: spec.backPrimaryColor,
+        backAccentColor: spec.backAccentColor,
+        backAuraColor: spec.backAuraColor,
+        weaponSmear: drawWeaponSmear ? pose.weaponSmear : 0,
+        vfxPhase: pose.vfxPhase,
+        haoriBillow: pose.haoriBillow,
+        frontShoulderDeg: pose.frontShoulder,
+        isCastingMudra,
+      },
+      {
+        drawBackItem: (c) => {
+          if (!spec.backStyle || spec.backStyle === 'tidak_ada') return;
+          drawBackItem(
+            c,
+            spec.backStyle,
+            spec.backPrimaryColor,
+            spec.backAccentColor,
+            spec.backAuraColor,
+            element,
+            pose.vfxPhase
+          );
+        },
+        drawHairBack: (c) => {
+          c.save();
+          c.translate(headMountX, headMountY);
+          c.rotate(headMountRad);
+          c.scale(HEAD_SCALE_X, HEAD_SCALE_Y);
+          c.translate(0, HEAD_PIVOT_Y);
+          drawHairBackLayer(c, gender, app?.hairStyle ?? 0, hair, hairTip, hairPhys, tucked, rimColor);
+          c.restore();
+        },
+        drawNeckAndHead: (c) => {
+          // Z7: Seamless Sculpted Neck-to-Jaw Bridge overlapping collar rim cleanly
+          c.save();
+          c.translate(bodyFrame.neckX, bodyFrame.neckY);
+          c.rotate(headMountRad * 0.55);
+          c.fillStyle = skin.base;
+          c.strokeStyle = INK;
+          c.lineWidth = 1.9;
+          c.beginPath();
+          c.moveTo(-4.6, -6.5);
+          c.lineTo(5.2, -6.5);
+          c.quadraticCurveTo(5.0, 1.5, 5.4, 7.5);
+          c.quadraticCurveTo(0.2, 9.2, -5.0, 7.2);
+          c.quadraticCurveTo(-4.4, 1.2, -4.6, -6.5);
+          c.closePath();
+          c.fill();
+          c.save();
+          c.clip();
+          c.fillStyle = skin.shadow;
+          c.fillRect(-7, -8, 6.2, 18);
+          c.fillStyle = skin.deep;
+          c.beginPath();
+          c.ellipse(1.2, -3.5, 6.8, 3.8, 0.12, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+          c.stroke();
+          c.restore();
+
+          // Z8: Neck Headband (when worn around collar instead of forehead)
+          if (headbandStyle === 'leher') {
+            c.save();
+            c.translate(bodyFrame.neckX, bodyFrame.neckY + 56);
+            c.rotate(headMountRad * 0.45);
+            c.scale(0.84, 0.9);
+            drawHeadbandNeck(c, app?.headbandColor || '#C82318');
+            c.restore();
+          }
+
+          // Z9–Z10: Sumi-E 6.5-Head (Skull -> 8 Faces -> Face Acc -> Headband -> 12 Sumi-E Hairs -> Headgear)
+          c.save();
+          c.translate(headMountX, headMountY);
+          c.rotate(headMountRad);
+          c.scale(HEAD_SCALE_X, HEAD_SCALE_Y);
+          c.translate(0, HEAD_PIVOT_Y);
+
+          drawAnimeHeadBase(c, isFemale, skin, rimColor);
+
+          if (headgear !== 'topeng_anbu' && headgear !== 'helm_tenno') {
+            drawAnimeFaceFeatures(
+              c,
+              gender,
+              app?.faceStyle ?? 0,
+              app?.eyeColor || ELEMENT_PALETTE[element].main,
+              skin,
+              hair,
+              pose.expression,
+              pose.blink,
+              pose.eyeGazeX,
+              pose.eyeGazeY,
+              pose.irisShimmer,
+              hideMouth
+            );
+            drawFaceAccessory(c, faceAcc);
+          }
+
+          const hasForeheadBand =
+            (headgear === 'tidak_ada' || headgear === 'tanduk_oni') &&
+            (headbandStyle === 'dahi' || headbandStyle === 'miring');
+
+          drawHairFrontBaseLayer(
+            c,
+            gender,
+            app?.hairStyle ?? 0,
+            hair,
+            hairTip,
+            hairPhys,
+            tucked,
+            hasForeheadBand,
+            rimColor
+          );
+
+          if (hasForeheadBand) {
+            drawHeadbandForehead(c, headbandStyle, app?.headbandColor || '#C82318', pose.bandWave);
+          }
+
+          drawHairFrontBangsLayer(
+            c,
+            gender,
+            app?.hairStyle ?? 0,
+            hair,
+            hairTip,
+            hairPhys,
+            tucked,
+            hasForeheadBand
+          );
+
+          if (headgear !== 'topeng_anbu' && headgear !== 'helm_tenno') {
+            drawAnimeEyebrows(c, gender, app?.faceStyle ?? 0, hair, pose.expression, 0.3);
+          }
+
+          drawHeadgearLayer(c, headgear, rimColor);
+          c.restore();
+        },
+        drawWeapon: (c, style, smear) => {
+          drawEquippedWeapon(
+            c,
+            style,
+            spec.weaponPrimaryColor,
+            spec.weaponAccentColor,
+            spec.weaponAuraColor,
+            element,
+            smear,
+            spec.weaponId
+          );
+        },
+      }
+    );
+
+    if (onDebugSnapshot) {
+      const grip = getWeaponGripConfig(spec.weaponStyle);
+      onDebugSnapshot(
+        buildRigDebugSnapshot(
+          bodyFrame,
+          resolvedLayerOrder,
+          Boolean(spec.backStyle && spec.backStyle !== 'tidak_ada'),
+          Boolean(spec.weaponStyle),
+          Boolean(grip.offhandStyle)
+        )
+      );
+    }
+
+    return;
+  }
+
+  // Fallback procedural 6.5-head body while painted template decodes (~20ms cold start)
   ctx.save();
   ctx.translate(pelvisX, pelvisY);
 
@@ -7301,7 +7969,7 @@ function drawSkeletonCharacterCore(
   // Z2: Back Item mounted directly to Upper Spine Socket
   if (spec.backStyle && spec.backStyle !== 'tidak_ada') {
     ctx.save();
-    ctx.translate(-6, -32);
+    ctx.translate(-5.5, -44);
     ctx.rotate(pose.backLag * RAD);
     drawBackItem(
       ctx,
@@ -7315,18 +7983,19 @@ function drawSkeletonCharacterCore(
     ctx.restore();
   }
 
-  // Z3: Hair Back (anchored inside exact Head Socket so it NEVER disconnects from skull!)
+  // Z3: Hair Back (anchored inside exact 6.5-head Skull Socket so it NEVER disconnects!)
   ctx.save();
-  ctx.translate(2, -52);
+  ctx.translate(HEAD_SOCKET_X, HEAD_SOCKET_Y);
   ctx.rotate(pose.headTilt * RAD);
-  ctx.translate(0, -24);
+  ctx.scale(HEAD_SCALE_X, HEAD_SCALE_Y);
+  ctx.translate(0, HEAD_PIVOT_Y);
   drawHairBackLayer(ctx, gender, app?.hairStyle ?? 0, hair, hairTip, hairPhys, tucked, rimColor);
   ctx.restore();
 
   // Z4: Far / Rear Arm (right side of 3/4 torso, behind body; holds 2nd dagger for belati_ganda!)
   drawArticulatedArm(
     ctx,
-    shoulderOffX - 2,
+    shoulderOffX - 1.5,
     shoulderY,
     pose.rearShoulder,
     pose.rearElbow,
@@ -7348,38 +8017,40 @@ function drawSkeletonCharacterCore(
   );
   ctx.restore();
 
-  // Z5: Articulated Rear Leg & Front Leg (anchored to pelvis hip sockets!)
-  drawArticulatedLeg(ctx, 8, 2, pose.rearHip, pose.rearKnee, pose.rearAnkle, outfit, skin, true, rimColor);
-  drawArticulatedLeg(ctx, -8, 3, pose.frontHip, pose.frontKnee, pose.frontAnkle, outfit, skin, false, rimColor);
+  // Z5: Articulated Rear Leg & Front Leg (anchored to pelvis hip sockets, 49% body leg ratio!)
+  drawArticulatedLeg(ctx, 7.2, 2, pose.rearHip, pose.rearKnee, pose.rearAnkle, outfit, skin, true, rimColor);
+  drawArticulatedLeg(ctx, -7.2, 3, pose.frontHip, pose.frontKnee, pose.frontAnkle, outfit, skin, false, rimColor);
 
-  // Z6 -> Z12: Upper Body Hierarchy (Torso -> Collar -> Neck -> Head -> Front Arm & Weapon)
+  // Z6 -> Z12: Upper Body Hierarchy (Torso -> Collar -> Neck -> 6.5-Head -> Front Arm & Weapon)
   ctx.save();
   ctx.rotate(pose.torsoTilt * RAD);
 
-  // Z6: Cohesive Full Body Torso + Haori Coat / Armor
+  // Z6: Sleek Athletic 19-Year-Old Full Body Torso + Haori Coat / Armor
+  ctx.save();
+  ctx.scale(0.88, 1.32);
   drawTorsoAndHaoriBody(ctx, isFemale, outfit, pose.haoriBillow, rimColor);
+  ctx.restore();
 
-  // Z7: Sculpted Anatomical Neck overlapping collar bottom AND jaw top with Chin Cast Shadow!
+  // Z7: Sculpted Lean 19-Year-Old Anatomical Neck overlapping collar & jaw with Chin Cast Shadow
   ctx.save();
   ctx.fillStyle = skin.base;
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.05;
+  ctx.lineWidth = 1.9;
   ctx.beginPath();
-  ctx.moveTo(-6.2, -62);
-  ctx.lineTo(7.2, -62);
-  ctx.quadraticCurveTo(6.6, -54, 7.6, -46);
-  ctx.lineTo(-6.8, -46);
-  ctx.quadraticCurveTo(-5.8, -54, -6.2, -62);
+  ctx.moveTo(-4.8, -78);
+  ctx.lineTo(5.6, -78);
+  ctx.quadraticCurveTo(5.2, -69, 6.2, -61);
+  ctx.lineTo(-5.4, -61);
+  ctx.quadraticCurveTo(-4.5, -69, -4.8, -78);
   ctx.closePath();
   ctx.fill();
   ctx.save();
   ctx.clip();
-  // Warm chin cast shadow curving across upper neck + left-side cel shadow
   ctx.fillStyle = skin.shadow;
-  ctx.fillRect(-8, -64, 7.5, 20);
+  ctx.fillRect(-7, -80, 6.2, 21);
   ctx.fillStyle = skin.deep;
   ctx.beginPath();
-  ctx.ellipse(2, -59.5, 9, 5.2, 0.12, 0, Math.PI * 2);
+  ctx.ellipse(1.5, -75, 7.5, 4.4, 0.12, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   ctx.stroke();
@@ -7387,14 +8058,19 @@ function drawSkeletonCharacterCore(
 
   // Z8: Neck Headband (when worn around collar instead of forehead)
   if (headbandStyle === 'leher') {
+    ctx.save();
+    ctx.translate(0, -15);
+    ctx.scale(0.86, 0.92);
     drawHeadbandNeck(ctx, app?.headbandColor || '#C82318');
+    ctx.restore();
   }
 
-  // Z9 & Z10: Head Socket (Skull -> Face/Eyes -> Face Acc -> Forehead Headband -> Front Hair -> Headgear)
+  // Z9 & Z10: 6.5-Head Socket (Skull -> Face/Eyes -> Face Acc -> Forehead Headband -> Front Hair -> Headgear)
   ctx.save();
-  ctx.translate(2, -52);
+  ctx.translate(HEAD_SOCKET_X, HEAD_SOCKET_Y);
   ctx.rotate(pose.headTilt * RAD);
-  ctx.translate(0, -24);
+  ctx.scale(HEAD_SCALE_X, HEAD_SCALE_Y);
+  ctx.translate(0, HEAD_PIVOT_Y);
 
   drawAnimeHeadBase(ctx, isFemale, skin, rimColor);
 
@@ -7519,7 +8195,10 @@ function drawCharacterWithSatsueiPass(
   ctx: CanvasRenderingContext2D,
   spec: RigCharacterSpec,
   pose: RigBonePose,
-  rimTintHex: string
+  rimTintHex: string,
+  bodyFrameOverride?: SolvedShinobiBodyFrame,
+  facing: CharacterFacing = 'right',
+  onDebugSnapshot?: (snapshot: RigDebugSnapshot) => void
 ): void {
   const m = ctx.getTransform();
   const effScale = Math.max(1, Math.min(4, Math.hypot(m.a, m.b) || 1));
@@ -7527,7 +8206,13 @@ function drawCharacterWithSatsueiPass(
   const scratch = getSatsueiScratch(dim);
 
   if (!scratch) {
-    drawSkeletonCharacterCore(ctx, spec, pose, true);
+    ctx.save();
+    if (facing === 'left') {
+      ctx.translate(256, 0);
+      ctx.scale(-1, 1);
+    }
+    drawSkeletonCharacterCore(ctx, spec, pose, true, bodyFrameOverride, facing, onDebugSnapshot);
+    ctx.restore();
     return;
   }
 
@@ -7541,21 +8226,30 @@ function drawCharacterWithSatsueiPass(
   sc.imageSmoothingQuality = 'high';
   sc.scale(scale, scale);
 
-  // 1. Crisp core articulated character draw
-  drawSkeletonCharacterCore(sc, spec, pose, true);
+  // 1. Direction-aware 3/4 character projection (Player RIGHT, Enemy LEFT)
+  sc.save();
+  if (facing === 'left') {
+    sc.translate(256, 0);
+    sc.scale(-1, 1);
+  }
+  drawSkeletonCharacterCore(sc, spec, pose, true, bodyFrameOverride, facing, onDebugSnapshot);
+  sc.restore();
 
-  // 2. Satsuei Pass A: Studio vertical/diagonal atmospheric depth gradient
+  // 2. Direction-Aware Satsuei Pass A: key-light always illuminates the front-facing 3/4 plane!
   sc.globalCompositeOperation = 'source-atop';
-  const depthGrad = sc.createLinearGradient(212, 24, 48, 238);
+  const keyX0 = facing === 'left' ? 44 : 212;
+  const keyX1 = facing === 'left' ? 208 : 48;
+  const depthGrad = sc.createLinearGradient(keyX0, 24, keyX1, 238);
   depthGrad.addColorStop(0, 'rgba(255, 248, 232, 0.09)');
   depthGrad.addColorStop(0.46, 'rgba(255, 255, 255, 0)');
   depthGrad.addColorStop(1, 'rgba(24, 14, 44, 0.16)');
   sc.fillStyle = depthGrad;
   sc.fillRect(0, 0, 256, 256);
 
-  // 3. Satsuei Pass B: Subtle top-right elemental / warm cinema key-light bloom
+  // 3. Direction-Aware Satsuei Pass B: top-front elemental / warm key-light rim bloom
   const rimRgb = parseHex(rimTintHex, '#FFF4D6');
-  const keyBloom = sc.createRadialGradient(184, 58, 6, 184, 58, 132);
+  const bloomX = facing === 'left' ? 72 : 184;
+  const keyBloom = sc.createRadialGradient(bloomX, 58, 6, bloomX, 58, 132);
   keyBloom.addColorStop(0, `rgba(${rimRgb.r}, ${rimRgb.g}, ${rimRgb.b}, 0.14)`);
   keyBloom.addColorStop(0.45, 'rgba(255, 247, 230, 0.05)');
   keyBloom.addColorStop(1, 'rgba(255, 247, 230, 0)');
@@ -7564,7 +8258,6 @@ function drawCharacterWithSatsueiPass(
 
   sc.restore();
 
-  // Composite finished studio-lit cel back into main canvas at full sharpness
   ctx.drawImage(scCanvas, 0, 0, dim, dim, 0, 0, 256, 256);
 }
 
@@ -7578,13 +8271,24 @@ export function renderArticulatedShinobiCell(
   cellOy: number,
   spec: RigCharacterSpec,
   pose: RigBonePose,
-  options?: { drawGroundShadow?: boolean }
+  options?: {
+    drawGroundShadow?: boolean;
+    bodyFrameOverride?: SolvedShinobiBodyFrame;
+    facing?: CharacterFacing;
+    debugOptions?: RigDebugOptions;
+    onDebugSnapshot?: (snapshot: RigDebugSnapshot) => void;
+  }
 ): void {
+  const facing: CharacterFacing = options?.facing ?? 'right';
+  const dirSign = facing === 'left' ? -1 : 1;
   const element: ElementType = spec.element ?? 'angin';
   const elPal = ELEMENT_PALETTE[element];
   const slashColor = spec.weaponAuraColor || spec.weaponPrimaryColor || elPal.main;
   const glowColor = spec.weaponAccentColor || elPal.glow;
   const brightColor = elPal.bright;
+
+  let capturedDebugSnapshot: RigDebugSnapshot | null = null;
+  const wantsDebug = Boolean(options?.debugOptions || options?.onDebugSnapshot);
 
   ctx.save();
   ctx.translate(cellOx, cellOy);
@@ -7598,7 +8302,7 @@ export function renderArticulatedShinobiCell(
       ctx.save();
       ctx.fillStyle = `rgba(14, 10, 22, ${0.32 * (1 - lift * 0.35) * pose.alpha})`;
       ctx.beginPath();
-      ctx.ellipse(128 + pose.rootDx * 0.85, 240, sw, sh, 0, 0, Math.PI * 2);
+      ctx.ellipse(128 + pose.rootDx * 0.85 * dirSign, 240, sw, sh, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -7606,7 +8310,13 @@ export function renderArticulatedShinobiCell(
 
   // Foot dust clouds
   if (pose.dustPuff > 0.06) {
+    ctx.save();
+    if (facing === 'left') {
+      ctx.translate(256, 0);
+      ctx.scale(-1, 1);
+    }
     drawFootDust(ctx, 128 + pose.rootDx, 240, pose.dustPuff, pose.vfxPhase);
+    ctx.restore();
   }
 
   // Full-silhouette elemental afterimages (Dodge & Attack Lunge)
@@ -7618,8 +8328,13 @@ export function renderArticulatedShinobiCell(
       ctx.save();
       ctx.globalAlpha = ga * pose.ghostTrail;
       ctx.filter = `drop-shadow(0 0 6px ${glowColor}) saturate(1.4)`;
-      ctx.translate(gx, 0);
-      drawSkeletonCharacterCore(ctx, spec, pose, false);
+      if (facing === 'left') {
+        ctx.translate(256 - gx, 0);
+        ctx.scale(-1, 1);
+      } else {
+        ctx.translate(gx, 0);
+      }
+      drawSkeletonCharacterCore(ctx, spec, pose, false, undefined, facing);
       ctx.restore();
     }
   }
@@ -7628,7 +8343,7 @@ export function renderArticulatedShinobiCell(
   if (pose.castAura > 0.05) {
     const p = pose.vfxPhase;
     ctx.save();
-    ctx.translate(128 + pose.rootDx, 174);
+    ctx.translate(128 + pose.rootDx * dirSign, 174);
     ctx.shadowColor = glowColor;
     ctx.shadowBlur = 14;
     ctx.strokeStyle = slashColor;
@@ -7657,14 +8372,31 @@ export function renderArticulatedShinobiCell(
     ctx.restore();
   }
 
-  // MAIN ARTICULATED 4-SLOT CHARACTER WITH UFOTABLE SATSUEI LIGHTING PASS
+  // MAIN ARTICULATED 4-SLOT CHARACTER WITH DIRECTION-AWARE SATSUEI LIGHTING PASS
   ctx.save();
   ctx.globalAlpha = pose.alpha;
-  drawCharacterWithSatsueiPass(ctx, spec, pose, spec.outfitAuraColor || elPal.rim);
+  drawCharacterWithSatsueiPass(
+    ctx,
+    spec,
+    pose,
+    spec.outfitAuraColor || elPal.rim,
+    options?.bodyFrameOverride,
+    facing,
+    wantsDebug
+      ? (snap) => {
+          capturedDebugSnapshot = snap;
+        }
+      : undefined
+  );
   ctx.restore();
 
   // Foreground Breathing-Style Slash Wave
   if (pose.slashArc > 0.08) {
+    ctx.save();
+    if (facing === 'left') {
+      ctx.translate(256, 0);
+      ctx.scale(-1, 1);
+    }
     drawBreathingSlashVfx(
       ctx,
       146 + pose.rootDx * 0.5,
@@ -7676,12 +8408,13 @@ export function renderArticulatedShinobiCell(
       pose.slashArc,
       pose.slashProgress
     );
+    ctx.restore();
   }
 
   // Foreground Hit Impact Cross-Flash
   if (pose.hitSpark > 0.08) {
     ctx.save();
-    ctx.translate(124 + pose.rootDx * 0.4, 124);
+    ctx.translate(124 + pose.rootDx * 0.4 * dirSign, 124);
     ctx.fillStyle = `rgba(255, 250, 235, ${0.56 * pose.hitSpark})`;
     ctx.beginPath();
     ctx.arc(0, 0, 34 * pose.hitSpark, 0, Math.PI * 2);
@@ -7737,6 +8470,16 @@ export function renderArticulatedShinobiCell(
     }
   }
 
+  // Visual Rig Debugger Overlay (rendered un-mirrored so all labels & indicators stay crisp!)
+  if (capturedDebugSnapshot) {
+    if (options?.debugOptions) {
+      drawRigDebugOverlay(ctx, capturedDebugSnapshot, options.debugOptions);
+    }
+    if (options?.onDebugSnapshot) {
+      options.onDebugSnapshot(capturedDebugSnapshot);
+    }
+  }
+
   ctx.restore();
 }
 
@@ -7749,7 +8492,14 @@ export function renderArticulatedShinobiLive(
   pixelH: number,
   spec: RigCharacterSpec,
   pose: RigBonePose,
-  options?: { portraitOnly?: boolean; drawGroundShadow?: boolean }
+  options?: {
+    portraitOnly?: boolean;
+    drawGroundShadow?: boolean;
+    bodyFrameOverride?: SolvedShinobiBodyFrame;
+    facing?: CharacterFacing;
+    debugOptions?: RigDebugOptions;
+    onDebugSnapshot?: (snapshot: RigDebugSnapshot) => void;
+  }
 ): void {
   ctx.save();
   ctx.clearRect(0, 0, pixelW, pixelH);
@@ -7757,17 +8507,25 @@ export function renderArticulatedShinobiLive(
   ctx.imageSmoothingQuality = 'high';
 
   if (options?.portraitOnly) {
-    // Crisp centered bust-up zoom tightly framing Head + Hair + Shoulders/Collar!
-    const zoom = 2.35;
+    // Crisp centered bust-up zoom tightly framing 6.5-Head Hair Crown + Face + Collar & Shoulders!
+    const zoom = 2.9;
     const sx = (pixelW / 256) * zoom;
     const sy = (pixelH / 256) * zoom;
-    ctx.translate(-pixelW * 0.68, -pixelH * 0.24);
+    ctx.translate(-pixelW * 0.973, -pixelH * 0.089);
     ctx.scale(sx, sy);
-    renderArticulatedShinobiCell(ctx, 0, 0, spec, pose, { drawGroundShadow: false });
+    renderArticulatedShinobiCell(ctx, 0, 0, spec, pose, {
+      drawGroundShadow: false,
+      bodyFrameOverride: options?.bodyFrameOverride,
+      facing: options?.facing,
+    });
   } else {
     ctx.scale(pixelW / 256, pixelH / 256);
     renderArticulatedShinobiCell(ctx, 0, 0, spec, pose, {
       drawGroundShadow: options?.drawGroundShadow ?? true,
+      bodyFrameOverride: options?.bodyFrameOverride,
+      facing: options?.facing,
+      debugOptions: options?.debugOptions,
+      onDebugSnapshot: options?.onDebugSnapshot,
     });
   }
 

@@ -1,6 +1,7 @@
-import React, { useId, useState } from 'react';
+import React, { useId } from 'react';
 import type { EnemyVisualType, PetVisualType } from '../../game/types';
-import { type ChromaKeyColor, useKeyedSprite } from './spriteCutoutUtils';
+import { PetVectorRig } from './PetVectorRig';
+import type { ChromaKeyColor } from './spriteCutoutUtils';
 
 function shiftHex(hex: string, amount: number): string {
   const clean = hex.replace('#', '');
@@ -15,6 +16,7 @@ function shiftHex(hex: string, amount: number): string {
 }
 
 interface PetSpriteProps {
+  petId?: string;
   visualType: PetVisualType;
   spriteImageUrl?: string;
   spriteChromaKey?: ChromaKeyColor;
@@ -25,12 +27,14 @@ interface PetSpriteProps {
   facing?: 'right' | 'left';
   animState?: 'idle' | 'attack' | 'cast' | 'hit' | 'dodge' | 'win' | 'dead';
   size?: number;
+  staticPreview?: boolean;
+  hitFlash?: boolean;
 }
 
 export const PetSprite: React.FC<PetSpriteProps> = ({
+  petId,
   visualType,
   spriteImageUrl,
-  spriteChromaKey,
   primaryColor,
   accentColor,
   evolved = false,
@@ -38,13 +42,31 @@ export const PetSprite: React.FC<PetSpriteProps> = ({
   facing = 'right',
   animState = 'idle',
   size = 96,
+  staticPreview = false,
+  hitFlash = false,
 }) => {
   const uid = useId().replace(/:/g, '');
-  const [rawImgFailed, setRawImgFailed] = useState(false);
-  const { result: keyedResult, failed: keyedFailed } = useKeyedSprite(
-    spriteChromaKey ? spriteImageUrl : undefined,
-    spriteChromaKey
-  );
+
+  // Route ALL 9 Pets (5 Core Village Pets + 4 Classic Boss-Drop Pets) through the
+  // unified 60 FPS multi-bone skeletal PetVectorRig matching Original Village Monsters!
+  if (spriteImageUrl) {
+    return (
+      <PetVectorRig
+        petId={petId}
+        visualType={visualType}
+        spriteImageUrl={spriteImageUrl}
+        primaryColor={primaryColor}
+        accentColor={accentColor}
+        evolved={evolved}
+        enhanceLevel={enhanceLevel}
+        facing={facing}
+        animState={animState}
+        size={size}
+        staticPreview={staticPreview}
+        hitFlash={hitFlash}
+      />
+    );
+  }
 
   const animClass =
     animState === 'attack'
@@ -77,91 +99,6 @@ export const PetSprite: React.FC<PetSpriteProps> = ({
       ? '#38BDF8'
       : accentColor;
   const showAura = !!(evolved || enhanceLevel > 0 || isAction) && animState !== 'dead';
-
-  const canRenderBitmap = Boolean(
-    spriteImageUrl &&
-      !rawImgFailed &&
-      (!spriteChromaKey || !keyedFailed)
-  );
-  const resolvedImgSrc = spriteChromaKey ? keyedResult?.dataUrl : spriteImageUrl;
-
-  if (canRenderBitmap) {
-    // Normalize box width cleanly for quadrupeds/winged pets while locking visual height to `size`
-    const aspect =
-      keyedResult && keyedResult.height > 0
-        ? Math.min(1.28, Math.max(0.88, keyedResult.width / keyedResult.height))
-        : 1.08;
-    const boxWidth = Math.round(size * aspect);
-    const boxHeight = size;
-
-    return (
-      <div
-        className={`relative inline-flex items-end justify-center select-none ${animClass}`}
-        style={{ width: boxWidth, height: boxHeight }}
-      >
-        {/* Ground Shadow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full"
-          style={{
-            width: Math.round(boxWidth * 0.74),
-            height: Math.max(10, Math.round(size * 0.13)),
-            background:
-              'radial-gradient(ellipse at center, rgba(12,10,16,0.56) 0%, rgba(12,10,16,0.14) 70%, transparent 100%)',
-          }}
-        />
-        {/* Stage 2 Evolution / Bond Chakra Ring */}
-        {showAura && (
-          <>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-1 rounded-full anim-chakra-glow"
-              style={{
-                background: `radial-gradient(circle at 50% 56%, ${auraColor}4D 0%, ${auraColor}14 60%, transparent 80%)`,
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-0.5 left-1/2 -translate-x-1/2 rounded-full border-2 border-dashed anim-chakra-glow"
-              style={{
-                width: Math.round(boxWidth * (evolved ? 0.88 : 0.78)),
-                height: Math.max(12, Math.round(size * 0.16)),
-                borderColor: auraColor,
-                boxShadow: `0 0 12px ${auraColor}`,
-                opacity: 0.82,
-              }}
-            />
-          </>
-        )}
-        {resolvedImgSrc ? (
-          <img
-            src={resolvedImgSrc}
-            alt={visualType}
-            referrerPolicy="no-referrer"
-            draggable={false}
-            onError={() => setRawImgFailed(true)}
-            className="relative z-10 max-h-[94%] max-w-[96%] object-contain object-bottom pb-0.5"
-            style={{
-              transform: facing === 'right' ? 'scaleX(-1)' : undefined,
-              filter:
-                animState === 'hit'
-                  ? 'brightness(2.4) saturate(0)'
-                  : evolved
-                  ? `drop-shadow(0 0 7px ${auraColor}) drop-shadow(0 3px 5px rgba(0,0,0,0.42))`
-                  : 'drop-shadow(0 3px 5px rgba(0,0,0,0.4))',
-            }}
-          />
-        ) : (
-          <div
-            className="relative z-10 h-[72%] w-[72%] rounded-full opacity-25 animate-pulse"
-            style={{
-              background: `radial-gradient(circle, ${primaryColor} 0%, transparent 72%)`,
-            }}
-          />
-        )}
-      </div>
-    );
-  }
 
   return (
     <div

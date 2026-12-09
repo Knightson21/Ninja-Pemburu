@@ -1,8 +1,9 @@
 import type { JutsuCategory } from './types';
-import type { JutsuPainterFn } from './jutsuCanvasHelpers';
-import { CORE_JUTSU_PAINTERS } from './jutsuPaintersCore';
-import { ELEMENTS_A_JUTSU_PAINTERS } from './jutsuPaintersElementsA';
-import { ELEMENTS_B_JUTSU_PAINTERS } from './jutsuPaintersElementsB';
+import {
+  paintSumieJutsuFrame,
+  prewarmSumieJutsuPlates,
+  subscribeSumieJutsuReady,
+} from './sumieJutsuEngine';
 
 export const JUTSU_SHEET_FRAME_SIZE = 192;
 export const JUTSU_SHEET_FRAME_COUNT = 6;
@@ -915,36 +916,32 @@ export function getJutsuSpritesheetSpec(
   return JUTSU_SPRITESHEET_SPECS[fallbackByCategory[fallbackCategory] ?? 'api_bola_api'];
 }
 
-// Exhaustive 1-to-1 map guaranteeing every single one of the 59 catalog jutsus has a unique 6-frame Canvas painter.
-const JUTSU_PAINTERS: Record<JutsuVisualArchetype, JutsuPainterFn> = {
-  ...CORE_JUTSU_PAINTERS,
-  ...ELEMENTS_A_JUTSU_PAINTERS,
-  ...ELEMENTS_B_JUTSU_PAINTERS,
-};
-
 function drawFrameArt(
   ctx: CanvasRenderingContext2D,
   frameIdx: number,
   spec: JutsuSpritesheetSpec
 ) {
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  const painter = JUTSU_PAINTERS[spec.archetype];
-  painter(ctx, frameIdx, spec);
-  ctx.restore();
+  paintSumieJutsuFrame(ctx, frameIdx, spec, JUTSU_SHEET_FRAME_SIZE);
 }
 
 const atlasCache = new Map<string, JutsuSpritesheetAtlas>();
 
+// Automatically clear cached fallback atlases as soon as the 6 sumi-e brushwork plates finish decoding
+subscribeSumieJutsuReady(() => {
+  atlasCache.clear();
+});
+
+export { subscribeSumieJutsuReady };
+
 /**
- * Lazily bakes and caches a crisp 1152x192 horizontal 6-frame Flash-style PNG spritesheet
+ * Lazily bakes and caches a crisp 1152x192 horizontal 6-frame Sumi-E Painterly PNG spritesheet
  * for any of the 59 jutsus in JUTSU_CATALOG.
  */
 export function getOrCreateJutsuSpritesheet(
   jutsuId?: string,
   fallbackCategory: JutsuCategory = 'api'
 ): JutsuSpritesheetAtlas {
+  prewarmSumieJutsuPlates();
   const spec = getJutsuSpritesheetSpec(jutsuId, fallbackCategory);
   const existing = atlasCache.get(spec.id);
   if (existing) return existing;
@@ -990,9 +987,10 @@ export function getOrCreateJutsuSpritesheet(
 }
 
 /**
- * Pre-warms spritesheet atlases for equipped jutsus during the mission run-in transition.
+ * Pre-warms sumi-e brushwork plates and spritesheet atlases for equipped jutsus during mission transitions.
  */
 export function preloadJutsuSpritesheets(jutsuIds: string[]): void {
+  prewarmSumieJutsuPlates();
   for (const id of jutsuIds) {
     if (JUTSU_SPRITESHEET_SPECS[id]) {
       getOrCreateJutsuSpritesheet(id);

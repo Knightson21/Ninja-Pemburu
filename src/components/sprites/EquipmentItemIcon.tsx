@@ -6,6 +6,11 @@ import {
   getCachedClassicWeaponSync,
   isRemasteredVectorWeaponStyle,
 } from '../../game/weaponSpriteExtractor';
+import {
+  getCasEquipmentIconSync,
+  onCasAtlasReady,
+  preloadCasEquipmentAtlases,
+} from '../../game/casEquipmentAtlas';
 
 interface EquipmentItemIconProps {
   equipment?: EquipmentDef;
@@ -40,13 +45,46 @@ export const EquipmentItemIcon: React.FC<EquipmentItemIconProps> = ({
   const uid = useId().replace(/:/g, '');
   const isWeaponSlot =
     equipment?.slot === 'senjata' && !isRemasteredVectorWeaponStyle(equipment.visualWeapon);
+  const [casIconUrl, setCasIconUrl] = useState<string | null>(() =>
+    getCasEquipmentIconSync(equipment)
+  );
   const [weaponIconUrl, setWeaponIconUrl] = useState<string | null>(() => {
     if (!isWeaponSlot || !equipment) return null;
     return getCachedClassicWeaponSync(equipment.id, equipment.visualWeapon)?.iconDataUrl ?? null;
   });
 
   useEffect(() => {
-    if (!isWeaponSlot || !equipment) {
+    if (!equipment) {
+      setCasIconUrl(null);
+      return;
+    }
+    const immediate = getCasEquipmentIconSync(equipment);
+    if (immediate) {
+      setCasIconUrl(immediate);
+      return;
+    }
+    setCasIconUrl(null);
+    void preloadCasEquipmentAtlases();
+    const unsub = onCasAtlasReady(() => {
+      const next = getCasEquipmentIconSync(equipment);
+      if (next) setCasIconUrl(next);
+    });
+    return unsub;
+  }, [
+    equipment?.id,
+    equipment?.slot,
+    equipment?.visualWeapon,
+    equipment?.visualHeadgear,
+    equipment?.visualBack,
+    equipment?.customArmorStyle,
+    equipment?.ninjaSagaCostumeId,
+    equipment?.visualPrimaryColor,
+    equipment?.visualAccentColor,
+    equipment?.name,
+  ]);
+
+  useEffect(() => {
+    if (!isWeaponSlot || !equipment || casIconUrl) {
       setWeaponIconUrl(null);
       return;
     }
@@ -66,7 +104,7 @@ export const EquipmentItemIcon: React.FC<EquipmentItemIconProps> = ({
     return () => {
       alive = false;
     };
-  }, [isWeaponSlot, equipment?.id, equipment?.visualWeapon]);
+  }, [isWeaponSlot, equipment?.id, equipment?.visualWeapon, casIconUrl]);
 
   if (consumable) {
     const isHp = consumable.kind === 'heal_hp';
@@ -1082,9 +1120,9 @@ export const EquipmentItemIcon: React.FC<EquipmentItemIconProps> = ({
         }}
       />
 
-      {isWeaponSlot && weaponIconUrl ? (
+      {casIconUrl || (isWeaponSlot && weaponIconUrl) ? (
         <img
-          src={weaponIconUrl}
+          src={casIconUrl ?? weaponIconUrl ?? ''}
           alt={equipment.name}
           referrerPolicy="no-referrer"
           draggable={false}

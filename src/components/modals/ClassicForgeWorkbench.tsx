@@ -7,7 +7,6 @@ import {
 } from '../../game/catalog';
 import { SLOT_LABELS, getEquippedGearPassiveBonuses } from '../../game/customEquipmentSystem';
 import { computeNinjaStats, resolvePlayerEquipmentVisuals } from '../../game/engine';
-import { useNinjaSagaCostumePreview } from '../../game/ninjaSagaSpriteExtractor';
 import {
   getBulkEquipmentEnhanceCost,
   getEnhancedEquipmentStats,
@@ -16,7 +15,15 @@ import {
 } from '../../game/reincarnationSystem';
 import { soundFx } from '../../game/sound';
 import type { EquipmentDef, MaterialDef, NinjaProfile } from '../../game/types';
+import {
+  MAX_EQUIPMENT_QUALITY_TIER,
+  applyForgeGoldDiscount,
+  getEquipmentQualityMeta,
+  getEquipmentQualityTier,
+  getEquipmentQualityUpgradeCost,
+} from '../../game/villageEconomySystem';
 import { EquipmentItemIcon } from '../sprites/EquipmentItemIcon';
+import { MaterialItemIcon } from '../sprites/MaterialItemIcon';
 import { ShinobiSprite } from '../sprites/ShinobiSprite';
 
 /* ─────────────────────────────────────────────────────────────────────────── *
@@ -98,9 +105,6 @@ export const ClassicForgeItemTile: React.FC<{
   boxSize?: 'sm' | 'md' | 'lg';
   showLevel?: boolean;
 }> = React.memo(({ eq, plusLevel = 0, boxSize = 'md', showLevel = true }) => {
-  const costumeUrl = useNinjaSagaCostumePreview(
-    eq.slot === 'badan' ? eq.ninjaSagaCostumeId : undefined
-  );
   const isGold = eq.bgTier !== 'putih';
 
   const dimClass =
@@ -110,7 +114,6 @@ export const ClassicForgeItemTile: React.FC<{
       ? 'h-[54px] w-[54px]'
       : 'h-[66px] w-[66px]';
   const iconPx = boxSize === 'lg' ? 56 : boxSize === 'sm' ? 36 : 46;
-  const imgClass = boxSize === 'lg' ? 'h-16' : boxSize === 'sm' ? 'h-10' : 'h-12';
 
   return (
     <div
@@ -123,16 +126,7 @@ export const ClassicForgeItemTile: React.FC<{
             : 'bg-[radial-gradient(circle_at_50%_38%,#FFFFFF_0%,#E6F4FC_58%,#B2D7EC_100%)]'
         }`}
       >
-        {eq.slot === 'badan' && costumeUrl ? (
-          <img
-            src={costumeUrl}
-            alt={eq.name}
-            draggable={false}
-            className={`${imgClass} w-auto object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]`}
-          />
-        ) : (
-          <EquipmentItemIcon equipment={eq} plusLevel={plusLevel} size={iconPx} />
-        )}
+        <EquipmentItemIcon equipment={eq} plusLevel={plusLevel} size={iconPx} />
       </div>
 
       {showLevel && (
@@ -163,6 +157,12 @@ function isClassicBossRecipe(eq: EquipmentDef): boolean {
   );
 }
 
+function isMythicBossRecipe(eq: EquipmentDef): boolean {
+  return Boolean(
+    eq.craftRecipe?.some((r) => MATERIAL_BY_ID[r.materialId]?.isMythicBossMaterial)
+  );
+}
+
 function getPrimaryStatBadge(eq: EquipmentDef): { label: string; colorClass: string } {
   if (eq.bonusDamage > 0) {
     return { label: `ATK +${eq.bonusDamage}`, colorClass: 'text-[#F87171]' };
@@ -182,7 +182,7 @@ export interface ClassicForgeWorkbenchProps {
   recipes: EquipmentDef[];
   onCraft: (eq: EquipmentDef) => void;
   onEquip: (eq: EquipmentDef) => void;
-  defaultSourceFilter?: 'all' | 'classic_ns' | 'original';
+  defaultSourceFilter?: 'all' | 'mythic_jp' | 'classic_ns' | 'original';
   bannerIconUrl?: string;
   headerTitle?: string;
   headerSubtitle?: string;
@@ -199,7 +199,7 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
   headerSubtitle = 'Pilih resep di sisi kiri, periksa bahan Magatama & stat perbandingan, lalu tempa langsung di paron.',
 }) => {
   const [slotFilter, setSlotFilter] = useState<'semua' | 'senjata' | 'badan' | 'aksesori'>('semua');
-  const [sourceFilter, setSourceFilter] = useState<'all' | 'classic_ns' | 'original'>(
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'mythic_jp' | 'classic_ns' | 'original'>(
     defaultSourceFilter
   );
   const [onlyReady, setOnlyReady] = useState(false);
@@ -208,17 +208,24 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
   const [previewPose, setPreviewPose] = useState<'idle' | 'run' | 'attack'>('idle');
   const [forgeFlashId, setForgeFlashId] = useState<string | null>(null);
 
+  const mythicCount = useMemo(
+    () => recipes.filter(isMythicBossRecipe).length,
+    [recipes]
+  );
   const classicCount = useMemo(
     () => recipes.filter(isClassicBossRecipe).length,
     [recipes]
   );
-  const originalCount = recipes.length - classicCount;
+  const originalCount = recipes.length - classicCount - mythicCount;
 
   const filteredRecipes = useMemo(() => {
     return recipes.filter((eq) => {
       if (slotFilter !== 'semua' && eq.slot !== slotFilter) return false;
+      if (sourceFilter === 'mythic_jp' && !isMythicBossRecipe(eq)) return false;
       if (sourceFilter === 'classic_ns' && !isClassicBossRecipe(eq)) return false;
-      if (sourceFilter === 'original' && isClassicBossRecipe(eq)) return false;
+      if (sourceFilter === 'original' && (isClassicBossRecipe(eq) || isMythicBossRecipe(eq))) {
+        return false;
+      }
       if (onlyReady) {
         const owned = profile.ownedEquipmentIds.includes(eq.id);
         const recipe = eq.craftRecipe ?? [];
@@ -391,6 +398,7 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
           {(
             [
               { id: 'all', label: `Semua (${recipes.length})` },
+              { id: 'mythic_jp', label: `Mitologi (${mythicCount})` },
               { id: 'classic_ns', label: `Bos Klasik (${classicCount})` },
               { id: 'original', label: `Monster Desa (${originalCount})` },
             ] as const
@@ -473,6 +481,7 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
                   !owned && meetsLv && profile.gold >= eq.priceGold && hasMats;
                 const primaryStat = getPrimaryStatBadge(eq);
                 const isClassic = isClassicBossRecipe(eq);
+                const isMythic = isMythicBossRecipe(eq);
 
                 return (
                   <button
@@ -511,7 +520,7 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
 
                       <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[10px]">
                         <span className="text-[#D4B483]">
-                          {SLOT_LABELS[eq.slot]} · {isClassic ? 'Klasik' : 'Desa'}
+                          {SLOT_LABELS[eq.slot]} · {isMythic ? 'Mitologi' : isClassic ? 'Klasik' : 'Desa'}
                         </span>
                         {equipped ? (
                           <span className="font-extrabold text-[#7DD3FC]">Terpasang</span>
@@ -530,7 +539,7 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
                         )}
                       </div>
 
-                      {/* Mini Magatama Readiness Indicators */}
+                      {/* Mini Material Readiness Indicators */}
                       {!owned && recipe.length > 0 && (
                         <div className="mt-1 flex items-center gap-2">
                           {recipe.map((r) => {
@@ -540,11 +549,11 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
                             return (
                               <span
                                 key={r.materialId}
-                                className="inline-flex items-center gap-0.5 font-mono-num text-[10px] font-bold"
+                                className="inline-flex items-center gap-1 font-mono-num text-[10px] font-bold"
                               >
-                                <MagatamaBeadIcon
-                                  color={mat?.color ?? '#94A3B8'}
-                                  size={13}
+                                <MaterialItemIcon
+                                  material={mat}
+                                  size={16}
                                 />
                                 <span className={ok ? 'text-[#4ADE80]' : 'text-[#F87171]'}>
                                   {have}/{r.count}
@@ -584,7 +593,9 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
                     <span>{SLOT_LABELS[selectedEq.slot]}</span>
                     <span>·</span>
                     <span>
-                      {isClassicBossRecipe(selectedEq)
+                      {isMythicBossRecipe(selectedEq)
+                        ? 'Pusaka Mitologi Elemen Jepang'
+                        : isClassicBossRecipe(selectedEq)
                         ? 'Pusaka Bos Klasik Ninja Saga'
                         : 'Set Monster Pemburu'}
                     </span>
@@ -642,12 +653,12 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
                     <div className="flex shrink-0 items-center justify-center gap-2.5">
                       <div className="flex flex-col items-center">
                         <div className="flex h-[68px] w-[68px] flex-col items-center justify-center rounded-lg border-2 border-[#7CC7F0]/75 bg-[#122638] p-1.5 shadow-[0_0_0_2px_#1A0E06]">
-                          <div className="flex flex-wrap items-center justify-center gap-0.5">
+                          <div className="flex flex-wrap items-center justify-center gap-1">
                             {selectedRecipe.slice(0, 4).map((r) => (
-                              <MagatamaBeadIcon
+                              <MaterialItemIcon
                                 key={r.materialId}
-                                color={MATERIAL_BY_ID[r.materialId]?.color ?? '#F59E0B'}
-                                size={selectedRecipe.length > 2 ? 22 : 28}
+                                material={MATERIAL_BY_ID[r.materialId]}
+                                size={selectedRecipe.length === 1 ? 48 : selectedRecipe.length === 2 ? 26 : 22}
                               />
                             ))}
                           </div>
@@ -762,6 +773,7 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
                   <div className="mt-2 flex flex-col items-center justify-center rounded-md border border-[#7C542B] bg-gradient-to-b from-[#DFC496] via-[#D2B07B] to-[#BC955D] py-2.5">
                     <ShinobiSprite
                       appearance={previewVisuals.appearance}
+                      bodyEquipmentId={previewVisuals.bodyEquipmentId}
                       element={profile.primaryElement}
                       outfitPrimary={previewVisuals.outfitPrimary}
                       outfitAccent={previewVisuals.outfitAccent}
@@ -789,7 +801,7 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold text-[#D4B483]">
                   <span>Perbandingan Stat Jika Dipasang</span>
                   <span className="text-[10px] text-[#FACC15]">
-                    Bonus 2-Set Monster: +10% Maks HP &amp; +8% ATK
+                    Set Bonus: 2-Set (+10% HP, +8% ATK) · 3-Set (+14% vs Monster, +7% CRIT, +10% DEF)
                   </span>
                 </div>
                 <div className="mt-1.5 grid grid-cols-4 gap-1.5 sm:grid-cols-7 font-mono-num">
@@ -877,12 +889,12 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
                         }`}
                       >
                         <div className="flex flex-col items-center">
-                          <MagatamaBeadIcon
-                            color={mat?.color ?? '#94A3B8'}
-                            size={28}
+                          <MaterialItemIcon
+                            material={mat}
+                            size={36}
                           />
                           <span
-                            className={`mt-0.5 font-mono-num text-[11px] font-black leading-none ${
+                            className={`mt-1 font-mono-num text-[11px] font-black leading-none ${
                               ok ? 'text-[#4ADE80]' : 'text-[#F87171]'
                             }`}
                           >
@@ -968,9 +980,9 @@ export const ClassicForgeWorkbench: React.FC<ClassicForgeWorkbenchProps> = ({
               <div
                 key={mat.id}
                 title={`${mat.name} — Drop dari ${mat.bossName}`}
-                className="inline-flex items-center gap-1 text-[11px]"
+                className="inline-flex items-center gap-1.5 text-[11px]"
               >
-                <MagatamaBeadIcon color={mat.color} size={15} />
+                <MaterialItemIcon material={mat} size={18} />
                 <span className={count > 0 ? 'font-bold text-[#FEF3C7]' : 'text-[#9E7F57]'}>
                   {mat.name}
                 </span>
@@ -998,6 +1010,7 @@ export interface ClassicEnhanceWorkbenchProps {
   profile: NinjaProfile;
   ownedGear: EquipmentDef[];
   onEnhance: (eq: EquipmentDef, qty: number) => void;
+  onUpgradeQuality?: (eq: EquipmentDef) => void;
   onEquip: (eq: EquipmentDef) => void;
 }
 
@@ -1005,6 +1018,7 @@ export const ClassicEnhanceWorkbench: React.FC<ClassicEnhanceWorkbenchProps> = (
   profile,
   ownedGear,
   onEnhance,
+  onUpgradeQuality,
   onEquip,
 }) => {
   const [selectedId, setSelectedId] = useState<string>(ownedGear[0]?.id ?? '');
@@ -1029,13 +1043,41 @@ export const ClassicEnhanceWorkbench: React.FC<ClassicEnhanceWorkbenchProps> = (
     }, 550);
   };
 
+  const triggerQualityUpgrade = (eq: EquipmentDef) => {
+    if (!onUpgradeQuality) return;
+    onUpgradeQuality(eq);
+    setFlashId(eq.id);
+    window.setTimeout(() => {
+      setFlashId((cur) => (cur === eq.id ? null : cur));
+    }, 550);
+  };
+
   const plusLv = selectedEq ? getEquipmentPlusLevel(profile, selectedEq.id) : 0;
+  const qualityTier = selectedEq ? getEquipmentQualityTier(profile, selectedEq.id) : 0;
+  const qualityMeta = getEquipmentQualityMeta(qualityTier);
+  const nextQualityMeta =
+    qualityTier < MAX_EQUIPMENT_QUALITY_TIER
+      ? getEquipmentQualityMeta(qualityTier + 1)
+      : null;
+  const qualityUpgradeCost = selectedEq
+    ? getEquipmentQualityUpgradeCost(selectedEq, qualityTier, profile)
+    : 0;
   const forgeTier = getEquipmentEnhanceVisualTier(plusLv);
   const nextTier = getEquipmentEnhanceVisualTier(plusLv + 1);
-  const currStats = selectedEq ? getEnhancedEquipmentStats(selectedEq, plusLv) : null;
-  const nextStats = selectedEq ? getEnhancedEquipmentStats(selectedEq, plusLv + 1) : null;
-  const cost1 = selectedEq ? getBulkEquipmentEnhanceCost(selectedEq, plusLv, 1) : 0;
-  const cost5 = selectedEq ? getBulkEquipmentEnhanceCost(selectedEq, plusLv, 5) : 0;
+  const currStats = selectedEq ? getEnhancedEquipmentStats(selectedEq, plusLv, qualityTier) : null;
+  const nextStats = selectedEq
+    ? getEnhancedEquipmentStats(selectedEq, plusLv + 1, qualityTier)
+    : null;
+  const nextQualityStats =
+    selectedEq && nextQualityMeta
+      ? getEnhancedEquipmentStats(selectedEq, plusLv, qualityTier + 1)
+      : null;
+  const cost1 = selectedEq
+    ? applyForgeGoldDiscount(getBulkEquipmentEnhanceCost(selectedEq, plusLv, 1), profile)
+    : 0;
+  const cost5 = selectedEq
+    ? applyForgeGoldDiscount(getBulkEquipmentEnhanceCost(selectedEq, plusLv, 5), profile)
+    : 0;
   const equipped = selectedEq ? profile.equipped[selectedEq.slot] === selectedEq.id : false;
 
   return (
@@ -1078,6 +1120,8 @@ export const ClassicEnhanceWorkbench: React.FC<ClassicEnhanceWorkbenchProps> = (
           <div className="max-h-[460px] space-y-1.5 overflow-y-auto pr-1">
             {ownedGear.map((eq) => {
               const eqPlus = getEquipmentPlusLevel(profile, eq.id);
+              const eqQualityTier = getEquipmentQualityTier(profile, eq.id);
+              const eqQualityMeta = getEquipmentQualityMeta(eqQualityTier);
               const eqTier = getEquipmentEnhanceVisualTier(eqPlus);
               const isEqEquipped = profile.equipped[eq.slot] === eq.id;
               const isSelected = selectedEq?.id === eq.id;
@@ -1113,6 +1157,7 @@ export const ClassicEnhanceWorkbench: React.FC<ClassicEnhanceWorkbenchProps> = (
                     <div className="mt-0.5 flex items-center justify-between text-[10px]">
                       <span className="text-[#D4B483]">
                         {SLOT_LABELS[eq.slot]}
+                        {eqQualityTier > 0 ? ` · ${eqQualityMeta.name}` : ''}
                         {eqTier.tier > 0 ? ` · ${eqTier.label}` : ''}
                       </span>
                       {isEqEquipped && (
@@ -1316,6 +1361,75 @@ export const ClassicEnhanceWorkbench: React.FC<ClassicEnhanceWorkbenchProps> = (
                   </button>
                 </div>
               </div>
+
+              {/* UPGRADE KUALITAS EQUIPMENT (GOLD SINK: Standar -> Terasah -> Halus -> Mahakarya -> Legenda) */}
+              {onUpgradeQuality && (
+                <div className="rounded-lg border-2 border-[#78350F] bg-[#1D1107] p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[10.5px] font-extrabold uppercase tracking-wide text-[#FDE047]">
+                        Peningkatan Kualitas Tempa (Gold)
+                      </div>
+                      <div className="mt-0.5 font-mono-num text-xs font-extrabold text-[#FEF3C7]">
+                        Kualitas Saat Ini:{' '}
+                        <span style={{ color: qualityMeta.color === '#5C3A21' ? '#FDE68A' : qualityMeta.color }}>
+                          {qualityMeta.name}
+                        </span>{' '}
+                        (×{qualityMeta.statMultiplier.toFixed(2)} Stat)
+                      </div>
+                    </div>
+                    {nextQualityMeta ? (
+                      <div className="text-right font-mono-num text-[11px] font-extrabold">
+                        <div className="text-[#86EFAC]">
+                          Berikutnya: {nextQualityMeta.name} (×{nextQualityMeta.statMultiplier.toFixed(2)})
+                        </div>
+                        <div
+                          className={
+                            profile.gold >= qualityUpgradeCost ? 'text-[#FACC15]' : 'text-[#F87171]'
+                          }
+                        >
+                          Biaya: {qualityUpgradeCost.toLocaleString('id-ID')} Gold
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="font-mono-num text-xs font-extrabold text-[#FDE047]">
+                        ★ Kualitas Maksimal (Legenda)
+                      </span>
+                    )}
+                  </div>
+
+                  {nextQualityMeta && nextQualityStats && (
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#4B2D18] pt-2">
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono-num text-[11px] font-bold text-[#86EFAC]">
+                        {nextQualityStats.bonusDamage > currStats.bonusDamage && (
+                          <span>
+                            ATK +{currStats.bonusDamage} → +{nextQualityStats.bonusDamage}
+                          </span>
+                        )}
+                        {nextQualityStats.bonusMaxHp > currStats.bonusMaxHp && (
+                          <span>
+                            HP +{currStats.bonusMaxHp} → +{nextQualityStats.bonusMaxHp}
+                          </span>
+                        )}
+                        {nextQualityStats.bonusMaxCp > currStats.bonusMaxCp && (
+                          <span>
+                            CP +{currStats.bonusMaxCp} → +{nextQualityStats.bonusMaxCp}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={profile.gold < qualityUpgradeCost}
+                        onClick={() => triggerQualityUpgrade(selectedEq)}
+                        className="inline-flex items-center gap-1.5 rounded-md border-2 border-[#1A0E06] bg-gradient-to-b from-[#A855F7] via-[#7E22CE] to-[#581C87] px-3.5 py-1.5 text-xs font-extrabold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-110 disabled:opacity-45 disabled:grayscale disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                        Naikkan ke {nextQualityMeta.name}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

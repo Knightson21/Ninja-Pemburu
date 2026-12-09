@@ -19,12 +19,27 @@ import {
   STATUS_LABELS,
 } from '../../game/catalog';
 import { hasRequiredRank } from '../../game/engine';
+import { resolveEquipmentById } from '../../game/customEquipmentSystem';
 import { soundFx } from '../../game/sound';
+import {
+  ADVANCED_PASSIVE_DEFS,
+  MAX_JUTSU_MASTERY_RANK,
+  WEAPON_MASTERY_DEFS,
+  applyJutsuTpDiscount,
+  computeAdvancedTrainingBonuses,
+  getAdvancedPassiveCost,
+  getJutsuMasteryCost,
+  getJutsuMasteryRank,
+  getWeaponMasteryCost,
+  normalizeAdvancedTraining,
+} from '../../game/villageEconomySystem';
 import type {
+  AdvancedPassiveId,
   JutsuCategory,
   JutsuDef,
   JutsuDeliveryMode,
   NinjaProfile,
+  WeaponMasteryCategory,
 } from '../../game/types';
 import { ElementEmblem } from '../sprites/ElementEmblem';
 import { NpcHostBanner } from '../sprites/NpcPortrait';
@@ -73,6 +88,7 @@ export const AcademyModal: React.FC<AcademyModalProps> = ({
   onClose,
 }) => {
   const { pushToast } = useVfx();
+  const [academyView, setAcademyView] = useState<'jurus' | 'latihan'>('jurus');
   const [filter, setFilter] = useState<AcademyFilter>(profile.primaryElement);
   const [page, setPage] = useState(1);
   const [selectedJutsuId, setSelectedJutsuId] = useState<string>(
@@ -81,6 +97,9 @@ export const AcademyModal: React.FC<AcademyModalProps> = ({
   const [previewPulse, setPreviewPulse] = useState(false);
 
   const playerScrolls = profile.secretScrolls ?? 0;
+  const advTraining = normalizeAdvancedTraining(profile.advancedTraining);
+  const equippedWeapon = resolveEquipmentById(profile, profile.equipped.senjata);
+  const advBonuses = computeAdvancedTrainingBonuses(profile, equippedWeapon);
 
   const visibleJutsu = useMemo(() => {
     return JUTSU_CATALOG.filter((j) => {
@@ -118,8 +137,9 @@ export const AcademyModal: React.FC<AcademyModalProps> = ({
 
   const handleLearn = (jutsu: JutsuDef) => {
     if (profile.learnedJutsuIds.includes(jutsu.id)) return;
+    const tpCost = jutsu.priceTp ? applyJutsuTpDiscount(jutsu.priceTp, profile) : 0;
     if (profile.gold < jutsu.priceGold) return;
-    if (jutsu.priceTp && profile.tp < jutsu.priceTp) return;
+    if (tpCost > 0 && profile.tp < tpCost) return;
     if (jutsu.secretScrollCost && playerScrolls < jutsu.secretScrollCost) return;
 
     soundFx.playLevelUp();
@@ -131,7 +151,7 @@ export const AcademyModal: React.FC<AcademyModalProps> = ({
     onUpdateProfile({
       ...profile,
       gold: profile.gold - jutsu.priceGold,
-      tp: profile.tp - (jutsu.priceTp ?? 0),
+      tp: profile.tp - tpCost,
       secretScrolls: playerScrolls - (jutsu.secretScrollCost ?? 0),
       learnedJutsuIds: [...profile.learnedJutsuIds, jutsu.id],
       equippedJutsuIds: nextEquipped,
@@ -139,6 +159,95 @@ export const AcademyModal: React.FC<AcademyModalProps> = ({
     pushToast({
       title: jutsu.isKinjutsu ? 'Kinjutsu Terlarang Dikuasai!' : 'Jurus Baru Dikuasai!',
       description: `"${jutsu.name}" siap digunakan di bar jurus pertarungan.`,
+      tone: 'levelup',
+    });
+  };
+
+  const handleTrainWeaponMastery = (category: WeaponMasteryCategory) => {
+    const def = WEAPON_MASTERY_DEFS.find((w) => w.id === category);
+    if (!def) return;
+    const curLv = advTraining.weaponMastery[category] ?? 0;
+    if (curLv >= def.maxLevel) return;
+    const cost = getWeaponMasteryCost(category, curLv, profile);
+    if (profile.tp < cost.tp || profile.gold < cost.gold) {
+      soundFx.playError();
+      return;
+    }
+    soundFx.playLevelUp();
+    onUpdateProfile({
+      ...profile,
+      tp: profile.tp - cost.tp,
+      gold: profile.gold - cost.gold,
+      advancedTraining: {
+        ...advTraining,
+        weaponMastery: {
+          ...advTraining.weaponMastery,
+          [category]: curLv + 1,
+        },
+      },
+    });
+    pushToast({
+      title: `${def.name} Lv.${curLv + 1}`,
+      description: 'Penguasaan senjata meningkat permanen untuk pertarungan.',
+      tone: 'levelup',
+    });
+  };
+
+  const handleTrainPassive = (passiveId: AdvancedPassiveId) => {
+    const def = ADVANCED_PASSIVE_DEFS.find((p) => p.id === passiveId);
+    if (!def) return;
+    const curLv = advTraining.passiveLevels[passiveId] ?? 0;
+    if (curLv >= def.maxLevel) return;
+    const cost = getAdvancedPassiveCost(passiveId, curLv, profile);
+    if (profile.tp < cost.tp || profile.gold < cost.gold) {
+      soundFx.playError();
+      return;
+    }
+    soundFx.playLevelUp();
+    onUpdateProfile({
+      ...profile,
+      tp: profile.tp - cost.tp,
+      gold: profile.gold - cost.gold,
+      advancedTraining: {
+        ...advTraining,
+        passiveLevels: {
+          ...advTraining.passiveLevels,
+          [passiveId]: curLv + 1,
+        },
+      },
+    });
+    pushToast({
+      title: `${def.name} Lv.${curLv + 1}`,
+      description: def.perLevelSummary,
+      tone: 'levelup',
+    });
+  };
+
+  const handleUpgradeJutsuMastery = (jutsu: JutsuDef) => {
+    if (!profile.learnedJutsuIds.includes(jutsu.id)) return;
+    const curRank = getJutsuMasteryRank(profile, jutsu.id);
+    if (curRank >= MAX_JUTSU_MASTERY_RANK) return;
+    const cost = getJutsuMasteryCost(curRank, profile);
+    if (profile.tp < cost.tp || profile.gold < cost.gold) {
+      soundFx.playError();
+      return;
+    }
+    soundFx.playLevelUp();
+    onUpdateProfile({
+      ...profile,
+      tp: profile.tp - cost.tp,
+      gold: profile.gold - cost.gold,
+      advancedTraining: {
+        ...advTraining,
+        jutsuMastery: {
+          ...advTraining.jutsuMastery,
+          [jutsu.id]: curRank + 1,
+        },
+      },
+    });
+    pushToast({
+      title: `${jutsu.name} · Mastery Rank ${curRank + 1}`,
+      description: `Daya rusak/efek jurus ini meningkat +${(curRank + 1) * 8}% permanen.`,
       tone: 'levelup',
     });
   };
@@ -250,9 +359,11 @@ export const AcademyModal: React.FC<AcademyModalProps> = ({
   const selHasScrolls = selectedJutsu
     ? !selectedJutsu.secretScrollCost || playerScrolls >= selectedJutsu.secretScrollCost
     : true;
+  const selTpCost =
+    selectedJutsu?.priceTp ? applyJutsuTpDiscount(selectedJutsu.priceTp, profile) : 0;
   const selCanAfford = selectedJutsu
     ? profile.gold >= selectedJutsu.priceGold &&
-      (!selectedJutsu.priceTp || profile.tp >= selectedJutsu.priceTp) &&
+      (selTpCost <= 0 || profile.tp >= selTpCost) &&
       selHasScrolls
     : false;
   const selDelivery: JutsuDeliveryMode | undefined = selectedJutsu
@@ -287,7 +398,233 @@ export const AcademyModal: React.FC<AcademyModalProps> = ({
     >
       <NpcHostBanner buildingId="akademi" className="mb-3" />
 
-      {/* Classic 2-Column Split: Left Recessed 2-Col Jutsu Grid + Right Detail/Preview & 8-Slot Hotbar */}
+      {/* Top Mode Switcher: Katalog Jurus vs Latihan Lanjutan (TP Sink) */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#8A653E] pb-2.5">
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              soundFx.playTabSwitch();
+              setAcademyView('jurus');
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg border-2 border-[#1A120B] px-3.5 py-1.5 text-xs font-extrabold cursor-pointer whitespace-nowrap ${
+              academyView === 'jurus'
+                ? 'bg-gradient-to-b from-[#6B4426] to-[#3E2412] text-[#FDE047]'
+                : 'bg-[#FAF0D7] text-[#3A2315] hover:bg-[#FFF9EB]'
+            }`}
+          >
+            <Flame className="h-3.5 w-3.5" />
+            Katalog Jurus ({profile.learnedJutsuIds.length}/{JUTSU_CATALOG.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundFx.playTabSwitch();
+              setAcademyView('latihan');
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg border-2 border-[#1A120B] px-3.5 py-1.5 text-xs font-extrabold cursor-pointer whitespace-nowrap ${
+              academyView === 'latihan'
+                ? 'bg-gradient-to-b from-[#1D4ED8] to-[#1E3A8A] text-[#FEF08A]'
+                : 'bg-[#FAF0D7] text-[#3A2315] hover:bg-[#FFF9EB]'
+            }`}
+          >
+            <Swords className="h-3.5 w-3.5" />
+            Latihan Lanjutan (TP)
+          </button>
+        </div>
+        <div className="font-mono-num text-[11px] font-bold text-[#5C3A21]">
+          Mastery Aktif: +{advBonuses.atkPct}% ATK · +{advBonuses.critPct}% CRIT · -{advBonuses.cpCostDiscountPct}% CP
+        </div>
+      </div>
+
+      {academyView === 'latihan' ? (
+        <div className="space-y-4">
+          {/* 1. Weapon Mastery */}
+          <div className="rounded-xl border-2 border-[#8A653E] bg-[#FAF0D7] p-3.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#D4B382] pb-2">
+              <div>
+                <h3 className="font-display text-sm font-extrabold text-[#1A120B]">
+                  1. Penguasaan Senjata (Weapon Mastery · Lv.1–10)
+                </h3>
+                <p className="text-[11px] text-[#5C3A21]">
+                  Gunakan TP &amp; Gold untuk melatih kategori senjata. Bonus aktif otomatis saat kategori tersebut dipakai.
+                </p>
+              </div>
+              <span className="font-mono-num text-[11px] font-extrabold text-[#1D4ED8]">
+                Senjata Terpasang: {WEAPON_MASTERY_DEFS.find((w) => w.id === advBonuses.activeWeaponCategory)?.name}
+              </span>
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {WEAPON_MASTERY_DEFS.map((w) => {
+                const lv = advTraining.weaponMastery[w.id] ?? 0;
+                const isMax = lv >= w.maxLevel;
+                const isActiveCat = advBonuses.activeWeaponCategory === w.id;
+                const cost = getWeaponMasteryCost(w.id, lv, profile);
+                const canAfford = !isMax && profile.tp >= cost.tp && profile.gold >= cost.gold;
+                return (
+                  <div
+                    key={w.id}
+                    className={`rounded-lg border-2 p-3 ${
+                      isActiveCat
+                        ? 'border-[#1D4ED8] bg-[#EFF6FF]'
+                        : 'border-[#C8A575] bg-[#FFFDF7]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#1A120B]">
+                          <span>{w.name}</span>
+                          {isActiveCat && (
+                            <span className="text-[10px] font-extrabold text-[#1D4ED8]">· Aktif</span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[#5C3A21]">{w.weaponsSummary}</div>
+                      </div>
+                      <span
+                        className="font-mono-num shrink-0 text-xs font-black"
+                        style={{ color: w.accentColor }}
+                      >
+                        Lv.{lv}/{w.maxLevel}
+                      </span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#E5D3B3] pt-2 text-[11px]">
+                      <span className="font-mono-num font-bold text-[#15803D]">
+                        +{Math.round(lv * w.atkPctPerLv)}% ATK · +{Math.round(lv * w.critPerLv)}% CRIT · +{Math.round(lv * w.speedPerLv)} SPD
+                      </span>
+                      {isMax ? (
+                        <span className="font-extrabold text-[#15803D]">Maksimal</span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!canAfford}
+                          onClick={() => handleTrainWeaponMastery(w.id)}
+                          className="rounded-md border border-[#1A120B] bg-gradient-to-b from-[#1D4ED8] to-[#1E3A8A] px-2.5 py-1 font-mono-num text-[11px] font-extrabold text-[#FEF08A] hover:brightness-110 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                        >
+                          Latih ({cost.tp} TP · {cost.gold.toLocaleString('id-ID')} G)
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 2. Permanent Combat Passives */}
+          <div className="rounded-xl border-2 border-[#8A653E] bg-[#FAF0D7] p-3.5">
+            <div className="border-b border-[#D4B382] pb-2">
+              <h3 className="font-display text-sm font-extrabold text-[#1A120B]">
+                2. Skill Pasif Lanjutan Permanen (Lv.1–5)
+              </h3>
+              <p className="text-[11px] text-[#5C3A21]">
+                Membuka dan mengasah teknik pasif tempur permanen yang aktif di setiap Misi, Perburuan Bos, dan Arena.
+              </p>
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+              {ADVANCED_PASSIVE_DEFS.map((p) => {
+                const lv = advTraining.passiveLevels[p.id] ?? 0;
+                const isMax = lv >= p.maxLevel;
+                const cost = getAdvancedPassiveCost(p.id, lv, profile);
+                const canAfford = !isMax && profile.tp >= cost.tp && profile.gold >= cost.gold;
+                return (
+                  <div
+                    key={p.id}
+                    className="flex flex-col justify-between rounded-lg border border-[#C8A575] bg-[#FFFDF7] p-3"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-[#1A120B]">{p.name}</span>
+                        <span
+                          className="font-mono-num text-xs font-black"
+                          style={{ color: p.accentColor }}
+                        >
+                          Lv.{lv}/{p.maxLevel}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-snug text-[#5C3A21]">{p.description}</p>
+                      <div className="mt-1.5 font-mono-num text-[11px] font-bold text-[#15803D]">
+                        {p.perLevelSummary}
+                      </div>
+                    </div>
+                    <div className="mt-2.5 flex justify-end border-t border-[#E5D3B3] pt-2">
+                      {isMax ? (
+                        <span className="text-[11px] font-extrabold text-[#15803D]">Dikuasai Penuh</span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!canAfford}
+                          onClick={() => handleTrainPassive(p.id)}
+                          className="rounded-md border border-[#1A120B] bg-gradient-to-b from-[#6B4426] to-[#3E2412] px-2.5 py-1 font-mono-num text-[11px] font-extrabold text-[#FDE047] hover:brightness-110 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                        >
+                          Tingkatkan ({cost.tp} TP · {cost.gold.toLocaleString('id-ID')} G)
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3. Jutsu Mastery Rank I-V */}
+          <div className="rounded-xl border-2 border-[#8A653E] bg-[#FAF0D7] p-3.5">
+            <div className="border-b border-[#D4B382] pb-2">
+              <h3 className="font-display text-sm font-extrabold text-[#1A120B]">
+                3. Pengembangan Teknik Jurus (Mastery Rank I–V)
+              </h3>
+              <p className="text-[11px] text-[#5C3A21]">
+                Tingkatkan jurus yang sudah kamu kuasai memakai TP &amp; Gold (+8% kekuatan jurus per Rank, maks +40%).
+              </p>
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {profile.learnedJutsuIds
+                .map((id) => JUTSU_BY_ID[id])
+                .filter((j): j is JutsuDef => Boolean(j))
+                .map((j) => {
+                  const rank = getJutsuMasteryRank(profile, j.id);
+                  const isMax = rank >= MAX_JUTSU_MASTERY_RANK;
+                  const cost = getJutsuMasteryCost(rank, profile);
+                  const canAfford = !isMax && profile.tp >= cost.tp && profile.gold >= cost.gold;
+                  return (
+                    <div
+                      key={j.id}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-[#C8A575] bg-[#FFFDF7] p-2.5"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <SkillIcon
+                          skillId={j.skillAssetId}
+                          category={j.category}
+                          size={34}
+                          accentColor={getElemAccent(j)}
+                          alt={j.name}
+                        />
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-extrabold text-[#1A120B]">{j.name}</div>
+                          <div className="font-mono-num text-[10.5px] font-bold text-[#7E22CE]">
+                            Rank {rank}/{MAX_JUTSU_MASTERY_RANK} · +{rank * 8}% Daya
+                          </div>
+                        </div>
+                      </div>
+                      {isMax ? (
+                        <span className="shrink-0 text-[10.5px] font-extrabold text-[#15803D]">Maks</span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!canAfford}
+                          onClick={() => handleUpgradeJutsuMastery(j)}
+                          className="shrink-0 rounded border border-[#1A120B] bg-gradient-to-b from-[#1D4ED8] to-[#1E3A8A] px-2 py-1 font-mono-num text-[10px] font-extrabold text-[#FEF08A] hover:brightness-110 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                        >
+                          {cost.tp} TP · {cost.gold}G
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        </div>
+      ) : (
+      /* Classic 2-Column Split: Left Recessed 2-Col Jutsu Grid + Right Detail/Preview & 8-Slot Hotbar */
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* LEFT PANEL (7 cols): Recessed Dark-Tan 2-Column Jutsu List + < 1/N > Pagination */}
         <div className="ns-recessed-box flex flex-col justify-between rounded-lg p-2.5 lg:col-span-7">
@@ -490,7 +827,10 @@ export const AcademyModal: React.FC<AcademyModalProps> = ({
                         {selectedJutsu.priceGold.toLocaleString('id-ID')} Gold
                       </span>
                       {selectedJutsu.priceTp ? (
-                        <span className="text-[#7DD3FC]">+ {selectedJutsu.priceTp} TP</span>
+                        <span className="text-[#7DD3FC]">
+                          + {selTpCost} TP
+                          {selTpCost < selectedJutsu.priceTp ? ' (Diskon Desa)' : ''}
+                        </span>
                       ) : null}
                       {selectedJutsu.secretScrollCost ? (
                         <span className="text-[#E9D5FF]">
@@ -599,6 +939,7 @@ export const AcademyModal: React.FC<AcademyModalProps> = ({
           </div>
         </div>
       </div>
+      )}
     </ModalShell>
   );
 };

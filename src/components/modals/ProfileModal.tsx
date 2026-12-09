@@ -15,12 +15,14 @@ import {
   ELEMENT_INFO,
   MATERIAL_CATALOG,
   PET_BY_ID,
+  isEquipmentAllowedForGender,
 } from '../../game/catalog';
 import {
   getEquippedGearPassiveBonuses,
   resolveEquipmentById,
 } from '../../game/customEquipmentSystem';
 import {
+  applyGenderChangeToProfile,
   computeNinjaStats,
   resolvePlayerEquipmentVisuals,
   xpForNextLevel,
@@ -30,10 +32,7 @@ import {
   getDefaultNinjaSagaCostume,
   getNinjaSagaHairShopMeta,
 } from '../../game/ninjaSagaAssetCatalog';
-import {
-  useNinjaSagaCostumePreview,
-  useNinjaSagaHairPreview,
-} from '../../game/ninjaSagaSpriteExtractor';
+import { useNinjaSagaHairPreview } from '../../game/ninjaSagaSpriteExtractor';
 import { normalizeHuntingProgress } from '../../game/huntingSystem';
 import {
   getEnhancedEquipmentStats,
@@ -42,6 +41,17 @@ import {
   getPetOwnerPassiveBonuses,
   getReincarnationTitle,
 } from '../../game/reincarnationSystem';
+import {
+  getEquippedStoryTitle,
+  getStoryTitlePassiveBonuses,
+} from '../../game/storySystem';
+import {
+  COSMETIC_TITLES,
+  WEAPON_AURA_SKINS,
+  getEquippedCosmeticTitle,
+  getEquippedWeaponAuraSkin,
+  normalizeCosmetics,
+} from '../../game/villageEconomySystem';
 import { soundFx } from '../../game/sound';
 import type {
   ElementType,
@@ -53,6 +63,7 @@ import type {
 import { AppearanceCustomizerTabs } from '../sprites/AppearanceCustomizerTabs';
 import { ElementEmblem } from '../sprites/ElementEmblem';
 import { EquipmentItemIcon } from '../sprites/EquipmentItemIcon';
+import { MaterialItemIcon } from '../sprites/MaterialItemIcon';
 import { ShinobiSprite } from '../sprites/ShinobiSprite';
 import { ShinobiBustPortrait } from '../sprites/ShinobiBustPortrait';
 import { CharacterConceptStudio } from '../sprites/CharacterConceptStudio';
@@ -90,20 +101,7 @@ const GearBagThumb: React.FC<{
   item: EquipmentDef;
   gender: Gender;
   plusLevel: number;
-}> = React.memo(({ item, gender, plusLevel }) => {
-  const costumeId = item.ninjaSagaCostumeId ?? getDefaultNinjaSagaCostume(gender);
-  const thumbUrl = useNinjaSagaCostumePreview(costumeId);
-
-  if (item.slot === 'badan' && (item.ninjaSagaCostumeId || item.id === 'b_tunik_pemula') && thumbUrl) {
-    return (
-      <img
-        src={thumbUrl}
-        alt={item.name}
-        draggable={false}
-        className="h-11 w-11 object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]"
-      />
-    );
-  }
+}> = React.memo(({ item, plusLevel }) => {
   return <EquipmentItemIcon equipment={item} plusLevel={plusLevel} size={44} />;
 });
 GearBagThumb.displayName = 'GearBagThumb';
@@ -228,6 +226,65 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     : undefined;
   const activePetSpecies = activeOwnedPet ? PET_BY_ID[activeOwnedPet.speciesId] : undefined;
   const activePetBonus = getPetOwnerPassiveBonuses(activePetSpecies, activeOwnedPet);
+  const equippedStoryTitle = getEquippedStoryTitle(profile);
+  const storyTitleBonuses = getStoryTitlePassiveBonuses(profile);
+  const cosmetics = normalizeCosmetics(profile.cosmetics);
+  const equippedCosmeticTitle = getEquippedCosmeticTitle(profile);
+  const equippedWeaponAura = getEquippedWeaponAuraSkin(profile);
+  const ownedCosmeticTitles = COSMETIC_TITLES.filter((t) =>
+    cosmetics.ownedCosmeticTitleIds.includes(t.id)
+  );
+  const ownedWeaponAuras = WEAPON_AURA_SKINS.filter((a) =>
+    cosmetics.ownedWeaponAuraIds.includes(a.id)
+  );
+
+  const toggleCosmeticTitle = (titleId: string) => {
+    const isActive = cosmetics.equippedCosmeticTitleId === titleId;
+    if (isActive) {
+      soundFx.playUnequip();
+      onUpdateProfile({
+        ...profile,
+        cosmetics: { ...cosmetics, equippedCosmeticTitleId: null },
+      });
+      pushToast({ title: 'Gelar Eksklusif Dilepas', description: 'Gelar dinonaktifkan.', tone: 'info' });
+    } else {
+      soundFx.playEquip();
+      const title = COSMETIC_TITLES.find((t) => t.id === titleId);
+      onUpdateProfile({
+        ...profile,
+        cosmetics: { ...cosmetics, equippedCosmeticTitleId: titleId },
+      });
+      if (title) {
+        pushToast({
+          title: 'Gelar Eksklusif Dipasang',
+          description: `${title.name} (${title.bonusText})`,
+          tone: 'sukses',
+        });
+      }
+    }
+  };
+
+  const toggleWeaponAura = (auraId: string) => {
+    const isActive = cosmetics.equippedWeaponAuraId === auraId;
+    if (isActive) {
+      soundFx.playUnequip();
+      onUpdateProfile({
+        ...profile,
+        cosmetics: { ...cosmetics, equippedWeaponAuraId: null },
+      });
+      pushToast({ title: 'Aura Senjata Dilepas', description: 'Kembali ke pendar bawaan senjata.', tone: 'info' });
+    } else {
+      soundFx.playEquip();
+      const aura = WEAPON_AURA_SKINS.find((a) => a.id === auraId);
+      onUpdateProfile({
+        ...profile,
+        cosmetics: { ...cosmetics, equippedWeaponAuraId: auraId },
+      });
+      if (aura) {
+        pushToast({ title: 'Aura Senjata Dipasang', description: aura.name, tone: 'sukses' });
+      }
+    }
+  };
 
   const addAttr = (el: ElementType, amount: number) => {
     const actual = Math.min(amount, profile.freeAttributePoints);
@@ -288,8 +345,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       return;
     }
     if (!id) return;
-    soundFx.playEquip();
     const item = resolveEquipmentById(profile, id);
+    if (item && !isEquipmentAllowedForGender(item, profile.appearance.gender)) {
+      soundFx.playError();
+      pushToast({
+        title: 'Busana Tidak Sesuai Gender',
+        description: `${item.name} hanya dapat dipakai oleh karakter ${item.allowedGender === 'wanita' ? 'Wanita' : 'Pria'}.`,
+        tone: 'gagal',
+      });
+      return;
+    }
+    soundFx.playEquip();
     const nextAppearance =
       slot === 'badan'
         ? {
@@ -460,6 +526,28 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     {reincCount > 0 ? `P${reincCount} · ${reincTitle}` : profile.rank}
                   </span>
                 </div>
+                {equippedStoryTitle && (
+                  <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-[11px] font-extrabold">
+                    <span className="text-[#78350F]">
+                      ★ Gelar Cerita: {equippedStoryTitle.name}
+                    </span>
+                    <span className="font-mono-num text-[#15803D]">
+                      {storyTitleBonuses.unlockedCount} Gelar
+                      {storyTitleBonuses.atkPct > 0 ? ` · +${storyTitleBonuses.atkPct}% ATK` : ''}
+                      {storyTitleBonuses.hpPct > 0 ? ` · +${storyTitleBonuses.hpPct}% HP` : ''}
+                    </span>
+                  </div>
+                )}
+                {equippedCosmeticTitle && (
+                  <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-[11px] font-extrabold">
+                    <span style={{ color: equippedCosmeticTitle.color }}>
+                      ◆ Gelar Eksklusif: {equippedCosmeticTitle.name}
+                    </span>
+                    <span className="font-mono-num text-[#15803D]">
+                      {equippedCosmeticTitle.bonusText}
+                    </span>
+                  </div>
+                )}
 
                 {/* Main Recessed Vital & Combat Stats Box */}
                 <div className="ns-recessed-box space-y-2 rounded-lg p-3">
@@ -598,6 +686,79 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     </span>
                   </div>
                 </div>
+
+                {/* Gelar Eksklusif & Skin Aura Senjata Selector */}
+                {(ownedCosmeticTitles.length > 0 || ownedWeaponAuras.length > 0) && (
+                  <div className="ns-recessed-box space-y-2 rounded-lg p-2.5 text-[11px]">
+                    {ownedCosmeticTitles.length > 0 && (
+                      <div>
+                        <div className="mb-1 flex items-center justify-between font-extrabold text-[#2A1508]">
+                          <span>Gelar Eksklusif Dimiliki ({ownedCosmeticTitles.length})</span>
+                          {equippedCosmeticTitle && (
+                            <span className="text-[10px] text-[#15803D]">
+                              {equippedCosmeticTitle.bonusText}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {ownedCosmeticTitles.map((t) => {
+                            const active = cosmetics.equippedCosmeticTitleId === t.id;
+                            return (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => toggleCosmeticTitle(t.id)}
+                                className={`rounded border-[1.5px] border-[#1A0F07] px-2 py-0.5 text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap ${
+                                  active
+                                    ? 'bg-[#4A2913] text-[#FDE047]'
+                                    : 'bg-[#F0DFBE] text-[#2A1508] hover:bg-[#FFF5DF]'
+                                }`}
+                              >
+                                {active ? '✓ ' : ''}
+                                {t.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    {ownedWeaponAuras.length > 0 && (
+                      <div className={ownedCosmeticTitles.length > 0 ? 'border-t border-[#754A26]/40 pt-1.5' : ''}>
+                        <div className="mb-1 flex items-center justify-between font-extrabold text-[#2A1508]">
+                          <span>Skin Aura Senjata ({ownedWeaponAuras.length})</span>
+                          {equippedWeaponAura && (
+                            <span className="text-[10px] text-[#0369A1]">
+                              {equippedWeaponAura.name}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {ownedWeaponAuras.map((a) => {
+                            const active = cosmetics.equippedWeaponAuraId === a.id;
+                            return (
+                              <button
+                                key={a.id}
+                                type="button"
+                                onClick={() => toggleWeaponAura(a.id)}
+                                className={`inline-flex items-center gap-1 rounded border-[1.5px] border-[#1A0F07] px-2 py-0.5 text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap ${
+                                  active
+                                    ? 'bg-[#4A2913] text-[#FDE047]'
+                                    : 'bg-[#F0DFBE] text-[#2A1508] hover:bg-[#FFF5DF]'
+                                }`}
+                              >
+                                <span
+                                  className="h-2.5 w-2.5 rounded-full border border-[#1A0F07]"
+                                  style={{ backgroundColor: a.color }}
+                                />
+                                {a.name.replace('Skin Aura ', '')}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Compact Sakuga VFX Quality Selector */}
                 <div className="ns-recessed-box flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2">
@@ -784,6 +945,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     {portraitMode === 'rig' ? (
                       <ShinobiSprite
                         appearance={gearVisuals.appearance}
+                        bodyEquipmentId={gearVisuals.bodyEquipmentId}
                         element={profile.primaryElement}
                         outfitPrimary={gearVisuals.outfitPrimary}
                         outfitAccent={gearVisuals.outfitAccent}
@@ -928,17 +1090,34 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               showHeadgear
               compact
               onOpenShop={onOpenShop}
-              onChange={(nextAppearance) =>
+              onChange={(nextAppearance) => {
+                if (nextAppearance.gender !== profile.appearance.gender) {
+                  const { nextProfile } = applyGenderChangeToProfile(
+                    { ...profile, appearance: nextAppearance },
+                    nextAppearance.gender
+                  );
+                  onUpdateProfile(nextProfile);
+                  pushToast({
+                    title: 'Gender Diubah',
+                    description:
+                      nextAppearance.gender === 'wanita'
+                        ? 'Busana disesuaikan otomatis ke koleksi Kunoichi (Wanita).'
+                        : 'Busana disesuaikan otomatis ke koleksi Shinobi (Pria).',
+                    tone: 'info',
+                  });
+                  return;
+                }
                 onUpdateProfile({
                   ...profile,
                   appearance: nextAppearance,
-                })
-              }
+                });
+              }}
             />
           </div>
           <div className="flex flex-col items-center justify-center rounded-lg p-3 lg:col-span-4">
             <ShinobiSprite
               appearance={gearVisuals.appearance}
+              bodyEquipmentId={gearVisuals.bodyEquipmentId}
               element={profile.primaryElement}
               outfitPrimary={gearVisuals.outfitPrimary}
               outfitAccent={gearVisuals.outfitAccent}
@@ -981,7 +1160,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           ).map(({ slot, label }) => {
             const ownedInSlot = profile.ownedEquipmentIds
               .map((id) => resolveEquipmentById(profile, id))
-              .filter((e): e is EquipmentDef => Boolean(e && e.slot === slot));
+              .filter(
+                (e): e is EquipmentDef =>
+                  Boolean(
+                    e &&
+                      e.slot === slot &&
+                      isEquipmentAllowedForGender(e, profile.appearance.gender)
+                  )
+              );
 
             return (
               <div key={slot} className="ns-recessed-box rounded-lg p-3">
@@ -1133,10 +1319,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               {MATERIAL_CATALOG.map((m) => (
                 <div
                   key={m.id}
-                  className="ns-parchment-card flex items-center justify-between rounded-md px-3 py-1.5 text-xs"
+                  className="ns-parchment-card flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs"
                 >
-                  <span className="font-bold text-[#241308] truncate">{m.name}</span>
-                  <span className="font-mono-num font-extrabold text-[#92400E] ml-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <MaterialItemIcon material={m} size={22} />
+                    <span className="font-bold text-[#241308] truncate">{m.name}</span>
+                  </div>
+                  <span className="font-mono-num shrink-0 font-extrabold text-[#92400E]">
                     {profile.materials[m.id] ?? 0}
                   </span>
                 </div>

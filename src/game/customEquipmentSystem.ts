@@ -358,11 +358,14 @@ export function previewCustomEquipmentStats(draft: CustomDesignDraft): {
   };
 }
 
-export function buildCustomEquipmentDef(draft: CustomDesignDraft): EquipmentDef {
+export function buildCustomEquipmentDef(
+  draft: CustomDesignDraft,
+  ownerGender?: 'pria' | 'wanita'
+): EquipmentDef {
   const preview = previewCustomEquipmentStats(draft);
   const defaultNames: Record<EquipmentSlot, string> = {
     kepala: 'Helm Pemburu Kustom',
-    badan: 'Zirah Badan Kustom',
+    badan: ownerGender === 'wanita' ? 'Zirah Kunoichi Kustom' : 'Zirah Badan Kustom',
     vambrace: 'Vambrace Pemburu Kustom',
     greaves: 'Greaves Langkah Kustom',
     senjata: 'Senjata Melee Kustom',
@@ -379,6 +382,7 @@ export function buildCustomEquipmentDef(draft: CustomDesignDraft): EquipmentDef 
     priceGold: preview.catalyst.goldCost,
     source: 'kustom',
     bgTier: 'emas',
+    allowedGender: draft.slot === 'badan' ? (ownerGender ?? 'pria') : undefined,
     isCustom: true,
     catalystTier: preview.catalyst.tier,
     createdAt: Date.now(),
@@ -506,11 +510,17 @@ export function getEquippedGearPassiveBonuses(profile: NinjaProfile): {
   for (const [setId, info] of Object.entries(setCounts)) {
     if (info.count >= 2) {
       const tier2Active = info.count >= 2;
+      const tier3Active = info.count >= 3;
       const tier4Active = info.count >= 4;
       const tier5Active = info.count >= 5;
       if (tier2Active) {
         maxHpPct += 10;
         damagePct += 8;
+      }
+      if (tier3Active) {
+        monsterDamagePct += 14;
+        critPct += 7;
+        defensePct += 10;
       }
       if (tier4Active) {
         monsterDamagePct += 15;
@@ -530,9 +540,11 @@ export function getEquippedGearPassiveBonuses(profile: NinjaProfile): {
         tier4Active,
         tier5Active,
         summary: tier5Active
-          ? '5-Set Penuh (+10% HP, +8% ATK, +12% DEF, +8% Crit, +12% CP, +6% Hindar, +25% vs Monster)'
+          ? '5-Set Penuh (+10% HP, +8% ATK, +22% DEF, +15% Crit, +12% CP, +6% Hindar, +39% vs Monster)'
           : tier4Active
-          ? '4-Set (+10% HP, +8% ATK, +15% vs Monster, +8% Crit, +12% DEF)'
+          ? '4-Set (+10% HP, +8% ATK, +29% vs Monster, +15% Crit, +22% DEF)'
+          : tier3Active
+          ? '3-Set Penuh (+10% Maks HP, +8% ATK, +14% vs Monster, +7% CRIT, +10% DEF)'
           : '2-Set Aktif (+10% Maks HP & +8% ATK)',
       });
     }

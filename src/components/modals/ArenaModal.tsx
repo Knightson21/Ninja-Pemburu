@@ -1,9 +1,14 @@
 import React, { useState } from 'react';
 import { Swords, Trophy } from '../sprites/NinjaSagaIcons';
-import { ARENA_OPPONENTS, EQUIPMENT_CATALOG } from '../../game/catalog';
+import {
+  ARENA_OPPONENTS,
+  EQUIPMENT_CATALOG,
+  isEquipmentAllowedForGender,
+} from '../../game/catalog';
 import { SLOT_LABELS } from '../../game/customEquipmentSystem';
 import { soundFx } from '../../game/sound';
 import type { ArenaOpponentDef, BattleConfig, EquipmentDef, NinjaProfile } from '../../game/types';
+import { EquipmentItemIcon } from '../sprites/EquipmentItemIcon';
 import { ModalShell } from '../ui/ModalShell';
 
 interface ArenaModalProps {
@@ -33,7 +38,10 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
       : 'Perunggu';
 
   const arenaGear = EQUIPMENT_CATALOG.filter(
-    (e) => e.source === 'arena' && (e.slot === 'badan' || e.slot === 'senjata')
+    (e) =>
+      e.source === 'arena' &&
+      (e.slot === 'badan' || e.slot === 'senjata') &&
+      isEquipmentAllowedForGender(e, profile.appearance.gender)
   );
 
   const leaderboard = [
@@ -66,6 +74,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
   };
 
   const buyArenaGear = (eq: EquipmentDef) => {
+    if (!isEquipmentAllowedForGender(eq, profile.appearance.gender)) return;
     const costTrophies = eq.priceTrophies ?? 0;
     if (profile.ownedEquipmentIds.includes(eq.id)) return;
     if (profile.arenaTrophies < costTrophies || profile.gold < eq.priceGold) return;
@@ -228,23 +237,30 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({
                 key={eq.id}
                 className="flex flex-col justify-between rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4"
               >
-                <div>
-                  <div className="flex justify-between text-xs text-[#5C3A21]">
-                    <span className="font-bold">{SLOT_LABELS[eq.slot]} Eksklusif Arena</span>
-                    <span className="font-mono-num font-bold text-[#B45309]">
-                      {eq.priceTrophies} Trofi + {eq.priceGold.toLocaleString('id-ID')} Gold
-                    </span>
+                <div className="flex items-start gap-3">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#2E5D7A] to-[#1B3A4D] p-1">
+                    <div className="flex h-full w-full items-center justify-center rounded border border-[#1A120B]/70 bg-gradient-to-b from-[#FFF6B8] via-[#F5C542] to-[#C88412]">
+                      <EquipmentItemIcon equipment={eq} size={46} />
+                    </div>
                   </div>
-                  <h3 className="mt-1 font-display text-base font-bold text-[#1A120B]">
-                    {eq.name}
-                  </h3>
-                  <p className="mt-1 text-xs text-[#5C3A21]">{eq.description}</p>
-                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono-num text-xs font-semibold text-[#15803D]">
-                    {eq.bonusDamage > 0 && <span>+{eq.bonusDamage} Serangan</span>}
-                    {eq.bonusMaxHp > 0 && <span>+{eq.bonusMaxHp} HP</span>}
-                    {eq.bonusMaxCp > 0 && <span>+{eq.bonusMaxCp} CP</span>}
-                    {eq.bonusCrit > 0 && <span>+{eq.bonusCrit}% Kritis</span>}
-                    {eq.bonusSpeed > 0 && <span>+{eq.bonusSpeed} Cepat</span>}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap justify-between gap-1 text-xs text-[#5C3A21]">
+                      <span className="font-bold">{SLOT_LABELS[eq.slot]} Eksklusif Arena</span>
+                      <span className="font-mono-num font-bold text-[#B45309]">
+                        {eq.priceTrophies} Trofi + {eq.priceGold.toLocaleString('id-ID')} Gold
+                      </span>
+                    </div>
+                    <h3 className="mt-1 font-display text-base font-bold text-[#1A120B]">
+                      {eq.name}
+                    </h3>
+                    <p className="mt-1 text-xs text-[#5C3A21]">{eq.description}</p>
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-mono-num text-xs font-semibold text-[#15803D]">
+                      {eq.bonusDamage > 0 && <span>+{eq.bonusDamage} Serangan</span>}
+                      {eq.bonusMaxHp > 0 && <span>+{eq.bonusMaxHp} HP</span>}
+                      {eq.bonusMaxCp > 0 && <span>+{eq.bonusMaxCp} CP</span>}
+                      {eq.bonusCrit > 0 && <span>+{eq.bonusCrit}% Kritis</span>}
+                      {eq.bonusSpeed > 0 && <span>+{eq.bonusSpeed} Cepat</span>}
+                    </div>
                   </div>
                 </div>
                 <div className="mt-4 border-t border-[#E6EDF6] pt-3">

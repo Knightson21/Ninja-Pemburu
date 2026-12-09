@@ -105,6 +105,24 @@ export function getBossRigSpecies(bossId: string): MonsterRigSpecies {
       return 'raijinga';
     case 'boss_shogun':
       return 'naga_merah';
+    case 'boss_myth_kagutsuchi':
+      return 'myth_kagutsuchi';
+    case 'boss_myth_suijin':
+      return 'myth_suijin';
+    case 'boss_myth_nue':
+      return 'myth_nue';
+    case 'boss_myth_kamaitachi':
+      return 'myth_kamaitachi';
+    case 'boss_myth_genbu':
+      return 'myth_genbu';
+    case 'boss_myth_daitengu':
+      return 'myth_daitengu';
+    case 'boss_myth_shuten':
+      return 'myth_shuten';
+    case 'boss_elder_yamata':
+      return 'elder_yamata';
+    case 'boss_elder_amatsu':
+      return 'elder_amatsu';
     default:
       return 'magnamaru';
   }
@@ -130,179 +148,8 @@ export interface SmallMonsterHuntDef {
   dropCountMax: number;
 }
 
-export const SMALL_MONSTER_CATALOG: SmallMonsterHuntDef[] = [
-  {
-    id: 'small_izuchi',
-    name: 'Kawanan Kadal Bara Rimba',
-    monsterClass: 'Small Monster · Reptil Bara Rimba',
-    minLevel: 3,
-    element: 'api',
-    weaknessElement: 'air',
-    breakablePart: 'Jambul Bara & Ekor Sabit',
-    rigSpecies: 'izuchi_bara',
-    description:
-      'Kawanan reptil pemburu gesit berjambul bara yang menghisap uap chakra hangat di pinggir Rimba Pemburu. Target latihan pertama untuk mengumpulkan Tulang Satwa Rimba.',
-    backdrop: 'forest',
-    baseEnemies: [
-      {
-        id: 'e_small_izuchi_alpha',
-        name: 'Kadal Bara Pemimpin',
-        level: 4,
-        element: 'api',
-        visualType: 'ginkotsu',
-        monsterRigSpecies: 'izuchi_bara',
-        monsterSize: 'small',
-        breakablePartLabel: 'Ekor Sabit Rimba',
-        maxHp: 310,
-        maxCp: 160,
-        attack: 30,
-        defense: 11,
-        speed: 17,
-        critChance: 9,
-        dodgeChance: 7,
-        jutsuIds: ['api_bola_api', 'tai_serangan_beruntun'],
-      },
-      {
-        id: 'e_small_izuchi_pack',
-        name: 'Kadal Bara Muda',
-        level: 3,
-        element: 'api',
-        visualType: 'ginkotsu',
-        monsterRigSpecies: 'izuchi_bara',
-        monsterSize: 'small',
-        breakablePartLabel: 'Jambul Bara',
-        maxHp: 210,
-        maxCp: 120,
-        attack: 23,
-        defense: 8,
-        speed: 16,
-        critChance: 7,
-        dodgeChance: 6,
-        jutsuIds: ['tai_tendangan_daun', 'api_bola_api'],
-      },
-    ],
-    rewardXp: 240,
-    rewardGold: 380,
-    rewardTp: 32,
-    dropMaterialId: 'mat_tulang_monster',
-    dropCountMin: 1,
-    dropCountMax: 2,
-  },
-  {
-    id: 'small_tengu',
-    name: 'Kawanan Gagak Cadas Lembah',
-    monsterClass: 'Small Monster · Unggas Tebing',
-    minLevel: 6,
-    element: 'tanah',
-    weaknessElement: 'angin',
-    breakablePart: 'Paruh Cadas & Sayap Tebing',
-    rigSpecies: 'tengu_kecil',
-    description:
-      'Satwa bersayap berbulu keras seperti batu yang bersarang di tebing perbatasan Desa Pemburu. Lapisan sisiknya menjadi bahan Sisik Rimba Liar untuk zirah pemula.',
-    backdrop: 'volcano',
-    baseEnemies: [
-      {
-        id: 'e_small_tengu_1',
-        name: 'Gagak Cadas Alfa',
-        level: 7,
-        element: 'tanah',
-        visualType: 'ginkotsu',
-        monsterRigSpecies: 'tengu_kecil',
-        monsterSize: 'small',
-        breakablePartLabel: 'Paruh Cadas',
-        maxHp: 440,
-        maxCp: 190,
-        attack: 38,
-        defense: 18,
-        speed: 16,
-        critChance: 10,
-        dodgeChance: 6,
-        jutsuIds: ['tanah_pilar_batu', 'tanah_lemparan_batu'],
-      },
-      {
-        id: 'e_small_tengu_2',
-        name: 'Gagak Cadas Pengintai',
-        level: 6,
-        element: 'angin',
-        visualType: 'ginkotsu',
-        monsterRigSpecies: 'tengu_kecil',
-        monsterSize: 'small',
-        breakablePartLabel: 'Sayap Tebing',
-        maxHp: 320,
-        maxCp: 150,
-        attack: 31,
-        defense: 14,
-        speed: 19,
-        critChance: 9,
-        dodgeChance: 8,
-        jutsuIds: ['angin_bilah_topan', 'tai_serangan_beruntun'],
-      },
-    ],
-    rewardXp: 420,
-    rewardGold: 620,
-    rewardTp: 48,
-    dropMaterialId: 'mat_kulit_sisik',
-    dropCountMin: 1,
-    dropCountMax: 2,
-  },
-  {
-    id: 'small_serigala',
-    name: 'Kawanan Musang Kilat Semak',
-    monsterClass: 'Small Monster · Satwa Petir',
-    minLevel: 10,
-    element: 'petir',
-    weaknessElement: 'tanah',
-    breakablePart: 'Taring Statis & Ekor Kilat',
-    rigSpecies: 'serigala_petir',
-    description:
-      'Satwa pemburu lincah bermuatan listrik statis yang hidup di sekitar aliran chakra puncak bukit. Sering muncul sebagai pertanda kedatangan Surya Guntur.',
-    backdrop: 'arena',
-    baseEnemies: [
-      {
-        id: 'e_small_serigala_1',
-        name: 'Musang Kilat Pemimpin',
-        level: 11,
-        element: 'petir',
-        visualType: 'orochi_boss',
-        monsterRigSpecies: 'serigala_petir',
-        monsterSize: 'small',
-        breakablePartLabel: 'Taring Statis',
-        maxHp: 620,
-        maxCp: 240,
-        attack: 52,
-        defense: 20,
-        speed: 24,
-        critChance: 14,
-        dodgeChance: 10,
-        jutsuIds: ['petir_sengatan_kilat', 'petir_rantai_kilat'],
-      },
-      {
-        id: 'e_small_serigala_2',
-        name: 'Musang Kilat Semak',
-        level: 10,
-        element: 'petir',
-        visualType: 'orochi_boss',
-        monsterRigSpecies: 'serigala_petir',
-        monsterSize: 'small',
-        breakablePartLabel: 'Ekor Cambuk Kilat',
-        maxHp: 460,
-        maxCp: 190,
-        attack: 44,
-        defense: 16,
-        speed: 22,
-        critChance: 12,
-        dodgeChance: 9,
-        jutsuIds: ['petir_sengatan_kilat', 'tai_tendangan_daun'],
-      },
-    ],
-    rewardXp: 640,
-    rewardGold: 920,
-    rewardTp: 68,
-    dropMaterialId: 'mat_tulang_monster',
-    dropCountMin: 2,
-    dropCountMax: 3,
-  },
-];
+/** Retired — all Small Monsters removed; basic materials now drop directly from early Village Bosses. */
+export const SMALL_MONSTER_CATALOG: SmallMonsterHuntDef[] = [];
 
 export function createFreshHuntingProgress(): HuntingProgressState {
   return {
@@ -463,7 +310,10 @@ export function buildLargeMonsterHuntConfig(boss: BossDef, rawStar: number): Bat
   const { star, band, hpMult, atkMult, defMult, rewardMult } = getStarMultipliers(rawStar);
   const meta = getStarRankMeta(star);
   const isClassicBoss = Boolean(boss.classicSpriteUrl);
-  const rigSpecies = isClassicBoss ? undefined : getBossRigSpecies(boss.id);
+  const isMythicBoss = Boolean(boss.mythicBossVisualId);
+  const rigSpecies = isClassicBoss
+    ? undefined
+    : boss.enemy.monsterRigSpecies ?? getBossRigSpecies(boss.id);
   const variantTier =
     star >= 21 ? 'legenda' : star >= 16 ? 'apex' : star >= 11 ? 'tetua' : star >= 6 ? 'alfa' : 'standar';
 
@@ -479,7 +329,14 @@ export function buildLargeMonsterHuntConfig(boss: BossDef, rawStar: number): Bat
     critChance: Math.min(55, u.critChance + (star - 1) * 2),
     hdPortraitUrl: u.isBoss ? boss.hdPortraitUrl ?? u.hdPortraitUrl : u.hdPortraitUrl,
     classicSpriteUrl: u.isBoss ? boss.classicSpriteUrl ?? u.classicSpriteUrl : u.classicSpriteUrl,
-    monsterRigSpecies: isClassicBoss ? undefined : u.isBoss ? rigSpecies : u.monsterRigSpecies,
+    mythicBossVisualId: u.isBoss
+      ? boss.mythicBossVisualId ?? u.mythicBossVisualId
+      : u.mythicBossVisualId,
+    monsterRigSpecies: isClassicBoss
+      ? undefined
+      : u.isBoss
+      ? rigSpecies
+      : u.monsterRigSpecies,
     monsterSize: u.isBoss ? 'large' : 'small',
     breakablePartLabel: u.isBoss ? boss.breakablePart ?? 'Tanduk & Zirah' : undefined,
     starRank: star,
@@ -524,7 +381,13 @@ export function buildLargeMonsterHuntConfig(boss: BossDef, rawStar: number): Bat
       : ['a_ns_baju_bayangan_anbu', 'w_ns_cakar_besi', 'w_ns_shuriken_fuma', 'acc_ns_shuriken_punggung'];
 
   return {
-    title: `${isClassicBoss ? 'Bos Klasik Ninja Saga' : 'Large Monster'} · ${boss.name} (★${star})`,
+    title: `${
+      isMythicBoss
+        ? 'Bos Mitologi Elemen'
+        : isClassicBoss
+        ? 'Bos Klasik Ninja Saga'
+        : 'Large Monster'
+    } · ${boss.name} (★${star})`,
     subtitle: `${meta.tierName} · Pecahkan ${boss.breakablePart ?? 'bagian tubuhnya'} untuk menjatuhkan material, trofi & perlengkapan bos langka!`,
     backdrop: boss.backdrop,
     enemies,

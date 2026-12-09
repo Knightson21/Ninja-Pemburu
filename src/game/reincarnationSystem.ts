@@ -17,6 +17,7 @@ import type {
 
 import { createFreshStoryProgress, normalizeStoryProgress } from './storySystem';
 import { normalizeHuntingProgress } from './huntingSystem';
+import { getEquipmentQualityMeta } from './villageEconomySystem';
 
 export const REINCARNATION_MIN_LEVEL = 30;
 export const PRESTIGE_REQUIRED_RANK = 'Kage' as const;
@@ -457,7 +458,8 @@ export interface EnhancedEquipmentStats {
 
 export function getEnhancedEquipmentStats(
   eq: EquipmentDef | undefined,
-  plusLevel: number
+  plusLevel: number,
+  qualityTier: number = 0
 ): EnhancedEquipmentStats {
   if (!eq) {
     return {
@@ -470,7 +472,8 @@ export function getEnhancedEquipmentStats(
     };
   }
   const p = Math.max(0, Math.floor(plusLevel));
-  if (p === 0) {
+  const qMult = getEquipmentQualityMeta(qualityTier).statMultiplier;
+  if (p === 0 && qualityTier <= 0) {
     return {
       bonusDamage: eq.bonusDamage,
       bonusMaxHp: eq.bonusMaxHp,
@@ -481,7 +484,7 @@ export function getEnhancedEquipmentStats(
     };
   }
 
-  const mult = 1 + p * 0.16;
+  const mult = (1 + p * 0.16) * qMult;
   const flatAtk =
     eq.slot === 'senjata'
       ? p * 4
@@ -496,6 +499,8 @@ export function getEnhancedEquipmentStats(
     eq.slot === 'kepala' || eq.slot === 'vambrace' ? p * 16 : eq.bonusMaxCp > 0 ? p * 10 : 0;
   const flatSpd =
     eq.slot === 'greaves' ? Math.floor(p * 1.2) : eq.slot === 'vambrace' ? Math.floor(p * 0.7) : Math.floor(p * 0.45);
+  const qualityCritBonus = qualityTier >= 2 ? qualityTier : 0;
+  const qualitySpdBonus = qualityTier >= 3 ? qualityTier - 1 : 0;
 
   return {
     bonusDamage: Math.round(eq.bonusDamage * mult + flatAtk),
@@ -503,6 +508,7 @@ export function getEnhancedEquipmentStats(
     bonusMaxCp: Math.round(eq.bonusMaxCp * mult + flatCp),
     bonusCrit:
       eq.bonusCrit +
+      qualityCritBonus +
       (eq.bonusCrit > 0
         ? Math.min(20, Math.floor(p * (eq.slot === 'vambrace' || eq.slot === 'senjata' ? 0.6 : 0.45)))
         : 0),
@@ -511,7 +517,7 @@ export function getEnhancedEquipmentStats(
       (eq.bonusDodge > 0
         ? Math.min(16, Math.floor(p * (eq.slot === 'greaves' ? 0.55 : 0.35)))
         : 0),
-    bonusSpeed: eq.bonusSpeed + flatSpd,
+    bonusSpeed: eq.bonusSpeed + flatSpd + qualitySpdBonus,
   };
 }
 

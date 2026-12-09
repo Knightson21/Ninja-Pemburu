@@ -16,13 +16,7 @@ import { ModalShell } from '../ui/ModalShell';
 import { ArtDirectionBiblePanel } from './ArtDirectionBiblePanel';
 import { BestiaryGalleryPanel } from './BestiaryGalleryPanel';
 import { ModularExpressionStudioPanel } from './ModularExpressionStudioPanel';
-import { DEFAULT_APPEARANCE } from '../../game/customization';
-import {
-  ALL_SHINOBI_SHEET_ACTIONS,
-  SHINOBI_ACTION_META,
-  type ShinobiSheetAction,
-} from '../../game/shinobiSpritesheetEngine';
-import { ShinobiSprite, ShinobiSpritesheetStripPreview } from '../sprites/ShinobiSprite';
+import { ModularCharacterStudioPanel } from './ModularCharacterStudioPanel';
 import {
   AnimatedCounter,
   AnimatedToggle,
@@ -257,7 +251,7 @@ export const SakugaGalleryModal: React.FC<SakugaGalleryModalProps> = ({ onClose 
             }`}
           >
             <Activity className="h-4 w-4" />
-            Spritesheet Shinobi (8 Aksi)
+            Studio Rig &amp; Duel Modular
           </button>
           <button
             type="button"
@@ -591,8 +585,8 @@ export const SakugaGalleryModal: React.FC<SakugaGalleryModalProps> = ({ onClose 
         </div>
       )}
 
-      {/* TAB 2: STUDIO SPRITESHEET 2D SHINOBI */}
-      {tab === 'rig' && <PureSpritesheetShowcasePanel />}
+      {/* TAB 2: STUDIO RIG MODULAR, DEBUGGER & PROTOTIPE DUEL */}
+      {tab === 'rig' && <ModularCharacterStudioPanel />}
 
       {/* TAB 3: ART DIRECTION BIBLE & 14-SECTION PRODUCTION RESEARCH */}
       {tab === 'bible' && <ArtDirectionBiblePanel />}
@@ -677,107 +671,6 @@ export const SakugaGalleryModal: React.FC<SakugaGalleryModalProps> = ({ onClose 
         </div>
       )}
     </ModalShell>
-  );
-};
-
-const PureSpritesheetShowcasePanel: React.FC = () => {
-  const [action, setAction] = useState<ShinobiSheetAction>('idle');
-  const [backStyle, setBackStyle] = useState<
-    'gulungan' | 'pedang_punggung' | 'jubah_angin' | 'sayap_api' | 'cincin_petir' | 'sayap_gagak' | 'ekor_kitsune'
-  >('gulungan');
-  const [replayKey, setReplayKey] = useState(0);
-
-  return (
-    <div className="mt-5 space-y-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="flex flex-col items-center justify-center rounded-xl border border-[#CBD5E1] bg-gradient-to-b from-[#FAF0D7] to-[#DFC08A] p-6 lg:col-span-5">
-          <ShinobiSprite
-            key={`gal_${action}_${backStyle}_${replayKey}`}
-            appearance={DEFAULT_APPEARANCE}
-            element="api"
-            weaponStyle="katana"
-            backStyle={backStyle}
-            animState={action}
-            size={240}
-          />
-          <div className="mt-2 font-display text-sm font-bold text-[#1A120B]">
-            {SHINOBI_ACTION_META[action].label} · {SHINOBI_ACTION_META[action].frameCount} Frame PNG ({SHINOBI_ACTION_META[action].fps} FPS)
-          </div>
-        </div>
-        <div className="space-y-4 rounded-xl border border-[#CBD5E1] bg-white p-4 lg:col-span-7">
-          <div>
-            <div className="text-xs font-bold text-[#475569]">8 Aksi Spritesheet 2D Murni (Tanpa Rig)</div>
-            <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              {ALL_SHINOBI_SHEET_ACTIONS.map((act) => (
-                <button
-                  key={act}
-                  type="button"
-                  onClick={() => {
-                    soundFx.playClick();
-                    setAction(act);
-                    setReplayKey((k) => k + 1);
-                  }}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-bold cursor-pointer whitespace-nowrap ${
-                    action === act
-                      ? 'border-[#DC2626] bg-[#DC2626] text-white'
-                      : 'border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] hover:bg-[#E6EDF6]'
-                  }`}
-                >
-                  {SHINOBI_ACTION_META[act].label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div className="text-xs font-bold text-[#475569]">Uji Back Item (Aksesori Punggung)</div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: 'gulungan', label: 'Gulungan' },
-                  { id: 'pedang_punggung', label: 'Pedang Punggung' },
-                  { id: 'jubah_angin', label: 'Jubah Angin' },
-                  { id: 'sayap_api', label: 'Sayap Api' },
-                  { id: 'cincin_petir', label: 'Cincin Petir' },
-                  { id: 'sayap_gagak', label: 'Sayap Gagak' },
-                  { id: 'ekor_kitsune', label: 'Ekor Kitsune' },
-                ] as const
-              ).map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => {
-                    soundFx.playClick();
-                    setBackStyle(b.id);
-                  }}
-                  className={`rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer whitespace-nowrap ${
-                    backStyle === b.id
-                      ? 'border-[#0F172A] bg-[#0F172A] text-[#FACC15]'
-                      : 'border-[#CBD5E1] bg-[#F8FAFC] text-[#334155]'
-                  }`}
-                >
-                  {b.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <ShinobiSpritesheetStripPreview
-            action={action}
-            onSelectAction={(next) => {
-              setAction(next);
-              setReplayKey((k) => k + 1);
-            }}
-            spec={{
-              appearance: DEFAULT_APPEARANCE,
-              element: 'api',
-              weaponStyle: 'katana',
-              backStyle,
-            }}
-          />
-        </div>
-      </div>
-    </div>
   );
 };
 

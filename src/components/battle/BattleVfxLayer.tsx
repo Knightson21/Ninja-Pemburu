@@ -115,8 +115,8 @@ const LAYER_PALETTE: Record<
 };
 
 /**
- * Lightweight vector overlay reserved strictly for basic weapon slash & non-jutsu item heal.
- * Every jutsu & elemental skill renders its dedicated 6-frame Flash spritesheet instead.
+ * Calligraphic Sumi-E overlay reserved strictly for basic weapon slash & non-jutsu item heal.
+ * Every jutsu & elemental skill renders its dedicated 6-frame Sumi-E Painterly spritesheet instead.
  */
 const BasicCombatStrokeSvg: React.FC<{
   category: 'slash' | 'heal';
@@ -127,69 +127,80 @@ const BasicCombatStrokeSvg: React.FC<{
 
   return (
     <svg
-      width="156"
-      height="156"
-      viewBox="0 0 156 156"
-      className="relative"
+      width="168"
+      height="168"
+      viewBox="0 0 168 168"
+      className="relative overflow-visible"
       style={{ transform: flip }}
       aria-hidden="true"
     >
       {category === 'slash' ? (
         <g>
+          {/* Tapered Sumi-E Dry-Brush Blade Crescent */}
           <path
-            d="M16 132 C46 72, 92 34, 142 18 C114 48, 72 86, 30 138 Z"
-            fill={pal.primary}
-            stroke={pal.ink}
-            strokeWidth="4"
-            strokeLinejoin="round"
+            d="M14 142 C44 80, 96 34, 154 14 C122 50, 74 96, 34 150 C25 149, 19 146, 14 142 Z"
+            fill="#100A16"
+            opacity="0.92"
           />
+          {/* Steel-Parchment Razor Edge */}
           <path
-            d="M28 124 C56 76, 94 44, 134 26"
-            stroke={pal.core}
-            strokeWidth="5"
+            d="M24 134 C54 80, 98 42, 144 22 C116 52, 74 90, 38 138 Z"
+            fill="#FFF8E7"
+          />
+          {/* Kasure Dry-Brush Split Trailing Bristle */}
+          <path
+            d="M18 118 Q68 68 134 26"
+            stroke="#100A16"
+            strokeWidth="2.8"
+            strokeDasharray="18 6 9 5"
             strokeLinecap="round"
             fill="none"
+            opacity="0.78"
           />
-          <path
-            d="M20 112 Q64 66 116 34"
-            stroke={pal.secondary}
-            strokeWidth="2.5"
-            strokeDasharray="10 6"
-            strokeLinecap="round"
-            fill="none"
-          />
+          {/* Flung Shibuki Sumi-Ink Droplets */}
+          <ellipse cx="142" cy="36" rx="5.5" ry="2.2" transform="rotate(-38 142 36)" fill="#100A16" />
+          <ellipse cx="116" cy="24" rx="4" ry="1.8" transform="rotate(-44 116 24)" fill="#100A16" />
+          <ellipse cx="62" cy="116" rx="4.6" ry="2" transform="rotate(-42 62 116)" fill="#100A16" />
+          <circle cx="152" cy="28" r="2.2" fill="#FFF8E7" />
         </g>
       ) : (
         <g>
-          <circle
-            cx="78"
-            cy="78"
-            r="52"
-            fill={pal.primary}
-            opacity="0.26"
-            stroke={pal.secondary}
-            strokeWidth="3"
+          {/* Sumi-E Enso Emerald Healing Brush Ring */}
+          <path
+            d="M84 22 C122 22, 148 52, 146 88 C144 124, 114 148, 78 146 C44 144, 20 116, 22 80 C24 52, 44 30, 70 24"
+            fill="none"
+            stroke="#100A16"
+            strokeWidth="8"
+            strokeLinecap="round"
+            opacity="0.82"
           />
-          <rect
-            x="68"
-            y="38"
-            width="20"
-            height="80"
-            rx="5"
-            fill={pal.core}
+          <path
+            d="M86 25 C120 26, 144 54, 142 86 C140 120, 112 142, 80 141 C48 140, 26 114, 28 82"
+            fill="none"
             stroke={pal.primary}
-            strokeWidth="3.5"
+            strokeWidth="4.5"
+            strokeLinecap="round"
           />
-          <rect
-            x="38"
-            y="68"
-            width="80"
-            height="20"
-            rx="5"
+          {/* Sumi-E Botanical Lotus Petals */}
+          <path
+            d="M84 40 C98 62, 98 88, 84 112 C70 88, 70 62, 84 40 Z"
             fill={pal.core}
-            stroke={pal.primary}
-            strokeWidth="3.5"
+            stroke="#100A16"
+            strokeWidth="2.8"
           />
+          <path
+            d="M84 110 C62 96, 48 80, 44 62 C64 68, 76 84, 84 110 Z"
+            fill={pal.secondary}
+            stroke="#100A16"
+            strokeWidth="2.5"
+          />
+          <path
+            d="M84 110 C106 96, 120 80, 124 62 C104 68, 92 84, 84 110 Z"
+            fill={pal.secondary}
+            stroke="#100A16"
+            strokeWidth="2.5"
+          />
+          <circle cx="84" cy="84" r="6" fill="#FFF8E7" stroke="#100A16" strokeWidth="2.2" />
         </g>
       )}
     </svg>
@@ -198,7 +209,7 @@ const BasicCombatStrokeSvg: React.FC<{
 
 /**
  * Battle Impact Explosion & Buff Aura Renderer.
- * All 59 jutsus and elemental skills play their bespoke 6-frame Flash spritesheet directly.
+ * All 59 jutsus and elemental skills play their bespoke 6-frame Sumi-E Painterly spritesheet directly.
  */
 export const VfxBurst: React.FC<VfxBurstProps> = ({
   category,
@@ -228,29 +239,30 @@ export const VfxBurst: React.FC<VfxBurstProps> = ({
 
   return (
     <>
-      <Shockwave waveKey={eventKey} theme={theme} size={category === 'slash' ? 104 : 164} />
+      <Shockwave waveKey={eventKey} theme={theme} size={category === 'slash' ? 112 : 172} />
 
       <ParticleBurst
         burstKey={eventKey}
         theme={theme}
-        count={category === 'slash' ? 8 : 15}
-        radius={category === 'slash' ? 58 : 88}
+        count={category === 'slash' ? 9 : 16}
+        radius={category === 'slash' ? 62 : 94}
         duration={0.48}
       />
 
       <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 anim-vfx-burst">
+        {/* Subtle Grounded Sumi-Ink & Mineral Wash Halo (Zero Neon Plastic Blur) */}
         <div
           aria-hidden="true"
-          className="absolute -inset-6 rounded-full blur-md"
+          className="absolute -inset-4 rounded-full"
           style={{
-            background: `radial-gradient(circle, ${pal.glow} 0%, transparent 70%)`,
+            background: `radial-gradient(circle, rgba(16,10,22,0.34) 0%, ${pal.glow} 42%, transparent 72%)`,
           }}
         />
         {useJutsuSpritesheet ? (
           <JutsuSpritesheetPlayer
             jutsuId={jutsuId}
             category={sheetCategory}
-            size={204}
+            size={212}
             startFrame={isSupportJutsu ? 1 : 3}
             endFrame={5}
             fps={11}
@@ -268,21 +280,13 @@ export const VfxBurst: React.FC<VfxBurstProps> = ({
       {resolvedKatakana && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-[12%] z-40 -translate-x-1/2 anim-float-damage"
+          className="pointer-events-none absolute left-1/2 top-[11%] z-40 -translate-x-1/2 anim-float-damage"
         >
           <span
             className="inline-block -rotate-6 font-display text-2xl font-black italic tracking-tighter"
             style={{
-              color:
-                category === 'petir'
-                  ? '#FEF08A'
-                  : category === 'air'
-                  ? '#7DD3FC'
-                  : category === 'genjutsu'
-                  ? '#F472B6'
-                  : '#EF4444',
-              textShadow:
-                '2px 2px 0 #090D16, -2px -2px 0 #FFFFFF, 2px -2px 0 #FFFFFF, -2px 2px 0 #FFFFFF',
+              color: '#FFF8E7',
+              textShadow: `3px 3px 0 #100A16, -2px -2px 0 #100A16, 2px -2px 0 #100A16, -2px 2px 0 #100A16, 0 0 8px ${pal.primary}`,
             }}
           >
             {resolvedKatakana}

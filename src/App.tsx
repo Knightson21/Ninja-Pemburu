@@ -14,7 +14,14 @@ import {
   markDailyMissionCompleted,
   normalizeDailyState,
 } from './game/dailySystem';
-import { EQUIPMENT_BY_ID, MATERIAL_BY_ID, MISSION_BY_ID, PET_BY_ID } from './game/catalog';
+import {
+  EQUIPMENT_BY_ID,
+  MATERIAL_BY_ID,
+  MISSION_BY_ID,
+  PET_BY_ID,
+  isEquipmentAllowedForGender,
+  resolveGenderEquipmentVariantId,
+} from './game/catalog';
 import {
   applyXpAndRewards,
   calculateIdlePreview,
@@ -27,7 +34,17 @@ import {
 import { buildEndlessTowerBattleConfig } from './game/reincarnationSystem';
 import { awardHuntingVictory } from './game/huntingSystem';
 import { RARITY_META, rollDynamicBattleLoot } from './game/lootSystem';
-import { STORY_CHAPTER_BY_ID, normalizeStoryProgress } from './game/storySystem';
+import {
+  STORY_CHAPTER_BY_ID,
+  STORY_DIFFICULTIES,
+  STORY_PATHS,
+  applyStoryChapterMasteryUpdate,
+  computeStoryRewardPreview,
+  evaluateBattleStoryGrade,
+  normalizeStoryProgress,
+} from './game/storySystem';
+import { normalizeHuntingResearch } from './game/villageEconomySystem';
+import { advanceVillageLifeAfterBattle } from './game/villageLifeSystem';
 import { prewarmKimetsuBaseSheets } from './game/kimetsuSpritesheetEngine';
 import { soundFx } from './game/sound';
 import { prewarmClassicWeaponSprites } from './game/weaponSpriteExtractor';
@@ -40,6 +57,9 @@ import type {
   EquipmentDef,
   NinjaProfile,
   NinjaRank,
+  StoryDifficulty,
+  StoryMasteryGrade,
+  StoryPathId,
 } from './game/types';
 
 type AppScreen = 'title' | 'create' | 'village' | 'battle';
@@ -204,7 +224,11 @@ function LegendaShinobiApp() {
   }, [updateActiveProfile]);
 
   const handleBattleVictory = useCallback(
-    (config: BattleConfig, brokenParts: BrokenPartRecord[] = []): BattleResultSummary => {
+    (
+      config: BattleConfig,
+      brokenParts: BrokenPartRecord[] = [],
+      battleMeta?: { playerHpRatio?: number }
+    ): BattleResultSummary => {
       const current = profileRef.current;
       if (!current) {
         return {
@@ -297,6 +321,8 @@ function LegendaShinobiApp() {
         effectiveXp,
         effectivePetXp,
         effectiveGold,
+        hitRankLevelCap,
+        rankLevelCap,
       } = applyXpAndRewards(current, {
         xp: rawRewardXp,
         petXp: petXpGained,
@@ -407,10 +433,14 @@ function LegendaShinobiApp() {
       let unlockedEquipmentName: string | undefined;
       let unlockedEquipmentSlot: EquipmentDef['slot'] | undefined;
       if (config.dropEquipmentPool && config.dropEquipmentPool.length > 0) {
-        const unownedPool = config.dropEquipmentPool.filter(
-          (eqId) =>
-            !nextProfile.ownedEquipmentIds.includes(eqId) && Boolean(EQUIPMENT_BY_ID[eqId])
-        );
+        const unownedPool = config.dropEquipmentPool
+          .map((eqId) => resolveGenderEquipmentVariantId(eqId, nextProfile.appearance.gender))
+          .filter(
+            (eqId) =>
+              !nextProfile.ownedEquipmentIds.includes(eqId) &&
+              Boolean(EQUIPMENT_BY_ID[eqId]) &&
+              isEquipmentAllowedForGender(EQUIPMENT_BY_ID[eqId], nextProfile.appearance.gender)
+          );
         if (unownedPool.length > 0) {
           const star =
             config.source.type === 'boss'
@@ -464,6 +494,11 @@ function LegendaShinobiApp() {
       let hunterXpGained: number | undefined;
       let hunterRankUpTo: number | undefined;
       let storyChapterCleared: string | undefined;
+      let storyDifficulty: StoryDifficulty | undefined;
+      let storyGrade: StoryMasteryGrade | undefined;
+      let storyContractsCount: number | undefined;
+      let unlockedStoryTitleNames: string[] | undefined;
+      let storyEndingUnlocked: StoryPathId | undefined;
       let kageCandidateUnlockedNow = false;
       let kageCrownedNow = false;
 
@@ -491,6 +526,16 @@ function LegendaShinobiApp() {
         hunterXpGained = hrRes.hunterXpGained;
         hunterRankUpTo = hrRes.hunterRankUpTo;
 
+        const curHuntRes = normalizeHuntingResearch(nextProfile.huntingResearch);
+        const nextHuntRes = config.source.bossId.startsWith('ex_hunt_')
+          ? {
+              ...curHuntRes,
+              clearedExclusiveHuntIds: Array.from(
+                new Set([...curHuntRes.clearedExclusiveHuntIds, config.source.bossId])
+              ),
+            }
+          : curHuntRes;
+
         nextProfile = {
           ...nextProfile,
           defeatedBossIds: nextDefeated,
@@ -499,6 +544,7 @@ function LegendaShinobiApp() {
             [config.source.bossId]: Math.max(prevTier, star),
           },
           huntingProgress: hrRes.nextHunting,
+          huntingResearch: nextHuntRes,
         };
         nextProfile = incrementDailyProgress(nextProfile, 'bossesDone', 1);
         if (hrRes.hunterRankUpTo) {
@@ -559,27 +605,60 @@ function LegendaShinobiApp() {
         }
       } else if (config.source.type === 'story') {
         const chapterId = config.source.chapterId;
+        const difficulty: StoryDifficulty = config.source.difficulty ?? 'normal';
+        const contractIds = config.source.contractIds ?? [];
         const chapter = STORY_CHAPTER_BY_ID[chapterId];
         const prevSp = normalizeStoryProgress(nextProfile.storyProgress);
         const firstClear = !prevSp.completedChapterIds.includes(chapterId);
         const crownedNow = chapterId === 'story_8' && nextProfile.rank !== 'Kage';
         const unlockedKageNow = !prevSp.kageCandidateUnlocked && chapterId === 'story_8';
+
+        const grade = evaluateBattleStoryGrade({
+          playerHpRatio: battleMeta?.playerHpRatio ?? 0.65,
+          partsBrokenCount,
+          difficulty,
+          contractsCount: contractIds.length,
+          ironWill: contractIds.includes('iron_will'),
+        });
+
+        const rewardPreview = chapter
+          ? computeStoryRewardPreview(chapter, difficulty, contractIds, firstClear)
+          : null;
+
+        const masteryRes = chapter
+          ? applyStoryChapterMasteryUpdate({
+              prevSp,
+              chapter,
+              difficulty,
+              contractIds,
+              grade,
+              reputationGain: rewardPreview?.reputation ?? (firstClear ? 30 : 0),
+            })
+          : null;
+
         storyChapterCleared = chapter?.title ?? chapterId;
+        storyDifficulty = difficulty;
+        storyGrade = grade;
+        storyContractsCount = contractIds.length;
+        unlockedStoryTitleNames = masteryRes?.newlyUnlockedTitles.map((t) => t.name);
+        storyEndingUnlocked = masteryRes?.unlockedEndingNow;
         kageCandidateUnlockedNow = unlockedKageNow;
         kageCrownedNow = crownedNow;
 
         nextProfile = {
           ...nextProfile,
           rank: chapterId === 'story_8' ? 'Kage' : nextProfile.rank,
-          storyProgress: {
-            ...prevSp,
-            completedChapterIds: firstClear
-              ? [...prevSp.completedChapterIds, chapterId]
-              : prevSp.completedChapterIds,
-            kageReputation:
-              prevSp.kageReputation + (firstClear ? chapter?.rewardReputation ?? 30 : 0),
-            kageCandidateUnlocked: prevSp.kageCandidateUnlocked || chapterId === 'story_8',
-          },
+          storyProgress: masteryRes
+            ? masteryRes.nextSp
+            : {
+                ...prevSp,
+                completedChapterIds: firstClear
+                  ? [...prevSp.completedChapterIds, chapterId]
+                  : prevSp.completedChapterIds,
+                kageReputation:
+                  prevSp.kageReputation + (firstClear ? chapter?.rewardReputation ?? 30 : 0),
+                kageCandidateUnlocked: prevSp.kageCandidateUnlocked || chapterId === 'story_8',
+              },
         };
         nextProfile = incrementDailyProgress(nextProfile, 'bossesDone', 1);
 
@@ -588,13 +667,35 @@ function LegendaShinobiApp() {
           pushToast({
             title: 'DINOBATKAN MENJADI KAGE!',
             description:
-              'Naga Badai Merah tumbang! Kuil Prestige Kage kini terbuka di Desa Pemburu.',
+              'Raja Bara Purba tumbang! Babak IV Pascakage & Kuil Prestige Kage kini terbuka!',
             tone: 'levelup',
           });
-        } else if (firstClear && chapter) {
+        } else if (masteryRes?.unlockedEndingNow) {
+          const pathMeta = STORY_PATHS[masteryRes.unlockedEndingNow];
+          soundFx.playLevelUp();
           pushToast({
-            title: `Kisah Bab ${chapter.chapterNumber} Selesai!`,
-            description: `+${chapter.rewardReputation} Reputasi Kage diraih.`,
+            title: `Ending Terbuka: ${pathMeta.endingTitle}!`,
+            description: `Jalur ${pathMeta.name} tercatat abadi di Kronik Kage.`,
+            tone: 'levelup',
+          });
+        } else if (chapter) {
+          const diffName = STORY_DIFFICULTIES[difficulty].name;
+          pushToast({
+            title: firstClear
+              ? `Kisah Bab ${chapter.chapterNumber} Selesai · Rank ${grade}!`
+              : `Replay Bab ${chapter.chapterNumber} (${diffName}) · Rank ${grade}!`,
+            description: `+${rewardPreview?.reputation ?? chapter.rewardReputation} Reputasi Kage${
+              contractIds.length > 0 ? ` · ${contractIds.length} Kontrak Aktif` : ''
+            }.`,
+            tone: 'levelup',
+          });
+        }
+
+        if (masteryRes && masteryRes.newlyUnlockedTitles.length > 0) {
+          soundFx.playLevelUp();
+          pushToast({
+            title: `Gelar Permanen Baru: ${masteryRes.newlyUnlockedTitles[0].name}!`,
+            description: `Bonus pasif aktif permanen: ${masteryRes.newlyUnlockedTitles[0].passiveLabel}.`,
             tone: 'levelup',
           });
         }
@@ -623,10 +724,26 @@ function LegendaShinobiApp() {
             : petEvolvedNow
             ? 'Pet Berevolusi Tahap 2!'
             : `Naik +${levelsGained} Level!`,
-          description: `Level ${nextProfile.level} · +${levelsGained * 3} Poin Atribut tersedia.`,
+          description: examPromotedTo
+            ? `Batas level pangkat ${examPromotedTo} kini terbuka! Level ${nextProfile.level}.`
+            : `Level ${nextProfile.level} · +${levelsGained * 3} Poin Atribut tersedia.`,
           tone: 'levelup',
         });
+      } else if (hitRankLevelCap && rankLevelCap !== null && !kageCrownedNow) {
+        pushToast({
+          title: `Batas Level ${nextProfile.rank} Tercapai (Lv.${rankLevelCap})`,
+          description:
+            'XP berhenti sementara hingga naik pangkat. Gold, TP, XP Pet & Loot tetap didapat penuh!',
+          tone: 'info',
+        });
       }
+
+      nextProfile = advanceVillageLifeAfterBattle(nextProfile, {
+        isBoss:
+          config.source.type === 'boss' ||
+          config.source.type === 'story' ||
+          config.enemies.some((e) => e.isBoss),
+      });
 
       updateActiveProfile(nextProfile);
 
@@ -657,6 +774,11 @@ function LegendaShinobiApp() {
         examPromotedTo,
         examStageCleared,
         storyChapterCleared,
+        storyDifficulty,
+        storyGrade,
+        storyContractsCount,
+        unlockedStoryTitleNames,
+        storyEndingUnlocked,
         kageCandidateUnlockedNow,
         kageCrownedNow,
         partsBrokenCount,

@@ -1,13 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  blendRigBonePoses,
-  evaluateRigBonePose,
   renderArticulatedShinobiLive,
-  sampleRigBoneFrame,
   type RigBonePose,
   type RigCharacterSpec,
   type RigExpression,
 } from '../../game/KimetsuRiggingEngine';
+import type {
+  RigDebugOptions,
+  RigDebugSnapshot,
+} from '../../character/core/ModularCharacterFramework';
+import {
+  getCompiledShinobiBodyForOutfitSync,
+  resolveShinobiBodyTemplateId,
+  subscribeShinobiBodyReady,
+} from '../../game/skinnedShinobiBodyMesh';
+import { onCasAtlasReady } from '../../game/casEquipmentAtlas';
+import { WeightedPoseStateMachine } from '../../game/weightedPoseStateMachine';
 import { normalizeAppearance } from '../../game/customization';
 import type { KimetsuArchetypeId } from '../../game/kimetsuSpritesheetEngine';
 import {
@@ -16,7 +24,6 @@ import {
   bakeShinobiFallbackStrip,
   buildShinobiSheetSignature,
   getOrBakeShinobiStrip,
-  isEnemyKimetsuSpec,
   mapAnimStateToSheetAction,
   toKimetsuRigSpec,
   type BakedSpritesheetStrip,
@@ -37,6 +44,7 @@ export type { ShinobiAnimState, ShinobiSheetAction };
 
 export interface ShinobiSpriteProps {
   appearance: AppearanceConfig;
+  bodyEquipmentId?: string;
   outfitPrimary?: string;
   outfitAccent?: string;
   weaponId?: string;
@@ -55,6 +63,8 @@ export interface ShinobiSpriteProps {
   silhouetteMode?: boolean;
   /** Recoil white impact flash overlay */
   hitFlash?: boolean;
+  /** Activates automatic "Pose Berbobot" battle guard transition & weighted combat interpolation */
+  inBattle?: boolean;
   /** Reincarnation prestige count */
   reincarnationCount?: number;
   weaponPrimaryColor?: string;
@@ -96,6 +106,12 @@ export interface ShinobiSpriteProps {
   showRigGuides?: boolean;
   showHeadGuides?: boolean;
   showSkeletonOverlay?: boolean;
+  /** Optional visual Rig Debugger overlay configuration */
+  debugOptions?: RigDebugOptions;
+  /** Optional callback receiving the live solved RigDebugSnapshot (throttled in UI) */
+  onDebugSnapshot?: (snapshot: RigDebugSnapshot) => void;
+  /** Optional direct bone pose override (for independent SkillAnimationController or Studio scrubbing) */
+  poseOverride?: RigBonePose | null;
   modularVisuals?: unknown;
   rigOptions?: { playbackRate?: number } | unknown;
   rigVariantOverride?: unknown;
@@ -155,18 +171,18 @@ function mapExpressionOverride(expression?: string): RigExpression | undefined {
   }
 }
 
-const POSE_BLEND_DURATION_SEC = 0.125;
-
 /**
- * 100% Offline 3.7-Head Articulated Kimetsu 2D Skeleton Canvas (Player Characters).
- * Renders synchronously on frame 0 with 0ms asset-decode delay, smooth 60 FPS
- * hierarchical bone articulation, automatic blinking, cross-state pose blending,
- * and zero raster sticker seams.
+ * 100% Offline 6.5-Head Painted Sumi-E LBS + Articulated 2D Skeleton Canvas.
+ * Powered by `WeightedPoseStateMachine` for automatic "Pose Berbobot" battle
+ * entry transitions and smooth 13-bone LBS mesh interpolation across Idle,
+ * Attack, Hit, Cast, Run, Dodge & Jutsu stances with zero cartoon bounce.
  */
 const ArticulatedKimetsuLiveCanvas: React.FC<{
   rigSpec: RigCharacterSpec;
   specSig: string;
   sheetAction: ShinobiSheetAction;
+  animState: ShinobiAnimState;
+  inBattle: boolean;
   size: number;
   facing: 'right' | 'left';
   portraitOnly: boolean;
@@ -175,11 +191,16 @@ const ArticulatedKimetsuLiveCanvas: React.FC<{
   expressionOverride?: RigExpression;
   playbackRate: number;
   filterCss: string;
+  debugOptions?: RigDebugOptions;
+  onDebugSnapshot?: (snapshot: RigDebugSnapshot) => void;
+  poseOverride?: RigBonePose | null;
   className: string;
 }> = ({
   rigSpec,
   specSig,
   sheetAction,
+  animState,
+  inBattle,
   size,
   facing,
   portraitOnly,
@@ -188,41 +209,51 @@ const ArticulatedKimetsuLiveCanvas: React.FC<{
   expressionOverride,
   playbackRate,
   filterCss,
+  debugOptions,
+  onDebugSnapshot,
+  poseOverride,
   className,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Refs for smooth 60 FPS rAF loop without re-subscribing on every prop tweak
   const rigSpecRef = useRef<RigCharacterSpec>(rigSpec);
   rigSpecRef.current = rigSpec;
 
-  const activeActionRef = useRef<ShinobiSheetAction>(sheetAction);
-  const actionStartMsRef = useRef<number>(
-    typeof performance !== 'undefined' ? performance.now() : 0
-  );
-  const blendFromPoseRef = useRef<RigBonePose | null>(null);
-  const blendStartMsRef = useRef<number>(0);
-  const lastRenderedPoseRef = useRef<RigBonePose>(sampleRigBoneFrame('idle', 0));
+  const fsmRef = useRef<WeightedPoseStateMachine | null>(null);
+  if (!fsmRef.current) {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    fsmRef.current = new WeightedPoseStateMachine(sheetAction, animState, inBattle, now);
+  }
+
   const lowHpRef = useRef<boolean>(lowHp);
   const playbackRateRef = useRef<number>(playbackRate);
   const expressionRef = useRef<RigExpression | undefined>(expressionOverride);
+  const facingRef = useRef<'right' | 'left'>(facing);
+  const debugOptionsRef = useRef<RigDebugOptions | undefined>(debugOptions);
+  const onDebugSnapshotRef = useRef<((snapshot: RigDebugSnapshot) => void) | undefined>(
+    onDebugSnapshot
+  );
+  const poseOverrideRef = useRef<RigBonePose | null | undefined>(poseOverride);
+  const lastDebugEmitMsRef = useRef<number>(0);
 
   lowHpRef.current = lowHp;
   playbackRateRef.current = playbackRate;
   expressionRef.current = expressionOverride;
+  facingRef.current = facing;
+  debugOptionsRef.current = debugOptions;
+  onDebugSnapshotRef.current = onDebugSnapshot;
+  poseOverrideRef.current = poseOverride;
 
-  // Trigger smooth cross-state bone blend whenever sheetAction changes
   useEffect(() => {
-    if (activeActionRef.current !== sheetAction) {
-      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      blendFromPoseRef.current = lastRenderedPoseRef.current;
-      blendStartMsRef.current = now;
-      actionStartMsRef.current = now;
-      activeActionRef.current = sheetAction;
-    }
-  }, [sheetAction]);
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    fsmRef.current?.syncBattleMode(inBattle, now);
+  }, [inBattle]);
 
-  // Synchronous DPR sizing + instant render + 60 FPS articulated bone loop
+  useEffect(() => {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    fsmRef.current?.transitionTo(sheetAction, animState, now);
+  }, [sheetAction, animState]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -240,74 +271,74 @@ const ArticulatedKimetsuLiveCanvas: React.FC<{
       canvas.height = pixelH;
     }
 
-    const applyExpr = (pose: RigBonePose): RigBonePose => {
-      const override = expressionRef.current;
-      if (!override || activeActionRef.current === 'dead') return pose;
-      if (pose.expression === override) return pose;
-      return { ...pose, expression: override };
+    const resolveCompiledBody = () => {
+      const app = rigSpecRef.current.appearance;
+      const gender = app?.gender === 'wanita' ? 'wanita' : 'pria';
+      const templateId = resolveShinobiBodyTemplateId(
+        app?.armorStyle,
+        gender,
+        app?.ninjaSagaCostumeId
+      );
+      return getCompiledShinobiBodyForOutfitSync(
+        templateId,
+        rigSpecRef.current.bodyEquipmentId,
+        app?.ninjaSagaCostumeId
+      );
     };
 
-    // Mode 1: Static Bust-Up Portrait or Static Full-Body or Reduced Motion
-    if (staticPreview || prefersReducedMotion()) {
-      const basePose = applyExpr(
-        sampleRigBoneFrame(portraitOnly ? 'idle' : activeActionRef.current, 0)
-      );
-      lastRenderedPoseRef.current = basePose;
-      renderArticulatedShinobiLive(ctx, pixelW, pixelH, rigSpecRef.current, basePose, {
+    const fsm = fsmRef.current!;
+
+    const paintFrame = (nowMs: number) => {
+      const step = fsm.step({
+        nowMs,
+        playbackRate: playbackRateRef.current,
+        portraitOnly,
+        lowHp: lowHpRef.current,
+        expressionOverride: expressionRef.current,
+        compiledBody: resolveCompiledBody(),
+        facing: facingRef.current,
+        weaponStyle: rigSpecRef.current.weaponStyle,
+        poseOverride: poseOverrideRef.current,
+      });
+
+      const shouldEmitDebug =
+        Boolean(onDebugSnapshotRef.current) && nowMs - lastDebugEmitMsRef.current >= 120;
+
+      renderArticulatedShinobiLive(ctx, pixelW, pixelH, rigSpecRef.current, step.pose, {
         portraitOnly,
         drawGroundShadow: !portraitOnly,
+        bodyFrameOverride: step.bodyFrame,
+        facing: facingRef.current,
+        debugOptions: debugOptionsRef.current,
+        onDebugSnapshot: shouldEmitDebug
+          ? (snap) => {
+              lastDebugEmitMsRef.current = nowMs;
+              onDebugSnapshotRef.current?.(snap);
+            }
+          : undefined,
       });
-      return;
+    };
+
+    if (staticPreview || prefersReducedMotion()) {
+      const paintStatic = () => {
+        const now = typeof performance !== 'undefined' ? performance.now() : 0;
+        paintFrame(now);
+      };
+      paintStatic();
+      const unsubBody = subscribeShinobiBodyReady(paintStatic);
+      const unsubAtlas = onCasAtlasReady(paintStatic);
+      return () => {
+        unsubBody();
+        unsubAtlas();
+      };
     }
 
-    // Paint frame 0 immediately so there is ZERO blank frame on mount or customization click!
-    const initialPose = applyExpr(
-      evaluateRigBonePose(portraitOnly ? 'idle' : activeActionRef.current, 0, {
-        lowHp: lowHpRef.current,
-        liveTimeSec: 0,
-      })
-    );
-    lastRenderedPoseRef.current = initialPose;
-    renderArticulatedShinobiLive(ctx, pixelW, pixelH, rigSpecRef.current, initialPose, {
-      portraitOnly,
-      drawGroundShadow: !portraitOnly,
-    });
+    const initNow = typeof performance !== 'undefined' ? performance.now() : 0;
+    paintFrame(initNow);
 
-    // Mode 2: Silky 60 FPS articulated skeleton loop (both full-body & living portrait!)
     let rafId = 0;
-    const originMs = performance.now();
-
     const tick = (nowMs: number) => {
-      const rate = playbackRateRef.current;
-      const action = portraitOnly ? 'idle' : activeActionRef.current;
-      const elapsedActionSec = Math.max(0, ((nowMs - actionStartMsRef.current) / 1000) * rate);
-      const liveTimeSec = Math.max(0, (nowMs - originMs) / 1000);
-
-      const targetPose = applyExpr(
-        evaluateRigBonePose(action, elapsedActionSec, {
-          lowHp: lowHpRef.current,
-          liveTimeSec,
-        })
-      );
-
-      let finalPose = targetPose;
-      if (!portraitOnly && blendFromPoseRef.current) {
-        const blendElapsed = (nowMs - blendStartMsRef.current) / 1000;
-        const blendT = Math.min(1, blendElapsed / POSE_BLEND_DURATION_SEC);
-        if (blendT >= 1) {
-          blendFromPoseRef.current = null;
-        } else {
-          const eased = 1 - Math.pow(1 - blendT, 3);
-          finalPose = blendRigBonePoses(blendFromPoseRef.current, targetPose, eased);
-        }
-      }
-
-      lastRenderedPoseRef.current = finalPose;
-      renderArticulatedShinobiLive(ctx, pixelW, pixelH, rigSpecRef.current, finalPose, {
-        portraitOnly,
-        drawGroundShadow: !portraitOnly,
-      });
-
+      paintFrame(nowMs);
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -318,10 +349,12 @@ const ArticulatedKimetsuLiveCanvas: React.FC<{
   }, [
     specSig,
     size,
+    facing,
     portraitOnly,
     staticPreview,
     expressionOverride,
-    staticPreview ? sheetAction : 'live',
+    staticPreview ? animState : 'live',
+    staticPreview ? poseOverride : null,
   ]);
 
   return (
@@ -332,12 +365,13 @@ const ArticulatedKimetsuLiveCanvas: React.FC<{
       style={{
         width: size,
         height: size,
-        transform: facing === 'left' ? 'scaleX(-1)' : undefined,
-        transformOrigin: portraitOnly ? '50% 50%' : '50% 100%',
       }}
-      aria-label={portraitOnly ? 'Potret Shinobi 3.7 Kepala' : undefined}
+      aria-label={portraitOnly ? 'Potret Shinobi 6.5 Kepala' : undefined}
       data-spritesheet-action={sheetAction}
-      data-spritesheet-style="kimetsu-rig2d-3.7h-60fps"
+      data-spritesheet-stance={animState}
+      data-facing={facing}
+      data-battle-weighted={inBattle ? 'true' : 'false'}
+      data-spritesheet-style="kimetsu-modular-pure-6.5h-60fps"
     >
       <canvas
         ref={canvasRef}
@@ -352,221 +386,13 @@ const ArticulatedKimetsuLiveCanvas: React.FC<{
 };
 
 /**
- * 100% Offline Enemy Kimetsu Full Spritesheet Player with rAF Weighted Anime
- * Timing & Living Micro-Motion (breathing, stride bob, lunge punch, recoil).
- */
-const EnemyKimetsuSheetPlayer: React.FC<{
-  buildSpec: ShinobiSheetBuildSpec;
-  specSig: string;
-  sheetAction: ShinobiSheetAction;
-  size: number;
-  facing: 'right' | 'left';
-  portraitOnly: boolean;
-  staticPreview: boolean;
-  playbackRate: number;
-  filterCss: string;
-  className: string;
-}> = ({
-  buildSpec,
-  specSig,
-  sheetAction,
-  size,
-  facing,
-  portraitOnly,
-  staticPreview,
-  playbackRate,
-  filterCss,
-  className,
-}) => {
-  const [strip, setStrip] = useState<BakedSpritesheetStrip | null>(() => {
-    if (typeof document === 'undefined') return null;
-    return bakeShinobiFallbackStrip(sheetAction, buildSpec);
-  });
-
-  useEffect(() => {
-    let alive = true;
-    const syncHit = bakeShinobiFallbackStrip(sheetAction, buildSpec);
-    if (syncHit) {
-      setStrip(syncHit);
-      return () => {
-        alive = false;
-      };
-    }
-    getOrBakeShinobiStrip(sheetAction, buildSpec).then((baked) => {
-      if (alive) setStrip(baked);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [sheetAction, specSig, buildSpec]);
-
-  const spriteDivRef = useRef<HTMLDivElement | null>(null);
-  const frameCount = strip?.frameCount ?? 4;
-  const meta = SHINOBI_ACTION_META[sheetAction];
-  const fps = strip?.fps ?? meta.fps;
-  const loop = strip?.loop ?? meta.loop;
-  const holdLast = strip?.holdLast ?? meta.holdLast;
-
-  useEffect(() => {
-    const el = spriteDivRef.current;
-    if (!el) return;
-
-    if (staticPreview || portraitOnly || frameCount <= 1 || prefersReducedMotion()) {
-      el.style.backgroundPosition = '0% 0%';
-      el.style.transform = '';
-      return;
-    }
-
-    const weights = meta.enemyFrameWeights;
-    const baseFrameMs = Math.max(55, 1000 / Math.max(1, fps * 0.85 * playbackRate));
-    const frameDurations = Array.from({ length: frameCount }, (_, i) => {
-      const w = weights[i % weights.length] ?? 1;
-      return baseFrameMs * w;
-    });
-    const totalCycleMs = frameDurations.reduce((a, b) => a + b, 0);
-
-    let rafId = 0;
-    let startMs: number | null = null;
-    let lastIdx = -1;
-
-    const tick = (nowMs: number) => {
-      if (startMs === null) startMs = nowMs;
-      const rawElapsed = nowMs - startMs;
-      const tMs = loop ? rawElapsed % totalCycleMs : Math.min(rawElapsed, totalCycleMs);
-
-      let acc = 0;
-      let idx = 0;
-      for (let i = 0; i < frameCount; i++) {
-        acc += frameDurations[i];
-        if (tMs <= acc || i === frameCount - 1) {
-          idx = i;
-          break;
-        }
-      }
-      if (!loop && !holdLast && rawElapsed >= totalCycleMs) {
-        idx = 0;
-      }
-
-      if (idx !== lastIdx) {
-        lastIdx = idx;
-        const posX = frameCount > 1 ? (idx / (frameCount - 1)) * 100 : 0;
-        el.style.backgroundPosition = `${posX}% 0%`;
-      }
-
-      const sec = rawElapsed / 1000;
-      let tx = 0;
-      let ty = 0;
-      let sx = 1;
-      let sy = 1;
-      let rot = 0;
-
-      if (sheetAction === 'idle') {
-        const b = Math.sin(sec * 3.1);
-        sy = 1 + b * 0.016;
-        sx = 1 - b * 0.008;
-      } else if (sheetAction === 'run') {
-        const s = Math.sin(sec * 13);
-        ty = -Math.abs(s) * 4.5;
-        rot = 2.5 + s * 1.4;
-      } else if (sheetAction === 'attack') {
-        const p = Math.min(1, rawElapsed / totalCycleMs);
-        const surge = Math.sin(p * Math.PI);
-        tx = surge * 8;
-        sx = 1 + surge * 0.04;
-      } else if (sheetAction === 'hit') {
-        const p = Math.min(1, rawElapsed / totalCycleMs);
-        const recoil = Math.sin(p * Math.PI);
-        tx = -recoil * 9;
-        rot = -recoil * 5;
-      } else if (sheetAction === 'cast') {
-        const pulse = Math.sin(sec * 8);
-        ty = -2.5 + pulse * 1.6;
-        sy = 1.015 + pulse * 0.012;
-      }
-
-      el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) rotate(${rot.toFixed(
-        2
-      )}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
-
-      if (loop || rawElapsed < totalCycleMs + 60) {
-        rafId = window.requestAnimationFrame(tick);
-      } else {
-        el.style.transform = '';
-      }
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, [sheetAction, frameCount, fps, loop, holdLast, playbackRate, staticPreview, portraitOnly, meta]);
-
-  if (portraitOnly) {
-    return (
-      <div
-        className={`relative inline-block shrink-0 select-none overflow-hidden ${className}`}
-        style={{
-          width: size,
-          height: size,
-          transform: facing === 'left' ? 'scaleX(-1)' : undefined,
-          transformOrigin: '50% 50%',
-        }}
-        aria-label="Potret Musuh Shinobi"
-      >
-        <div
-          style={{
-            width: size * 2.15,
-            height: size * 2.15,
-            marginLeft: -size * 0.56,
-            marginTop: -size * 0.14,
-            backgroundImage: strip ? `url("${strip.dataUrl}")` : undefined,
-            backgroundRepeat: 'no-repeat',
-            backgroundSize: `${frameCount * 100}% 100%`,
-            backgroundPosition: '0% 0%',
-            filter: filterCss,
-          }}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={`relative inline-block shrink-0 select-none ${className}`}
-      style={{
-        width: size,
-        height: size,
-        transform: facing === 'left' ? 'scaleX(-1)' : undefined,
-        transformOrigin: '50% 100%',
-      }}
-      data-spritesheet-action={sheetAction}
-      data-spritesheet-style="kimetsu-offline-enemy-raf"
-    >
-      <div
-        ref={spriteDivRef}
-        className="h-full w-full"
-        style={{
-          backgroundImage: strip ? `url("${strip.dataUrl}")` : undefined,
-          backgroundRepeat: 'no-repeat',
-          backgroundSize: `${frameCount * 100}% 100%`,
-          backgroundPosition: '0% 0%',
-          transformOrigin: '50% 95%',
-          filter: filterCss,
-          willChange: 'transform, background-position',
-        }}
-      />
-    </div>
-  );
-};
-
-/**
- * 100% Offline Shinobi Renderer.
- * - Player Shinobi: True 3.7-head articulated Kimetsu 2D skeleton rendered at 60 FPS
- *   with zero raster seams, real knee/elbow/hip/shoulder kinematics, and 0ms startup.
- * - Shinobi Enemies: rAF weighted anime cel timing with subtle living micro-motion.
+ * 100% Offline Unified 6.5-Head 19-Year-Old Anime Shounen Shinobi Renderer.
+ * Renders Player, Sensei Shin, NPC Allies, and ALL Humanoid Enemies on the
+ * exact same 60 FPS articulated 2D skeleton with zero chibi distortion.
  */
 export const ShinobiSprite: React.FC<ShinobiSpriteProps> = ({
   appearance,
+  bodyEquipmentId,
   outfitPrimary,
   outfitAccent,
   outfitAuraColor,
@@ -582,6 +408,7 @@ export const ShinobiSprite: React.FC<ShinobiSpriteProps> = ({
   staticPreview = false,
   silhouetteMode = false,
   hitFlash = false,
+  inBattle = false,
   lowHp = false,
   expression,
   reincarnationCount = 0,
@@ -591,8 +418,21 @@ export const ShinobiSprite: React.FC<ShinobiSpriteProps> = ({
   backPrimaryColor,
   backAccentColor,
   backAuraColor,
+  vambraceStyle,
+  vambracePrimaryColor,
+  vambraceAccentColor,
+  vambraceAuraColor,
+  greavesStyle,
+  greavesPrimaryColor,
+  greavesAccentColor,
+  greavesAuraColor,
   kimetsuArchetype,
   rigOptions,
+  debugOptions,
+  onDebugSnapshot,
+  poseOverride,
+  showSkeletonOverlay,
+  showRigGuides,
   className = '',
 }) => {
   const normApp = useMemo(() => normalizeAppearance(appearance), [appearance]);
@@ -601,6 +441,7 @@ export const ShinobiSprite: React.FC<ShinobiSpriteProps> = ({
   const buildSpec: ShinobiSheetBuildSpec = useMemo(
     () => ({
       appearance: normApp,
+      bodyEquipmentId,
       outfitPrimary,
       outfitAccent,
       outfitAuraColor,
@@ -613,6 +454,14 @@ export const ShinobiSprite: React.FC<ShinobiSpriteProps> = ({
       backPrimaryColor,
       backAccentColor,
       backAuraColor,
+      vambraceStyle,
+      vambracePrimaryColor,
+      vambraceAccentColor,
+      vambraceAuraColor,
+      greavesStyle,
+      greavesPrimaryColor,
+      greavesAccentColor,
+      greavesAuraColor,
       element,
       bloodlineColor,
       reincarnationCount,
@@ -620,6 +469,7 @@ export const ShinobiSprite: React.FC<ShinobiSpriteProps> = ({
     }),
     [
       normApp,
+      bodyEquipmentId,
       outfitPrimary,
       outfitAccent,
       outfitAuraColor,
@@ -632,6 +482,14 @@ export const ShinobiSprite: React.FC<ShinobiSpriteProps> = ({
       backPrimaryColor,
       backAccentColor,
       backAuraColor,
+      vambraceStyle,
+      vambracePrimaryColor,
+      vambraceAccentColor,
+      vambraceAuraColor,
+      greavesStyle,
+      greavesPrimaryColor,
+      greavesAccentColor,
+      greavesAuraColor,
       element,
       bloodlineColor,
       reincarnationCount,
@@ -644,34 +502,32 @@ export const ShinobiSprite: React.FC<ShinobiSpriteProps> = ({
   const playbackRate = getPlaybackRate(rigOptions);
   const expressionOverride = mapExpressionOverride(expression);
 
+  const mergedDebugOptions = useMemo<RigDebugOptions | undefined>(() => {
+    if (debugOptions) return debugOptions;
+    if (showSkeletonOverlay || showRigGuides) {
+      return {
+        showBones: Boolean(showSkeletonOverlay),
+        showPivots: Boolean(showSkeletonOverlay || showRigGuides),
+        showAttachments: Boolean(showRigGuides),
+        showBounds: false,
+      };
+    }
+    return undefined;
+  }, [debugOptions, showSkeletonOverlay, showRigGuides]);
+
   const filterCss = silhouetteMode
     ? 'brightness(0) contrast(1.2)'
     : hitFlash
     ? 'brightness(2.8) saturate(0.2) drop-shadow(0 0 8px rgba(255,255,255,0.95))'
     : 'drop-shadow(0 5px 7px rgba(10,8,16,0.38))';
 
-  if (isEnemyKimetsuSpec(buildSpec)) {
-    return (
-      <EnemyKimetsuSheetPlayer
-        buildSpec={buildSpec}
-        specSig={specSig}
-        sheetAction={sheetAction}
-        size={size}
-        facing={facing}
-        portraitOnly={portraitOnly}
-        staticPreview={staticPreview}
-        playbackRate={playbackRate}
-        filterCss={filterCss}
-        className={className}
-      />
-    );
-  }
-
   return (
     <ArticulatedKimetsuLiveCanvas
       rigSpec={rigSpec}
       specSig={specSig}
       sheetAction={sheetAction}
+      animState={animState}
+      inBattle={inBattle}
       size={size}
       facing={facing}
       portraitOnly={portraitOnly}
@@ -680,6 +536,9 @@ export const ShinobiSprite: React.FC<ShinobiSpriteProps> = ({
       expressionOverride={expressionOverride}
       playbackRate={playbackRate}
       filterCss={filterCss}
+      debugOptions={mergedDebugOptions}
+      onDebugSnapshot={onDebugSnapshot}
+      poseOverride={poseOverride}
       className={className}
     />
   );
@@ -698,6 +557,13 @@ export const ShinobiSpritesheetStripPreview: React.FC<{
     typeof document === 'undefined' ? null : bakeShinobiFallbackStrip(action, spec)
   );
   const [showFullGrid, setShowFullGrid] = useState(false);
+  const [bodyReadyRev, setBodyReadyRev] = useState(0);
+
+  useEffect(() => {
+    return subscribeShinobiBodyReady(() => {
+      setBodyReadyRev((n) => n + 1);
+    });
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -714,7 +580,7 @@ export const ShinobiSpritesheetStripPreview: React.FC<{
     return () => {
       alive = false;
     };
-  }, [action, sig, spec]);
+  }, [action, sig, spec, bodyReadyRev]);
 
   const meta = SHINOBI_ACTION_META[action];
   const cols = strip?.frameCount ?? meta.frameCount;
@@ -723,7 +589,7 @@ export const ShinobiSpritesheetStripPreview: React.FC<{
     <div className="rounded-lg border-2 border-[#3E2412] bg-[#16121A] p-2.5 text-[#F6EBCD]">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="text-[11px] font-bold tracking-wide text-[#FACC15]">
-          Spritesheet Offline · {meta.label} ({cols} Frame · 3.7H Rig)
+          Spritesheet Offline · {meta.label} ({cols} Frame · 6.5H Rig)
         </div>
         <button
           type="button"

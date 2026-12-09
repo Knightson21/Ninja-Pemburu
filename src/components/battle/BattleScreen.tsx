@@ -51,6 +51,10 @@ import {
   getMonsterPhaseAtkMultiplier,
 } from '../../game/monsterPartSystem';
 import { RARITY_META } from '../../game/lootSystem';
+import {
+  computeHuntingResearchBonuses,
+  getJutsuMasteryDamageMultiplier,
+} from '../../game/villageEconomySystem';
 import { soundFx } from '../../game/sound';
 import type {
   ActiveStatusEffect,
@@ -73,6 +77,7 @@ import { SKILL_ASSET_BY_ID, type SkillAssetId } from '../../game/assetRegistry';
 import { BATTLE_STAGE_PROPORTIONS } from '../../game/battleProportions';
 import { BossEnemySprite, PetSprite } from '../sprites/CreatureSprite';
 import { ClassicBossStageSprite } from '../sprites/ClassicBossStageSprite';
+import { MaterialItemIcon } from '../sprites/MaterialItemIcon';
 import { ElementEmblem } from '../sprites/ElementEmblem';
 import { EnemySheetSprite } from '../sprites/EnemySheetSprite';
 import { EquipmentItemIcon } from '../sprites/EquipmentItemIcon';
@@ -134,7 +139,11 @@ interface BattleScreenProps {
   onConsumeItem: (itemId: string) => void;
   onJutsuUsed?: () => void;
   onToggleIdlePrefs: (prefs: { autoBattleEnabled?: boolean; battleSpeed?: 1 | 2 }) => void;
-  onBattleVictory: (config: BattleConfig, brokenParts?: BrokenPartRecord[]) => BattleResultSummary;
+  onBattleVictory: (
+    config: BattleConfig,
+    brokenParts?: BrokenPartRecord[],
+    battleMeta?: { playerHpRatio?: number }
+  ) => BattleResultSummary;
   onAdvanceTowerFloor?: (nextFloor: number) => void;
   onExitBattle: () => void;
 }
@@ -971,7 +980,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 partName: p.name,
               }))
           );
-        const summary = onBattleVictory(config, brokenParts);
+        const playerUnit = currentUnits.find((u) => u.kind === 'player');
+        const playerHpRatio =
+          playerUnit && playerUnit.maxHp > 0 ? Math.max(0, playerUnit.hp / playerUnit.maxHp) : 0;
+        const summary = onBattleVictory(config, brokenParts, { playerHpRatio });
         outcomeRef.current = summary;
         setFarmStats((prev) => ({
           wins: prev.wins + 1,
@@ -1091,9 +1103,11 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       let nextStatuses = baseStatuses;
       let stunnedByBreak = false;
 
+      const researchPartMult =
+        1 + (computeHuntingResearchBonuses(profile).partBreakBonusPct ?? 0) / 100;
       const { nextParts, nextFocusedSlot, newlyBrokenParts } = applyDamageToMonsterParts(
         targetUnit,
-        dmg,
+        Math.round(dmg * researchPartMult),
         isAoe
       );
 
@@ -1551,13 +1565,22 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 ? actor.element
                 : jutsu.category;
             const elemMult = getElementalMultiplier(elemType, u.element);
+            const isTargetBossOrMonster = u.kind === 'boss' || Boolean(u.monsterRigSpecies);
+            const huntResearchElemPct =
+              actor.kind === 'player' && isTargetBossOrMonster
+                ? computeHuntingResearchBonuses(profile).byElementBossDmgPct[u.element] ?? 0
+                : 0;
             const monsterSlayerMult =
-              (u.kind === 'boss' || Boolean(u.monsterRigSpecies)) &&
-              (actor.bonusMonsterDamagePct ?? 0) > 0
-                ? 1 + (actor.bonusMonsterDamagePct ?? 0) / 100
+              isTargetBossOrMonster && (actor.bonusMonsterDamagePct ?? 0) + huntResearchElemPct > 0
+                ? 1 + ((actor.bonusMonsterDamagePct ?? 0) + huntResearchElemPct) / 100
                 : 1;
+            const jutsuMasteryMult =
+              actor.kind === 'player' ? getJutsuMasteryDamageMultiplier(profile, jutsu.id) : 1;
             const atk = getEffectiveAttack(actor);
-            const raw = Math.max(12, atk * jutsu.damageMultiplier - u.defense * 0.35);
+            const raw = Math.max(
+              12,
+              atk * (jutsu.damageMultiplier * jutsuMasteryMult) - u.defense * 0.35
+            );
             const organMult = brokenPenalty?.isBroken ? brokenPenalty.damageMult : 1;
             const dmg =
               jutsu.damageMultiplier > 0
@@ -2485,6 +2508,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           >
             {u.kind === 'pet' && petSpecies ? (
               <PetSprite
+                petId={petSpecies.id}
                 visualType={petSpecies.visualType}
                 primaryColor={petSpecies.primaryColor}
                 accentColor={petSpecies.accentColor}
@@ -2494,6 +2518,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 enhanceLevel={u.petEnhanceLevel ?? 0}
                 facing="right"
                 animState={legacySpriteAnim}
+                hitFlash={Boolean(hitFlashUids[u.uid])}
                 size={BATTLE_STAGE_PROPORTIONS.PET_BASE}
               />
             ) : u.side === 'musuh' && u.monsterRigSpecies ? (
@@ -2534,6 +2559,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 focusedPartSlot={u.focusedPartSlot}
                 onSelectPart={(slot) => handleSelectBossPart(u.uid, slot)}
                 recentBreakSlot={recentBreakMap[u.uid] ?? null}
+                monsterPhase={u.monsterPhase}
                 starRank={u.starRank}
                 size={BATTLE_STAGE_PROPORTIONS.BOSS_LARGE}
               />
@@ -2554,6 +2580,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 scaleOverride={u.spriteScale}
                 animState={enemySheetAnim}
                 facing="left"
+                inBattle
                 hitFlash={Boolean(hitFlashUids[u.uid])}
                 silhouetteMode={silhouetteCheck}
                 playbackRate={speed}
@@ -2618,6 +2645,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 reincarnationCount={u.reincarnationCount ?? 0}
                 facing={u.side === 'pemain' ? 'right' : 'left'}
                 animState={resolvedRigAnim}
+                inBattle
                 lowHp={u.hp > 0 && u.hp / u.maxHp < 0.3}
                 hpRatio={u.maxHp > 0 ? u.hp / u.maxHp : 0}
                 chakraRatio={u.maxCp > 0 ? u.cp / u.maxCp : 0}
@@ -3572,6 +3600,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                           <div className="mt-2 divide-y divide-[#E2E8F0] rounded-lg border border-[#E2E8F0] bg-white">
                             {outcome.lootDrops.map((drop, dIdx) => {
                               const rMeta = RARITY_META[drop.rarity];
+                              const matDef = drop.kind === 'material' ? MATERIAL_BY_ID[drop.itemId] : undefined;
                               const sourceText =
                                 drop.sourceTag === 'pecah_bagian'
                                   ? `Pecah: ${drop.partName ?? 'Bagian Tubuh'}`
@@ -3583,23 +3612,32 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                                   key={`${drop.itemId}_${drop.sourceTag}_${dIdx}`}
                                   className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs"
                                 >
-                                  <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-x-2">
-                                      <span
-                                        className="font-extrabold"
-                                        style={{ color: rMeta.textColor }}
-                                      >
-                                        {drop.name}
-                                      </span>
-                                      <span
-                                        className="text-[11px] font-bold"
-                                        style={{ color: rMeta.accentColor }}
-                                      >
-                                        {rMeta.label}
-                                      </span>
-                                    </div>
-                                    <div className="text-[11px] text-[#64748B]">
-                                      {sourceText}
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    {drop.kind === 'material' && (
+                                      <MaterialItemIcon
+                                        material={matDef}
+                                        color={drop.color}
+                                        size={24}
+                                      />
+                                    )}
+                                    <div className="min-w-0">
+                                      <div className="flex flex-wrap items-center gap-x-2">
+                                        <span
+                                          className="font-extrabold"
+                                          style={{ color: rMeta.textColor }}
+                                        >
+                                          {drop.name}
+                                        </span>
+                                        <span
+                                          className="text-[11px] font-bold"
+                                          style={{ color: rMeta.accentColor }}
+                                        >
+                                          {rMeta.label}
+                                        </span>
+                                      </div>
+                                      <div className="text-[11px] text-[#64748B]">
+                                        {sourceText}
+                                      </div>
                                     </div>
                                   </div>
                                   <span className="font-mono-num shrink-0 font-extrabold text-[#0F172A]">
@@ -3611,11 +3649,22 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                           </div>
                         </div>
                       ) : outcome.droppedMaterials.length > 0 ? (
-                        <div className="pt-2 border-t border-[#E2E8F0] text-xs font-bold text-[#9A3412]">
-                          Drop Material:{' '}
-                          {outcome.droppedMaterials
-                            .map((d) => `${d.count}x ${MATERIAL_BY_ID[d.materialId]?.name}`)
-                            .join(', ')}
+                        <div className="flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-[#E2E8F0] text-xs font-bold text-[#9A3412]">
+                          <span>Drop Material:</span>
+                          {outcome.droppedMaterials.map((d) => {
+                            const mat = MATERIAL_BY_ID[d.materialId];
+                            return (
+                              <span
+                                key={d.materialId}
+                                className="inline-flex items-center gap-1.5 rounded-md border border-[#F5D6A3] bg-[#FFFBEB] px-2 py-0.5"
+                              >
+                                <MaterialItemIcon material={mat} size={18} />
+                                <span>
+                                  {d.count}x {mat?.name ?? d.materialId}
+                                </span>
+                              </span>
+                            );
+                          })}
                         </div>
                       ) : null}
 
@@ -3648,13 +3697,52 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                         </div>
                       )}
                       {outcome.storyChapterCleared && (
-                        <div className="rounded-lg border border-[#D97706]/50 bg-[#FEF3C7] px-3 py-1.5 text-sm font-extrabold text-[#92400E]">
-                          Kisah Kage Selesai: {outcome.storyChapterCleared}
+                        <div className="rounded-lg border border-[#D97706]/55 bg-[#FEF3C7] px-3 py-2 text-left text-xs font-extrabold text-[#92400E]">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-sm font-black text-[#78350F]">
+                              Kisah Tuntas: {outcome.storyChapterCleared}
+                            </span>
+                            {outcome.storyGrade && (
+                              <span className="font-mono-num text-sm font-black text-[#B45309]">
+                                Mastery Rank {outcome.storyGrade}
+                              </span>
+                            )}
+                          </div>
+                          {(outcome.storyDifficulty || (outcome.storyContractsCount ?? 0) > 0) && (
+                            <div className="mt-0.5 font-mono-num text-[11px] font-bold text-[#9A3412]">
+                              Tingkat:{' '}
+                              {outcome.storyDifficulty === 'legenda'
+                                ? 'Legenda Kage'
+                                : outcome.storyDifficulty === 'veteran'
+                                ? 'Veteran'
+                                : 'Normal'}
+                              {(outcome.storyContractsCount ?? 0) > 0
+                                ? ` · ${outcome.storyContractsCount} Kontrak Tantangan Aktif`
+                                : ''}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {outcome.storyEndingUnlocked && (
+                        <div className="rounded-lg border border-[#7C3AED]/60 bg-[#F3E8FF] px-3 py-2 text-xs font-extrabold text-[#581C87]">
+                          Ending Babak IV Terbuka:{' '}
+                          {outcome.storyEndingUnlocked === 'pelindung'
+                            ? 'Fajar Desa Damai (Pelindung Desa)'
+                            : outcome.storyEndingUnlocked === 'bayangan'
+                            ? 'Penguasa Balik Tirai (Taktisi Bayangan)'
+                            : 'Kaisar Pemburu Rimba (Penakluk Rimba)'}
+                          !
+                        </div>
+                      )}
+                      {outcome.unlockedStoryTitleNames && outcome.unlockedStoryTitleNames.length > 0 && (
+                        <div className="rounded-lg border border-[#15803D]/55 bg-[#DCFCE7] px-3 py-2 text-xs font-extrabold text-[#14532D]">
+                          Gelar Permanen Baru Terbuka:{' '}
+                          {outcome.unlockedStoryTitleNames.join(', ')} (Bonus stat pasif aktif permanen!)
                         </div>
                       )}
                       {(outcome.kageCrownedNow || outcome.kageCandidateUnlockedNow) && (
                         <div className="rounded-lg border border-[#B91C1C]/60 bg-[#FEE2E2] px-3 py-2 text-sm font-black text-[#991B1B]">
-                          DINOBATKAN SEBAGAI KAGE DESA PEMBURU! Kuil Prestige Kage kini terbuka!
+                          DINOBATKAN SEBAGAI KAGE DESA PEMBURU! Babak IV Pascakage &amp; Kuil Prestige Kage kini terbuka!
                         </div>
                       )}
                     </div>

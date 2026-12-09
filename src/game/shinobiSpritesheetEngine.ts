@@ -21,6 +21,8 @@ import type {
   AppearanceConfig,
   BackVisualStyle,
   ElementType,
+  GreavesVisualStyle,
+  VambraceVisualStyle,
   WeaponVisualStyle,
 } from './types';
 
@@ -196,6 +198,7 @@ export function mapAnimStateToSheetAction(state?: string): ShinobiSheetAction {
 
 export interface ShinobiSheetBuildSpec {
   appearance: AppearanceConfig;
+  bodyEquipmentId?: string;
   outfitPrimary?: string;
   outfitAccent?: string;
   outfitAuraColor?: string;
@@ -208,6 +211,14 @@ export interface ShinobiSheetBuildSpec {
   backPrimaryColor?: string;
   backAccentColor?: string;
   backAuraColor?: string;
+  vambraceStyle?: VambraceVisualStyle;
+  vambracePrimaryColor?: string;
+  vambraceAccentColor?: string;
+  vambraceAuraColor?: string;
+  greavesStyle?: GreavesVisualStyle;
+  greavesPrimaryColor?: string;
+  greavesAccentColor?: string;
+  greavesAuraColor?: string;
   element?: ElementType;
   bloodlineColor?: string;
   reincarnationCount?: number;
@@ -238,6 +249,7 @@ export function isEnemyKimetsuSpec(spec: ShinobiSheetBuildSpec): boolean {
 export function toKimetsuRigSpec(spec: ShinobiSheetBuildSpec): KimetsuRigSpec {
   return {
     appearance: spec.appearance,
+    bodyEquipmentId: spec.bodyEquipmentId,
     outfitPrimary: spec.outfitPrimary,
     outfitAccent: spec.outfitAccent,
     outfitAuraColor: spec.outfitAuraColor,
@@ -250,6 +262,14 @@ export function toKimetsuRigSpec(spec: ShinobiSheetBuildSpec): KimetsuRigSpec {
     backPrimaryColor: spec.backPrimaryColor,
     backAccentColor: spec.backAccentColor,
     backAuraColor: spec.backAuraColor,
+    vambraceStyle: spec.vambraceStyle,
+    vambracePrimaryColor: spec.vambracePrimaryColor,
+    vambraceAccentColor: spec.vambraceAccentColor,
+    vambraceAuraColor: spec.vambraceAuraColor,
+    greavesStyle: spec.greavesStyle,
+    greavesPrimaryColor: spec.greavesPrimaryColor,
+    greavesAccentColor: spec.greavesAccentColor,
+    greavesAuraColor: spec.greavesAuraColor,
     element: spec.element,
     bloodlineColor: spec.bloodlineColor,
     reincarnationCount: spec.reincarnationCount,

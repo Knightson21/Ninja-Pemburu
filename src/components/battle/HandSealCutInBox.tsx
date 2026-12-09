@@ -225,84 +225,92 @@ export const HandSealCutInBox: React.FC<{
 };
 
 /**
- * Classic Ninja Saga Cyan Chakra Focus Ring (seen around caster right before jutsu launch).
+ * Sumi-E Calligraphic Enso Chakra Focus Ring (rotates around caster during hand-seal formation).
  */
 export const ChakraFocusRingSvg: React.FC<{
   accentColor?: string;
   size?: number;
   progress?: number;
-}> = ({ accentColor = '#38BDF8', size = 128, progress = 0.5 }) => {
-  const pulse = 0.72 + Math.sin(progress * Math.PI) * 0.42;
-  const spin = Math.round(progress * 165);
+}> = ({ accentColor = '#D97706', size = 136, progress = 0.5 }) => {
+  const pulse = 0.76 + Math.sin(progress * Math.PI) * 0.36;
+  const spin = Math.round(progress * 150);
 
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 128 128"
+      className="overflow-visible"
       aria-hidden="true"
       style={{
         transform: `scale(${pulse.toFixed(3)})`,
       }}
     >
       <defs>
-        <radialGradient id="chakra_focus_core" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.45" />
-          <stop offset="55%" stopColor="#38BDF8" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#0284C7" stopOpacity="0" />
+        <radialGradient id="chakra_sumie_wash" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#FFF8E7" stopOpacity="0.34" />
+          <stop offset="56%" stopColor={accentColor} stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#100A16" stopOpacity="0" />
         </radialGradient>
       </defs>
 
-      <circle cx="64" cy="64" r="56" fill="url(#chakra_focus_core)" />
+      <circle cx="64" cy="64" r="56" fill="url(#chakra_sumie_wash)" />
 
-      {/* Outer Cyan Expanding Chakra Ring */}
+      {/* Outer Tapered Sumi-Ink Enso Brush Circle */}
       <g transform={`rotate(${spin} 64 64)`}>
-        <circle
-          cx="64"
-          cy="64"
-          r="50"
+        <path
+          d="M64 12 C96 12, 118 36, 116 68 C114 98, 90 118, 60 116 C32 114, 12 90, 14 60 C16 38, 30 20, 50 14"
           fill="none"
-          stroke="#38BDF8"
-          strokeWidth="4.2"
-          strokeDasharray="22 10"
-          opacity="0.94"
-        />
-        <circle
-          cx="64"
-          cy="64"
-          r="42"
-          fill="none"
-          stroke="#E0F2FE"
-          strokeWidth="2.2"
+          stroke="#100A16"
+          strokeWidth="7.2"
+          strokeLinecap="round"
           opacity="0.88"
         />
-      </g>
-
-      {/* Inner Counter-Rotating Elemental Seal Ring */}
-      <g transform={`rotate(${-spin * 1.2} 64 64)`}>
-        <circle
-          cx="64"
-          cy="64"
-          r="33"
+        <path
+          d="M68 15 C96 17, 114 40, 112 68 C110 94, 88 112, 62 111 C38 110, 18 88, 20 62"
           fill="none"
           stroke={accentColor}
-          strokeWidth="2.8"
-          strokeDasharray="12 8"
+          strokeWidth="3.6"
+          strokeLinecap="round"
           opacity="0.92"
         />
-        <polygon
-          points="64,18 103,86 25,86"
+        {/* Trailing Kasure Dry-Brush Whisker & Shibuki Ink Flecks */}
+        <path
+          d="M22 44 C28 28, 42 18, 58 14"
           fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="1.6"
+          stroke="#100A16"
+          strokeWidth="2.2"
+          strokeDasharray="10 6"
+          strokeLinecap="round"
           opacity="0.72"
         />
-        <polygon
-          points="64,110 103,42 25,42"
+        <ellipse cx="116" cy="40" rx="4.2" ry="1.8" transform="rotate(62 116 40)" fill="#100A16" />
+        <ellipse cx="14" cy="86" rx="3.8" ry="1.6" transform="rotate(-64 14 86)" fill="#100A16" />
+      </g>
+
+      {/* Inner Counter-Rotating Seal Calligraphy Crest */}
+      <g transform={`rotate(${-spin * 1.15} 64 64)`}>
+        <path
+          d="M64 28 C86 28, 100 44, 99 66 C98 86, 82 100, 62 99 C42 98, 29 82, 30 62"
           fill="none"
-          stroke="#7DD3FC"
-          strokeWidth="1.6"
-          opacity="0.72"
+          stroke="#FFF8E7"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          opacity="0.82"
+        />
+        <polygon
+          points="64,22 98,82 30,82"
+          fill="none"
+          stroke="#100A16"
+          strokeWidth="1.9"
+          opacity="0.65"
+        />
+        <polygon
+          points="64,106 98,46 30,46"
+          fill="none"
+          stroke={accentColor}
+          strokeWidth="1.7"
+          opacity="0.78"
         />
       </g>
     </svg>

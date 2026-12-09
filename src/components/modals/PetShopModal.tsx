@@ -242,6 +242,7 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
           <div className="flex flex-col gap-4 md:flex-row md:items-center">
             <div className="flex h-28 w-28 shrink-0 items-center justify-center self-center rounded-xl border border-[#A855F7]/50 bg-[#120A1E]/80 md:self-auto">
               <PetSprite
+                petId={activePetSpec.id}
                 visualType={activePetSpec.visualType}
                 primaryColor={activePetSpec.primaryColor}
                 accentColor={activePetSpec.accentColor}
@@ -437,6 +438,7 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
 
                   <div className="my-1 flex h-28 items-center justify-center">
                     <PetSprite
+                      petId={species.id}
                       visualType={species.visualType}
                       primaryColor={species.primaryColor}
                       accentColor={species.accentColor}

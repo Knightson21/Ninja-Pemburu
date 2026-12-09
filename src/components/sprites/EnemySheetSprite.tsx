@@ -13,7 +13,10 @@ import {
 import type { PuppetAtlasId } from '../../game/puppetAtlasEngine';
 import type {
   AppearanceConfig,
+  BackVisualStyle,
   ElementType,
+  FaceAccessoryType,
+  HeadbandStyle,
   HeadgearType,
   WeaponVisualStyle,
 } from '../../game/types';
@@ -25,7 +28,6 @@ import {
   ClassicCreatureEnemySprite,
   isClassicCreatureEnemyId,
 } from './ClassicCreatureEnemySprite';
-import type { KimetsuArchetypeId } from '../../game/kimetsuSpritesheetEngine';
 import { HdEnemyVectorRig } from './HdEnemyVectorRig';
 import { ShinobiSprite } from './ShinobiSprite';
 
@@ -51,6 +53,7 @@ interface EnemySheetSpriteProps {
   hitFlash?: boolean;
   silhouetteMode?: boolean;
   staticPreview?: boolean;
+  inBattle?: boolean;
   className?: string;
 }
 
@@ -63,11 +66,18 @@ interface HybridEnemyPuppetConfig {
   skinColor: string;
   eyeColor: string;
   headgear: HeadgearType;
+  headbandStyle?: HeadbandStyle;
+  faceAccessory?: FaceAccessoryType;
+  armorStyle?: AppearanceConfig['armorStyle'];
   outfitPrimary: string;
   outfitAccent: string;
+  outfitAuraColor?: string;
   element: ElementType;
   weaponStyle: WeaponVisualStyle;
   weaponAuraColor?: string;
+  backStyle?: BackVisualStyle;
+  shadowCloneFx?: boolean;
+  levitateFx?: boolean;
 }
 
 /**
@@ -501,6 +511,192 @@ const HYBRID_SHINOBI_ENEMY_MAP: Partial<Record<EnemySpriteId, HybridEnemyPuppetC
     weaponStyle: 'kipas_raksasa',
     weaponAuraColor: '#34D399',
   },
+
+  // === SENSEI SHIN & NAMED STORY HUMANOID BOSSES (EXACT 6.5-HEAD 19YO PARITY) ===
+  ene_shin_clone: {
+    puppetAtlasId: 'enemy_shinobi',
+    gender: 'pria',
+    hairStyle: 0,
+    faceStyle: 2,
+    hairColor: '#1B1F30',
+    skinColor: '#F3C7A4',
+    eyeColor: '#DC2626',
+    headgear: 'tidak_ada',
+    headbandStyle: 'dahi',
+    armorStyle: 'rompi_jounin',
+    outfitPrimary: '#B91C1C',
+    outfitAccent: '#F8FAFC',
+    outfitAuraColor: '#60A5FA',
+    element: 'api',
+    weaponStyle: 'kunai',
+    weaponAuraColor: '#60A5FA',
+    shadowCloneFx: true,
+  },
+  ene_vadar_spirit: {
+    puppetAtlasId: 'enemy_shinobi',
+    gender: 'pria',
+    hairStyle: 4,
+    faceStyle: 6,
+    hairColor: '#18141E',
+    skinColor: '#E8C5B0',
+    eyeColor: '#EF4444',
+    headgear: 'tidak_ada',
+    headbandStyle: 'tanpa',
+    armorStyle: 'jubah_kage',
+    outfitPrimary: '#58111A',
+    outfitAccent: '#DC2626',
+    outfitAuraColor: '#A855F7',
+    element: 'api',
+    weaponStyle: 'pedang_api',
+    weaponAuraColor: '#DC2626',
+    backStyle: 'jubah_angin',
+  },
+  ene_mantra_sixrealms: {
+    puppetAtlasId: 'enemy_shinobi',
+    gender: 'pria',
+    hairStyle: 1,
+    faceStyle: 7,
+    hairColor: '#1E1B4B',
+    skinColor: '#EBE0E8',
+    eyeColor: '#A855F7',
+    headgear: 'tidak_ada',
+    headbandStyle: 'tanpa',
+    armorStyle: 'jubah_kage',
+    outfitPrimary: '#1E1B4B',
+    outfitAccent: '#FACC15',
+    outfitAuraColor: '#A855F7',
+    element: 'petir',
+    weaponStyle: 'tombak_naga',
+    weaponAuraColor: '#FACC15',
+    backStyle: 'cincin_petir',
+    levitateFx: true,
+  },
+  ene_kojima_snake: {
+    puppetAtlasId: 'enemy_shinobi',
+    gender: 'pria',
+    hairStyle: 4,
+    faceStyle: 7,
+    hairColor: '#1C1429',
+    skinColor: '#EFE4DA',
+    eyeColor: '#F59E0B',
+    headgear: 'tidak_ada',
+    headbandStyle: 'leher',
+    armorStyle: 'jubah_anbu',
+    outfitPrimary: '#2E1065',
+    outfitAccent: '#F59E0B',
+    outfitAuraColor: '#9333EA',
+    element: 'air',
+    weaponStyle: 'sabit_gelap',
+    weaponAuraColor: '#9333EA',
+    backStyle: 'gulungan',
+  },
+
+  // === REMAINING HUMANOID BANDITS & SCOUTS (UNIFIED 6.5-HEAD 19YO RIG) ===
+  ene_02: {
+    puppetAtlasId: 'enemy_shinobi',
+    gender: 'pria',
+    hairStyle: 2,
+    faceStyle: 3,
+    hairColor: '#5C3A21',
+    skinColor: '#D49A70',
+    eyeColor: '#EA580C',
+    headgear: 'tidak_ada',
+    headbandStyle: 'miring',
+    faceAccessory: 'luka_pipi',
+    armorStyle: 'standar',
+    outfitPrimary: '#1E4D2B',
+    outfitAccent: '#EA580C',
+    element: 'api',
+    weaponStyle: 'pedang_api',
+    weaponAuraColor: '#F97316',
+  },
+  ene_06: {
+    puppetAtlasId: 'enemy_shinobi',
+    gender: 'pria',
+    hairStyle: 6,
+    faceStyle: 3,
+    hairColor: '#7C2D12',
+    skinColor: '#D49A70',
+    eyeColor: '#F97316',
+    headgear: 'tidak_ada',
+    headbandStyle: 'miring',
+    faceAccessory: 'luka_mata',
+    armorStyle: 'standar',
+    outfitPrimary: '#452C1E',
+    outfitAccent: '#DC2626',
+    element: 'api',
+    weaponStyle: 'belati_ganda',
+    weaponAuraColor: '#EF4444',
+  },
+  ene_107: {
+    puppetAtlasId: 'enemy_shinobi',
+    gender: 'pria',
+    hairStyle: 3,
+    faceStyle: 3,
+    hairColor: '#451A03',
+    skinColor: '#D8A27A',
+    eyeColor: '#D97706',
+    headgear: 'tudung_bayangan',
+    headbandStyle: 'tanpa',
+    armorStyle: 'standar',
+    outfitPrimary: '#78350F',
+    outfitAccent: '#F59E0B',
+    element: 'tanah',
+    weaponStyle: 'belati_ganda',
+    weaponAuraColor: '#F59E0B',
+  },
+  ene_108: {
+    puppetAtlasId: 'enemy_shinobi',
+    gender: 'pria',
+    hairStyle: 5,
+    faceStyle: 4,
+    hairColor: '#1E293B',
+    skinColor: '#ECC5A8',
+    eyeColor: '#10B981',
+    headgear: 'tidak_ada',
+    headbandStyle: 'dahi',
+    faceAccessory: 'masker',
+    armorStyle: 'jubah_anbu',
+    outfitPrimary: '#293241',
+    outfitAccent: '#10B981',
+    element: 'angin',
+    weaponStyle: 'kunai',
+    weaponAuraColor: '#34D399',
+  },
+  ene_112: {
+    puppetAtlasId: 'enemy_shinobi',
+    gender: 'pria',
+    hairStyle: 1,
+    faceStyle: 5,
+    hairColor: '#1F2937',
+    skinColor: '#DFB391',
+    eyeColor: '#84CC16',
+    headgear: 'tudung_bayangan',
+    headbandStyle: 'tanpa',
+    armorStyle: 'standar',
+    outfitPrimary: '#14532D',
+    outfitAccent: '#84CC16',
+    element: 'tanah',
+    weaponStyle: 'belati_ganda',
+    weaponAuraColor: '#84CC16',
+  },
+  ene_113: {
+    puppetAtlasId: 'enemy_shinobi',
+    gender: 'pria',
+    hairStyle: 2,
+    faceStyle: 7,
+    hairColor: '#292524',
+    skinColor: '#D6A07A',
+    eyeColor: '#F59E0B',
+    headgear: 'helm_samurai',
+    headbandStyle: 'tanpa',
+    armorStyle: 'zirah_samurai',
+    outfitPrimary: '#57361E',
+    outfitAccent: '#F59E0B',
+    element: 'tanah',
+    weaponStyle: 'tombak_naga',
+    weaponAuraColor: '#F59E0B',
+  },
 };
 
 let enemy01DeadClipCursor = 0;
@@ -644,6 +840,7 @@ export const EnemySheetSprite: React.FC<EnemySheetSpriteProps> = ({
   hitFlash = false,
   silhouetteMode = false,
   staticPreview = false,
+  inBattle = false,
   className = '',
 }) => {
   if (spriteId === 'ene_01') {
@@ -662,6 +859,76 @@ export const EnemySheetSprite: React.FC<EnemySheetSpriteProps> = ({
     );
   }
 
+  // ALL 38 Humanoid Enemies (including Kloning Bayangan Shin, Vadar, Mantra, Kojima, Bandits,
+  // Kunoichi, Samurai, and Village Shinobi) render on the EXACT SAME 6.5-Head 19-Year-Old
+  // Anime Shounen ShinobiSprite rig at locked 1.00x height parity with the Player!
+  const cfg = HYBRID_SHINOBI_ENEMY_MAP[spriteId];
+  if (cfg) {
+    const unifiedSize = Math.round(size);
+    const appearance: AppearanceConfig = {
+      gender: cfg.gender,
+      hairStyle: cfg.hairStyle,
+      faceStyle: cfg.faceStyle,
+      hairColor: cfg.hairColor,
+      skinColor: cfg.skinColor,
+      eyeColor: cfg.eyeColor,
+      headbandColor: cfg.outfitAccent,
+      headbandStyle: cfg.headbandStyle ?? 'dahi',
+      faceAccessory: cfg.faceAccessory ?? 'tidak_ada',
+      headgear: cfg.headgear,
+      armorStyle: cfg.armorStyle ?? 'rompi_jounin',
+      outfitPrimaryColor: cfg.outfitPrimary,
+      outfitAccentColor: cfg.outfitAccent,
+    };
+
+    const spriteNode = (
+      <ShinobiSprite
+        appearance={appearance}
+        outfitPrimary={cfg.outfitPrimary}
+        outfitAccent={cfg.outfitAccent}
+        outfitAuraColor={cfg.outfitAuraColor}
+        element={cfg.element}
+        weaponStyle={cfg.weaponStyle}
+        weaponAuraColor={cfg.weaponAuraColor}
+        backStyle={cfg.backStyle ?? 'tidak_ada'}
+        facing={facing}
+        animState={animState}
+        inBattle={inBattle}
+        size={unifiedSize}
+        staticPreview={staticPreview}
+        hitFlash={hitFlash}
+        silhouetteMode={silhouetteMode}
+        rigOptions={{ playbackRate }}
+        className={className}
+      />
+    );
+
+    if ((cfg.shadowCloneFx || cfg.levitateFx) && !staticPreview && animState !== 'dead') {
+      return (
+        <div
+          className={`relative inline-flex items-end justify-center ${
+            cfg.levitateFx ? '-translate-y-2' : ''
+          }`}
+          style={{ width: unifiedSize, height: unifiedSize }}
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-4 rounded-full animate-pulse"
+            style={{
+              background: `radial-gradient(ellipse at 50% 56%, ${
+                cfg.outfitAuraColor ?? '#60A5FA'
+              }38 0%, transparent 68%)`,
+            }}
+          />
+          {spriteNode}
+        </div>
+      );
+    }
+
+    return spriteNode;
+  }
+
+  // Remaining non-humanoid generated creatures (Dire Wolf, Undead Skeleton)
   if (isGeneratedAnimeEnemyId(spriteId)) {
     return (
       <AnimeEnemyStageSprite
@@ -678,6 +945,7 @@ export const EnemySheetSprite: React.FC<EnemySheetSpriteProps> = ({
     );
   }
 
+  // Authentic Classic Ninja Saga non-humanoid mission creatures (Tanuki, Pumpkins, Oni, Giants)
   if (isClassicCreatureEnemyId(spriteId)) {
     return (
       <ClassicCreatureEnemySprite
@@ -689,55 +957,6 @@ export const EnemySheetSprite: React.FC<EnemySheetSpriteProps> = ({
         hitFlash={hitFlash}
         silhouetteMode={silhouetteMode}
         staticPreview={staticPreview}
-        className={className}
-      />
-    );
-  }
-
-  const cfg = HYBRID_SHINOBI_ENEMY_MAP[spriteId];
-
-  if (cfg) {
-    const scaledSize = Math.round(size * (scaleOverride ?? 1));
-    const appearance: AppearanceConfig = {
-      gender: cfg.gender,
-      hairStyle: cfg.hairStyle,
-      faceStyle: cfg.faceStyle,
-      hairColor: cfg.hairColor,
-      skinColor: cfg.skinColor,
-      eyeColor: cfg.eyeColor,
-      headbandColor: cfg.outfitAccent,
-      headgear: cfg.headgear,
-      armorStyle: 'rompi_jounin',
-      outfitPrimaryColor: cfg.outfitPrimary,
-      outfitAccentColor: cfg.outfitAccent,
-    };
-
-    const kimetsuArchetype: KimetsuArchetypeId =
-      cfg.gender === 'wanita'
-        ? 'enemy_kunoichi'
-        : cfg.headgear === 'helm_samurai' || spriteId === 'ene_kage_illusion'
-        ? 'enemy_samurai'
-        : cfg.headgear === 'topeng_anbu' || cfg.headgear === 'tudung_bayangan'
-        ? 'enemy_assassin'
-        : 'enemy_ronin';
-
-    return (
-      <ShinobiSprite
-        appearance={appearance}
-        kimetsuArchetype={kimetsuArchetype}
-        puppetAtlasId={cfg.puppetAtlasId}
-        outfitPrimary={cfg.outfitPrimary}
-        outfitAccent={cfg.outfitAccent}
-        element={cfg.element}
-        weaponStyle={cfg.weaponStyle}
-        weaponAuraColor={cfg.weaponAuraColor}
-        facing={facing}
-        animState={animState}
-        size={scaledSize}
-        staticPreview={staticPreview}
-        hitFlash={hitFlash}
-        silhouetteMode={silhouetteMode}
-        rigOptions={{ playbackRate }}
         className={className}
       />
     );

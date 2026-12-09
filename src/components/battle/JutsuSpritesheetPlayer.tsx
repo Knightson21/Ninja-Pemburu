@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   getOrCreateJutsuSpritesheet,
   JUTSU_SHEET_FRAME_COUNT,
+  subscribeSumieJutsuReady,
 } from '../../game/jutsuSpritesheetAtlas';
 import type { JutsuCategory } from '../../game/types';
 
@@ -41,9 +42,12 @@ export const JutsuSpritesheetPlayer: React.FC<JutsuSpritesheetPlayerProps> = ({
   facing = 'right',
   className = '',
 }) => {
+  const [sumieRev, setSumieRev] = useState(0);
+  useEffect(() => subscribeSumieJutsuReady(() => setSumieRev((v) => v + 1)), []);
+
   const atlas = useMemo(
     () => getOrCreateJutsuSpritesheet(jutsuId, category),
-    [jutsuId, category]
+    [jutsuId, category, sumieRev]
   );
 
   const clampedStart = Math.max(0, Math.min(JUTSU_SHEET_FRAME_COUNT - 1, startFrame));
@@ -117,9 +121,12 @@ export const JutsuSpritesheetStripPreview: React.FC<JutsuSpritesheetStripPreview
   category,
   jutsuName,
 }) => {
+  const [sumieRev, setSumieRev] = useState(0);
+  useEffect(() => subscribeSumieJutsuReady(() => setSumieRev((v) => v + 1)), []);
+
   const atlas = useMemo(
     () => getOrCreateJutsuSpritesheet(jutsuId, category),
-    [jutsuId, category]
+    [jutsuId, category, sumieRev]
   );
 
   if (!atlas.dataUrl) return null;

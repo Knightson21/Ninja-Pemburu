@@ -6,13 +6,16 @@ import {
   Hammer,
   RotateCcw,
   Shirt,
+  Smile,
   Sparkles,
   Swords,
+  Trophy,
 } from '../sprites/NinjaSagaIcons';
 import {
   BLOODLINE_BY_ID,
   CONSUMABLE_CATALOG,
   EQUIPMENT_CATALOG,
+  isEquipmentAllowedForGender,
 } from '../../game/catalog';
 import { computeNinjaStats, resolvePlayerEquipmentVisuals } from '../../game/engine';
 import {
@@ -21,16 +24,24 @@ import {
   isFreeClassicHair,
   type NinjaSagaHairDef,
 } from '../../game/ninjaSagaAssetCatalog';
-import {
-  useNinjaSagaCostumePreview,
-  useNinjaSagaHairPreview,
-} from '../../game/ninjaSagaSpriteExtractor';
+import { useNinjaSagaHairPreview } from '../../game/ninjaSagaSpriteExtractor';
 import { getEquipmentPlusLevel } from '../../game/reincarnationSystem';
+import {
+  CHARACTER_EMOTES,
+  COSMETIC_TITLES,
+  WEAPON_AURA_SKINS,
+  applyShopGoldDiscount,
+  computeVillageBonuses,
+  normalizeCosmetics,
+  type CharacterEmoteDef,
+  type CosmeticTitleDef,
+  type WeaponAuraSkinDef,
+} from '../../game/villageEconomySystem';
 import { soundFx } from '../../game/sound';
 import type { ConsumableDef, EquipmentDef, NinjaProfile } from '../../game/types';
 import { EquipmentItemIcon } from '../sprites/EquipmentItemIcon';
 import { NpcHostBanner } from '../sprites/NpcPortrait';
-import { ShinobiSprite } from '../sprites/ShinobiSprite';
+import { ShinobiSprite, type ShinobiAnimState } from '../sprites/ShinobiSprite';
 import { ModalShell } from '../ui/ModalShell';
 import { AnimatedCounter, useVfx } from '../vfx';
 
@@ -41,7 +52,7 @@ interface ShopModalProps {
   onClose: () => void;
 }
 
-type ShopCategoryTab = 'senjata' | 'badan' | 'aksesori' | 'headgear' | 'ramuan';
+type ShopCategoryTab = 'senjata' | 'badan' | 'aksesori' | 'headgear' | 'ramuan' | 'butik';
 type TierFilter = 'semua' | 'level' | 'putih' | 'emas';
 
 function hasAnyCombatStat(item: {
@@ -64,6 +75,7 @@ function hasAnyCombatStat(item: {
 
 const ShopEquipmentSlotCard: React.FC<{
   eq: EquipmentDef;
+  displayPriceGold: number;
   owned: boolean;
   equipped: boolean;
   selected: boolean;
@@ -71,8 +83,7 @@ const ShopEquipmentSlotCard: React.FC<{
   plusLevel: number;
   onSelect: () => void;
   onAction: () => void;
-}> = React.memo(({ eq, owned, equipped, selected, meetsLevel, plusLevel, onSelect, onAction }) => {
-  const costumeUrl = useNinjaSagaCostumePreview(eq.slot === 'badan' ? eq.ninjaSagaCostumeId : undefined);
+}> = React.memo(({ eq, displayPriceGold, owned, equipped, selected, meetsLevel, plusLevel, onSelect, onAction }) => {
   const isGold = eq.bgTier === 'emas';
 
   return (
@@ -111,18 +122,9 @@ const ShopEquipmentSlotCard: React.FC<{
             </span>
           )}
 
-          {eq.slot === 'badan' && costumeUrl ? (
-            <img
-              src={costumeUrl}
-              alt={eq.name}
-              draggable={false}
-              className="mt-2 h-16 w-auto object-contain drop-shadow-[0_1px_1px_rgba(0,0,0,0.38)] transition-transform duration-150 group-hover:scale-105"
-            />
-          ) : (
-            <div className="mt-2 transition-transform duration-150 group-hover:scale-105">
-              <EquipmentItemIcon equipment={eq} plusLevel={plusLevel} size={52} />
-            </div>
-          )}
+          <div className="mt-2 transition-transform duration-150 group-hover:scale-105">
+            <EquipmentItemIcon equipment={eq} plusLevel={plusLevel} size={52} />
+          </div>
         </div>
       </button>
 
@@ -131,7 +133,7 @@ const ShopEquipmentSlotCard: React.FC<{
           {eq.name}
         </div>
         <div className="font-mono-num text-[9.5px] font-bold text-[#7C2D12]">
-          {owned ? (equipped ? 'Aktif' : 'Dimiliki') : `${eq.priceGold.toLocaleString('id-ID')} G`}
+          {owned ? (equipped ? 'Aktif' : 'Dimiliki') : `${displayPriceGold.toLocaleString('id-ID')} G`}
         </div>
         <button
           type="button"
@@ -154,18 +156,18 @@ ShopEquipmentSlotCard.displayName = 'ShopEquipmentSlotCard';
 
 const ShopHeadgearSlotCard: React.FC<{
   hair: NinjaSagaHairDef;
+  displayPriceGold: number;
   owned: boolean;
   equipped: boolean;
   selected: boolean;
   meetsLevel: boolean;
   onSelect: () => void;
   onAction: () => void;
-}> = React.memo(({ hair, owned, equipped, selected, meetsLevel, onSelect, onAction }) => {
+}> = React.memo(({ hair, displayPriceGold, owned, equipped, selected, meetsLevel, onSelect, onAction }) => {
   const thumbUrl = useNinjaSagaHairPreview(hair.id);
   const meta = getNinjaSagaHairShopMeta(hair.id);
   const isGold = meta?.bgTier === 'emas';
   const minLv = meta?.minLevel ?? 10;
-  const priceGold = meta?.priceGold ?? 1000;
 
   return (
     <div className="group flex flex-col items-center">
@@ -216,7 +218,7 @@ const ShopHeadgearSlotCard: React.FC<{
           {hair.name}
         </div>
         <div className="font-mono-num text-[9.5px] font-bold text-[#7C2D12]">
-          {owned ? (equipped ? 'Aktif' : 'Dimiliki') : `${priceGold.toLocaleString('id-ID')} G`}
+          {owned ? (equipped ? 'Aktif' : 'Dimiliki') : `${displayPriceGold.toLocaleString('id-ID')} G`}
         </div>
         <button
           type="button"
@@ -246,18 +248,26 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   const { pushToast } = useVfx();
   const [activeTab, setActiveTab] = useState<ShopCategoryTab>('badan');
   const [tierFilter, setTierFilter] = useState<TierFilter>('semua');
-  const [previewPose, setPreviewPose] = useState<'idle' | 'run' | 'attack'>('idle');
+  const [previewPose, setPreviewPose] = useState<ShinobiAnimState>('idle');
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const [previewBodyId, setPreviewBodyId] = useState<string | null>(null);
   const [previewWeaponId, setPreviewWeaponId] = useState<string | null>(null);
   const [previewAccessoryId, setPreviewAccessoryId] = useState<string | null>(null);
   const [previewHairId, setPreviewHairId] = useState<string | null>(null);
+  const [previewAuraColor, setPreviewAuraColor] = useState<string | null>(null);
+  const [previewEmoteBubble, setPreviewEmoteBubble] = useState<{
+    text: string;
+    color: string;
+  } | null>(null);
   const [selectedEquipment, setSelectedEquipment] = useState<EquipmentDef | null>(null);
   const [selectedHair, setSelectedHair] = useState<NinjaSagaHairDef | null>(null);
   const [selectedConsumable, setSelectedConsumable] = useState<ConsumableDef | null>(null);
 
   const ownedHairIds = profile.ownedHairIds ?? [];
+  const villageBonus = useMemo(() => computeVillageBonuses(profile), [profile]);
+  const cosmetics = useMemo(() => normalizeCosmetics(profile.cosmetics), [profile.cosmetics]);
+  const disc = (gold: number) => applyShopGoldDiscount(gold, profile);
 
   const shopWeapons = useMemo(
     () =>
@@ -269,10 +279,13 @@ export const ShopModal: React.FC<ShopModalProps> = ({
 
   const shopBodies = useMemo(
     () =>
-      EQUIPMENT_CATALOG.filter((e) => e.source === 'toko' && e.slot === 'badan').sort(
-        (a, b) => a.minLevel - b.minLevel || a.priceGold - b.priceGold
-      ),
-    []
+      EQUIPMENT_CATALOG.filter(
+        (e) =>
+          e.source === 'toko' &&
+          e.slot === 'badan' &&
+          isEquipmentAllowedForGender(e, profile.appearance.gender)
+      ).sort((a, b) => a.minLevel - b.minLevel || a.priceGold - b.priceGold),
+    [profile.appearance.gender]
   );
 
   const shopAccessories = useMemo(
@@ -341,9 +354,12 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   const previewVisuals = useMemo(() => resolvePlayerEquipmentVisuals(virtualProfile), [virtualProfile]);
   const bloodline = profile.bloodlineId ? BLOODLINE_BY_ID[profile.bloodlineId] : null;
 
-  const hasPreview = Boolean(previewBodyId || previewWeaponId || previewAccessoryId || previewHairId);
+  const hasPreview = Boolean(
+    previewBodyId || previewWeaponId || previewAccessoryId || previewHairId || previewAuraColor || previewEmoteBubble
+  );
 
   const handleSelectEquipment = (eq: EquipmentDef) => {
+    if (!isEquipmentAllowedForGender(eq, profile.appearance.gender)) return;
     soundFx.playClick();
     setSelectedEquipment(eq);
     setSelectedHair(null);
@@ -374,12 +390,19 @@ export const ShopModal: React.FC<ShopModalProps> = ({
     setPreviewWeaponId(null);
     setPreviewAccessoryId(null);
     setPreviewHairId(null);
+    setPreviewAuraColor(null);
+    setPreviewEmoteBubble(null);
+    setPreviewPose('idle');
     setSelectedEquipment(null);
     setSelectedHair(null);
     setSelectedConsumable(null);
   };
 
   const handleBuyOrEquipEquipment = (eq: EquipmentDef) => {
+    if (!isEquipmentAllowedForGender(eq, profile.appearance.gender)) {
+      soundFx.playError();
+      return;
+    }
     const owned = profile.ownedEquipmentIds.includes(eq.id);
     if (owned) {
       if (profile.equipped[eq.slot] === eq.id) return;
@@ -403,11 +426,12 @@ export const ShopModal: React.FC<ShopModalProps> = ({
       return;
     }
 
-    if (profile.level < eq.minLevel || profile.gold < eq.priceGold) return;
+    const price = disc(eq.priceGold);
+    if (profile.level < eq.minLevel || profile.gold < price) return;
     soundFx.playCoin();
     onUpdateProfile({
       ...profile,
-      gold: profile.gold - eq.priceGold,
+      gold: profile.gold - price,
       ownedEquipmentIds: [...profile.ownedEquipmentIds, eq.id],
       equipped: {
         ...profile.equipped,
@@ -449,11 +473,12 @@ export const ShopModal: React.FC<ShopModalProps> = ({
       return;
     }
 
-    if (profile.level < meta.minLevel || profile.gold < meta.priceGold) return;
+    const price = disc(meta.priceGold);
+    if (profile.level < meta.minLevel || profile.gold < price) return;
     soundFx.playCoin();
     onUpdateProfile({
       ...profile,
-      gold: profile.gold - meta.priceGold,
+      gold: profile.gold - price,
       ownedHairIds: [...ownedHairIds, hair.id],
       appearance: {
         ...profile.appearance,
@@ -470,7 +495,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
   };
 
   const handleBuyConsumable = (item: ConsumableDef, qty: number) => {
-    const total = item.priceGold * qty;
+    const unitPrice = disc(item.priceGold);
+    const total = unitPrice * qty;
     if (profile.gold < total) return;
     soundFx.playCoin();
     onUpdateProfile({
@@ -483,6 +509,121 @@ export const ShopModal: React.FC<ShopModalProps> = ({
     });
     setFeedback(`Membeli ${qty}x ${item.name}.`);
     pushToast({ title: 'Ramuan Ditambahkan', description: `+${qty} ${item.name}`, tone: 'sukses' });
+  };
+
+  const handleBuyOrToggleAura = (skin: WeaponAuraSkinDef) => {
+    const owned = cosmetics.ownedWeaponAuraIds.includes(skin.id);
+    const equipped = cosmetics.equippedWeaponAuraId === skin.id;
+    if (owned) {
+      if (equipped) {
+        soundFx.playUnequip();
+        setPreviewAuraColor(null);
+        onUpdateProfile({
+          ...profile,
+          cosmetics: { ...cosmetics, equippedWeaponAuraId: null },
+        });
+        setFeedback(`${skin.name} dilepas.`);
+      } else {
+        soundFx.playEquip();
+        setPreviewAuraColor(null);
+        onUpdateProfile({
+          ...profile,
+          cosmetics: { ...cosmetics, equippedWeaponAuraId: skin.id },
+        });
+        setFeedback(`${skin.name} kini memancar di senjatamu!`);
+        pushToast({ title: 'Aura Senjata Aktif', description: skin.name, tone: 'sukses' });
+      }
+      return;
+    }
+    const costGold = disc(skin.costGold);
+    if (profile.gold < costGold || profile.tp < skin.costTp) {
+      soundFx.playError();
+      return;
+    }
+    soundFx.playLevelUp();
+    setPreviewAuraColor(null);
+    onUpdateProfile({
+      ...profile,
+      gold: profile.gold - costGold,
+      tp: profile.tp - skin.costTp,
+      cosmetics: {
+        ...cosmetics,
+        ownedWeaponAuraIds: [...cosmetics.ownedWeaponAuraIds, skin.id],
+        equippedWeaponAuraId: skin.id,
+      },
+    });
+    setFeedback(`Berhasil membeli & memasang ${skin.name}!`);
+    pushToast({ title: 'Skin Aura Dibuka!', description: skin.name, tone: 'sukses' });
+  };
+
+  const handleBuyOrPreviewEmote = (emote: CharacterEmoteDef) => {
+    const owned = cosmetics.ownedEmoteIds.includes(emote.id);
+    setPreviewPose(emote.pose);
+    setPreviewEmoteBubble({ text: emote.speechText, color: emote.accentColor });
+    if (owned) {
+      soundFx.playMedallion();
+      setFeedback(`Memperagakan emote: ${emote.name}`);
+      return;
+    }
+    const costGold = disc(emote.costGold);
+    if (profile.gold < costGold || profile.tp < emote.costTp) {
+      soundFx.playError();
+      return;
+    }
+    soundFx.playCoin();
+    onUpdateProfile({
+      ...profile,
+      gold: profile.gold - costGold,
+      tp: profile.tp - emote.costTp,
+      cosmetics: {
+        ...cosmetics,
+        ownedEmoteIds: [...cosmetics.ownedEmoteIds, emote.id],
+      },
+    });
+    setFeedback(`Emote ${emote.name} dibuka! Kini dapat dipakai di Desa & Rumah.`);
+    pushToast({ title: 'Emote Baru Dibuka!', description: emote.name, tone: 'sukses' });
+  };
+
+  const handleBuyOrToggleTitle = (title: CosmeticTitleDef) => {
+    const owned = cosmetics.ownedCosmeticTitleIds.includes(title.id);
+    const equipped = cosmetics.equippedCosmeticTitleId === title.id;
+    if (owned) {
+      if (equipped) {
+        soundFx.playUnequip();
+        onUpdateProfile({
+          ...profile,
+          cosmetics: { ...cosmetics, equippedCosmeticTitleId: null },
+        });
+        setFeedback(`Gelar ${title.name} dilepas.`);
+      } else {
+        soundFx.playEquip();
+        onUpdateProfile({
+          ...profile,
+          cosmetics: { ...cosmetics, equippedCosmeticTitleId: title.id },
+        });
+        setFeedback(`Gelar "${title.name}" kini aktif (${title.bonusText})!`);
+        pushToast({ title: 'Gelar Dipasang', description: `${title.name} (${title.bonusText})`, tone: 'sukses' });
+      }
+      return;
+    }
+    const costGold = disc(title.costGold);
+    if (profile.gold < costGold || profile.tp < title.costTp) {
+      soundFx.playError();
+      return;
+    }
+    soundFx.playLevelUp();
+    onUpdateProfile({
+      ...profile,
+      gold: profile.gold - costGold,
+      tp: profile.tp - title.costTp,
+      cosmetics: {
+        ...cosmetics,
+        ownedCosmeticTitleIds: [...cosmetics.ownedCosmeticTitleIds, title.id],
+        equippedCosmeticTitleId: title.id,
+      },
+    });
+    setFeedback(`Gelar Eksklusif "${title.name}" dimiliki & dipasang!`);
+    pushToast({ title: 'Gelar Eksklusif Dibeli!', description: `${title.name} (${title.bonusText})`, tone: 'sukses' });
   };
 
   const selectedHairMeta = selectedHair ? getNinjaSagaHairShopMeta(selectedHair.id) : null;
@@ -517,13 +658,25 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               Ke Bengkel
             </button>
           )}
-          <div className="font-mono-num text-sm font-extrabold text-[#FDE047] whitespace-nowrap">
-            <AnimatedCounter value={profile.gold} suffix=" Gold" />
+          <div className="flex items-center gap-2.5 font-mono-num text-sm font-extrabold whitespace-nowrap">
+            <span className="text-[#FDE047]">
+              <AnimatedCounter value={profile.gold} suffix=" G" />
+            </span>
+            <span className="text-[#7DD3FC]">
+              <AnimatedCounter value={profile.tp} suffix=" TP" />
+            </span>
           </div>
         </div>
       }
     >
       <NpcHostBanner buildingId="toko" className="mb-3" />
+
+      {villageBonus.shopDiscountPct > 0 && (
+        <div className="mb-2.5 flex items-center justify-between rounded-lg border border-[#15803D] bg-[#EAF7EE] px-3 py-1.5 text-[11px] font-extrabold text-[#14532D]">
+          <span>Diskon Pasar Desa aktif (Tier {villageBonus.tier}): seluruh harga Gold dipotong {villageBonus.shopDiscountPct}%</span>
+          <span className="font-mono-num">-{villageBonus.shopDiscountPct}% Gold</span>
+        </div>
+      )}
 
       {feedback && (
         <div className="mb-3 rounded-lg border-2 border-[#15803D] bg-[#EAF7EE] px-3.5 py-2 text-xs font-bold text-[#14532D]">
@@ -540,6 +693,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               { id: 'aksesori', label: `Aksesori (${shopAccessories.length})`, icon: Feather },
               { id: 'headgear', label: `Headgear (${shopHeadgears.length})`, icon: Crown },
               { id: 'ramuan', label: `Ramuan (${CONSUMABLE_CATALOG.length})`, icon: FlaskConical },
+              { id: 'butik', label: 'Butik & Gelar', icon: Sparkles },
             ] as {
               id: ShopCategoryTab;
               label: string;
@@ -569,7 +723,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
           })}
         </div>
 
-        {activeTab !== 'ramuan' && (
+        {activeTab !== 'ramuan' && activeTab !== 'butik' && (
           <div className="flex flex-wrap gap-1">
             {(
               [
@@ -601,11 +755,250 @@ export const ShopModal: React.FC<ShopModalProps> = ({
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          {activeTab === 'ramuan' ? (
+          {activeTab === 'badan' && (
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px] font-bold text-[#5C3A21]">
+              <span>
+                {profile.appearance.gender === 'wanita'
+                  ? 'Koleksi Busana Kunoichi · Khusus Wanita'
+                  : 'Koleksi Busana Shinobi · Khusus Pria'}
+              </span>
+              <span className="font-mono-num text-[#7C4A22]">
+                {visibleEquipments.length} / {shopBodies.length} busana ditampilkan
+              </span>
+            </div>
+          )}
+          {activeTab === 'butik' ? (
+            <div className="shinobi-scroll max-h-[540px] overflow-y-auto space-y-3 pr-1">
+              {/* 1. SKIN AURA SENJATA */}
+              <div className="rounded-xl border-2 border-[#8A653E] bg-[#FAF0D7] p-3 shadow-inner space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4B382] pb-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-black text-[#1A120B]">
+                    <Sparkles className="h-4 w-4 text-[#B45309]" />
+                    <span>Skin Aura Senjata ({cosmetics.ownedWeaponAuraIds.length}/{WEAPON_AURA_SKINS.length})</span>
+                  </div>
+                  <span className="text-[10.5px] font-bold text-[#6B4426]">
+                    Klik kartu untuk coba aura langsung di rig kanan
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {WEAPON_AURA_SKINS.map((skin) => {
+                    const owned = cosmetics.ownedWeaponAuraIds.includes(skin.id);
+                    const equipped = cosmetics.equippedWeaponAuraId === skin.id;
+                    const priceG = disc(skin.costGold);
+                    const canBuy = profile.gold >= priceG && profile.tp >= skin.costTp;
+                    return (
+                      <div
+                        key={skin.id}
+                        onClick={() => {
+                          soundFx.playClick();
+                          setPreviewAuraColor(skin.color);
+                        }}
+                        className={`flex flex-col justify-between rounded-lg border-2 p-2.5 cursor-pointer transition-colors ${
+                          equipped
+                            ? 'border-[#1D4ED8] bg-[#EFF6FF]'
+                            : previewAuraColor === skin.color
+                            ? 'border-[#1A120B] bg-[#FFF8DC] ring-2 ring-[#FACC15]'
+                            : 'border-[#8A653E] bg-[#FFFDF7] hover:bg-[#FFF8E6]'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="h-4 w-4 shrink-0 rounded-full border-2 border-[#1A120B]"
+                                style={{
+                                  backgroundColor: skin.color,
+                                  boxShadow: `0 0 8px ${skin.color}`,
+                                }}
+                              />
+                              <span className="truncate text-xs font-black text-[#1A120B]">
+                                {skin.name}
+                              </span>
+                            </div>
+                            {equipped && (
+                              <span className="text-[10px] font-extrabold text-[#1D4ED8] whitespace-nowrap">
+                                Aktif
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-[10.5px] leading-snug text-[#5C3A21]">
+                            {skin.description}
+                          </p>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#E5D0AA] pt-2">
+                          <span className="font-mono-num text-[10px] font-extrabold text-[#7C2D12]">
+                            {owned
+                              ? equipped
+                                ? 'Terpasang di Senjata'
+                                : 'Dimiliki'
+                              : `${priceG.toLocaleString('id-ID')} G · ${skin.costTp} TP`}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!owned && !canBuy}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleBuyOrToggleAura(skin);
+                            }}
+                            className={`rounded-md border-2 border-[#1A120B] px-2.5 py-0.5 text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed ${
+                              equipped
+                                ? 'bg-[#FEE2E2] text-[#991B1B]'
+                                : owned
+                                ? 'bg-[#166534] text-[#FEF3C7]'
+                                : 'bg-gradient-to-b from-[#DF4937] via-[#C13020] to-[#921D11] text-white'
+                            }`}
+                          >
+                            {equipped ? 'Lepas' : owned ? 'Pasang' : 'Beli & Pakai'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 2. EMOTE KARAKTER */}
+              <div className="rounded-xl border-2 border-[#8A653E] bg-[#FAF0D7] p-3 shadow-inner space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4B382] pb-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-black text-[#1A120B]">
+                    <Smile className="h-4 w-4 text-[#0369A1]" />
+                    <span>Emote Karakter ({cosmetics.ownedEmoteIds.length}/{CHARACTER_EMOTES.length})</span>
+                  </div>
+                  <span className="text-[10.5px] font-bold text-[#6B4426]">
+                    Dapat diperagakan di Peta Desa &amp; Kediaman Pribadi
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {CHARACTER_EMOTES.map((em) => {
+                    const owned = cosmetics.ownedEmoteIds.includes(em.id);
+                    const priceG = disc(em.costGold);
+                    const canBuy = profile.gold >= priceG && profile.tp >= em.costTp;
+                    return (
+                      <div
+                        key={em.id}
+                        onClick={() => {
+                          soundFx.playClick();
+                          setPreviewPose(em.pose);
+                          setPreviewEmoteBubble({ text: em.speechText, color: em.accentColor });
+                        }}
+                        className="flex flex-col justify-between rounded-lg border-2 border-[#8A653E] bg-[#FFFDF7] p-2.5 cursor-pointer hover:bg-[#FFF8E6]"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-black text-[#1A120B]">{em.name}</span>
+                            <span
+                              className="text-[10px] font-extrabold whitespace-nowrap"
+                              style={{ color: em.accentColor }}
+                            >
+                              Pose: {em.pose.toUpperCase()}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-[10.5px] italic font-bold text-[#4E311D]">
+                            “{em.speechText}”
+                          </div>
+                          <p className="mt-0.5 text-[10px] text-[#5C3A21]">{em.description}</p>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#E5D0AA] pt-2">
+                          <span className="font-mono-num text-[10px] font-extrabold text-[#7C2D12]">
+                            {owned
+                              ? 'Sudah Dimiliki'
+                              : `${priceG.toLocaleString('id-ID')} G · ${em.costTp} TP`}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!owned && !canBuy}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleBuyOrPreviewEmote(em);
+                            }}
+                            className={`rounded-md border-2 border-[#1A120B] px-2.5 py-0.5 text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed ${
+                              owned
+                                ? 'bg-[#54341C] text-[#FDE047]'
+                                : 'bg-gradient-to-b from-[#DF4937] via-[#C13020] to-[#921D11] text-white'
+                            }`}
+                          >
+                            {owned ? 'Peragakan' : 'Beli Emote'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3. GELAR EKSKLUSIF */}
+              <div className="rounded-xl border-2 border-[#8A653E] bg-[#FAF0D7] p-3 shadow-inner space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4B382] pb-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-black text-[#1A120B]">
+                    <Trophy className="h-4 w-4 text-[#B45309]" />
+                    <span>Gelar Eksklusif ({cosmetics.ownedCosmeticTitleIds.length}/{COSMETIC_TITLES.length})</span>
+                  </div>
+                  <span className="text-[10.5px] font-bold text-[#6B4426]">
+                    Memberikan bonus stat &amp; Gold saat dipasang
+                  </span>
+                </div>
+                <div className="space-y-2">
+                  {COSMETIC_TITLES.map((title) => {
+                    const owned = cosmetics.ownedCosmeticTitleIds.includes(title.id);
+                    const equipped = cosmetics.equippedCosmeticTitleId === title.id;
+                    const priceG = disc(title.costGold);
+                    const canBuy = profile.gold >= priceG && profile.tp >= title.costTp;
+                    return (
+                      <div
+                        key={title.id}
+                        className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 p-2.5 ${
+                          equipped
+                            ? 'border-[#1D4ED8] bg-[#EFF6FF]'
+                            : 'border-[#8A653E] bg-[#FFFDF7]'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className="font-display text-xs font-black"
+                              style={{ color: title.color }}
+                            >
+                              ★ {title.name}
+                            </span>
+                            <span className="font-mono-num text-[10.5px] font-extrabold text-[#15803D]">
+                              {title.bonusText}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[10.5px] text-[#5C3A21]">{title.description}</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {!owned && (
+                            <span className="font-mono-num text-[10.5px] font-extrabold text-[#7C2D12] whitespace-nowrap">
+                              {priceG.toLocaleString('id-ID')} G · {title.costTp} TP
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            disabled={!owned && !canBuy}
+                            onClick={() => handleBuyOrToggleTitle(title)}
+                            className={`rounded-md border-2 border-[#1A120B] px-3 py-1 text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed ${
+                              equipped
+                                ? 'bg-[#FEE2E2] text-[#991B1B]'
+                                : owned
+                                ? 'bg-[#166534] text-[#FEF3C7]'
+                                : 'bg-gradient-to-b from-[#DF4937] via-[#C13020] to-[#921D11] text-white'
+                            }`}
+                          >
+                            {equipped ? 'Lepas' : owned ? 'Pasang' : 'Beli & Pakai'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : activeTab === 'ramuan' ? (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {CONSUMABLE_CATALOG.map((item) => {
                 const qty = profile.consumables[item.id] ?? 0;
                 const active = selectedConsumable?.id === item.id;
+                const unitGold = disc(item.priceGold);
                 return (
                   <div
                     key={item.id}
@@ -624,7 +1017,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between text-[11px] font-bold">
-                          <span className="font-mono-num text-[#9A3412]">{item.priceGold} Gold</span>
+                          <span className="font-mono-num text-[#9A3412]">{unitGold.toLocaleString('id-ID')} Gold</span>
                           <span className="font-mono-num text-[#4E311D]">Tas: {qty}</span>
                         </div>
                         <div className="mt-0.5 font-display text-sm font-extrabold text-[#1A120B]">
@@ -636,7 +1029,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     <div className="mt-3 flex gap-1.5 border-t border-[#D4B382] pt-2.5">
                       <button
                         type="button"
-                        disabled={profile.gold < item.priceGold}
+                        disabled={profile.gold < unitGold}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleBuyConsumable(item, 1);
@@ -647,7 +1040,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                       </button>
                       <button
                         type="button"
-                        disabled={profile.gold < item.priceGold * 5}
+                        disabled={profile.gold < unitGold * 5}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleBuyConsumable(item, 5);
@@ -684,6 +1077,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                       <ShopHeadgearSlotCard
                         key={hair.id}
                         hair={hair}
+                        displayPriceGold={disc(meta?.priceGold ?? 1000)}
                         owned={owned}
                         equipped={equipped}
                         selected={selected}
@@ -717,6 +1111,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                       <ShopEquipmentSlotCard
                         key={eq.id}
                         eq={eq}
+                        displayPriceGold={disc(eq.priceGold)}
                         owned={owned}
                         equipped={equipped}
                         selected={selected}
@@ -743,16 +1138,17 @@ export const ShopModal: React.FC<ShopModalProps> = ({
 
         <aside className="flex flex-col justify-between rounded-xl border-2 border-[#1A120B] bg-[#C8A575] p-3.5 text-[#1A120B] shadow-inner lg:sticky lg:top-0 lg:col-span-5 lg:self-start">
           <div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-display text-sm font-extrabold text-[#2B190B]">
                 {profile.name} · Lv.{profile.level}
               </span>
-              <div className="flex gap-1">
+              <div className="flex items-center gap-1">
                 {(
                   [
                     { id: 'idle', label: 'Siaga' },
                     { id: 'run', label: 'Lari' },
                     { id: 'attack', label: 'Serang' },
+                    { id: 'cast', label: 'Jurus' },
                   ] as const
                 ).map((p) => (
                   <button
@@ -761,6 +1157,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     onClick={() => {
                       soundFx.playClick();
                       setPreviewPose(p.id);
+                      setPreviewEmoteBubble(null);
                     }}
                     className={`rounded border border-[#1A120B] px-2 py-0.5 text-[10px] font-extrabold cursor-pointer ${
                       previewPose === p.id
@@ -771,12 +1168,31 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     {p.label}
                   </button>
                 ))}
+                {hasPreview && (
+                  <button
+                    type="button"
+                    onClick={handleResetPreview}
+                    title="Reset pratinjau ke perlengkapan terpasang"
+                    className="inline-flex items-center gap-0.5 rounded border border-[#1A120B] bg-[#FEE2E2] px-1.5 py-0.5 text-[10px] font-extrabold text-[#991B1B] hover:brightness-95 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                  </button>
+                )}
               </div>
             </div>
 
-            <div className="mt-2 flex flex-col items-center justify-center rounded-lg border-2 border-[#8A653E] bg-gradient-to-b from-[#DFC496] via-[#D2B07B] to-[#C09A63] py-3">
+            <div className="relative mt-2 flex flex-col items-center justify-center rounded-lg border-2 border-[#8A653E] bg-gradient-to-b from-[#DFC496] via-[#D2B07B] to-[#C09A63] py-3">
+              {previewEmoteBubble && (
+                <div
+                  className="mb-1 max-w-[220px] rounded-lg border-2 bg-[#FFFDF7] px-2.5 py-1 text-center text-[10.5px] font-extrabold text-[#1A120B] shadow-md"
+                  style={{ borderColor: previewEmoteBubble.color }}
+                >
+                  “{previewEmoteBubble.text}”
+                </div>
+              )}
               <ShinobiSprite
                 appearance={previewVisuals.appearance}
+                bodyEquipmentId={previewVisuals.bodyEquipmentId}
                 element={profile.primaryElement}
                 outfitPrimary={previewVisuals.outfitPrimary}
                 outfitAccent={previewVisuals.outfitAccent}
@@ -785,7 +1201,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                 weaponStyle={previewVisuals.weaponStyle}
                 weaponPrimaryColor={previewVisuals.weaponPrimaryColor}
                 weaponAccentColor={previewVisuals.weaponAccentColor}
-                weaponAuraColor={previewVisuals.weaponAuraColor}
+                weaponAuraColor={previewAuraColor ?? previewVisuals.weaponAuraColor}
                 backStyle={previewVisuals.backStyle}
                 backPrimaryColor={previewVisuals.backPrimaryColor}
                 backAccentColor={previewVisuals.backAccentColor}
@@ -810,7 +1226,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     </div>
                   </div>
                   <div className="font-mono-num shrink-0 text-xs font-extrabold text-[#9A3412]">
-                    {selectedEquipment.priceGold.toLocaleString('id-ID')} Gold
+                    {disc(selectedEquipment.priceGold).toLocaleString('id-ID')} Gold
                   </div>
                 </div>
                 <p className="mt-1 text-[11px] text-[#4E311D]">{selectedEquipment.description}</p>
@@ -855,7 +1271,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     </div>
                   </div>
                   <div className="font-mono-num shrink-0 text-xs font-extrabold text-[#9A3412]">
-                    {selectedHairMeta.priceGold.toLocaleString('id-ID')} Gold
+                    {disc(selectedHairMeta.priceGold).toLocaleString('id-ID')} Gold
                   </div>
                 </div>
                 <p className="mt-1 text-[11px] text-[#4E311D]">{selectedHairMeta.description}</p>
@@ -892,13 +1308,15 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                 </div>
                 <p className="mt-1 text-[11px] text-[#4E311D]">{selectedConsumable.description}</p>
                 <div className="mt-1.5 font-mono-num text-[11px] font-bold text-[#9A3412]">
-                  Harga: {selectedConsumable.priceGold} Gold · Dimiliki:{' '}
+                  Harga: {disc(selectedConsumable.priceGold).toLocaleString('id-ID')} Gold · Dimiliki:{' '}
                   {profile.consumables[selectedConsumable.id] ?? 0}
                 </div>
               </div>
             ) : (
               <div className="mt-3 rounded-lg border-2 border-[#8A653E] bg-[#FAF0D7] p-3 text-center text-xs font-semibold text-[#5C3A21]">
-                Pilih Baju, Senjata, atau Headgear di kiri untuk melihat tampilan &amp; selisih statnya di sini.
+                {activeTab === 'butik'
+                  ? 'Klik Skin Aura Senjata atau Emote di kiri untuk melihat efeknya langsung pada rig karakter!'
+                  : 'Pilih Baju, Senjata, atau Headgear di kiri untuk melihat tampilan & selisih statnya di sini.'}
               </div>
             )}
 
@@ -928,7 +1346,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               const owned = profile.ownedEquipmentIds.includes(selectedEquipment.id);
               const equipped = profile.equipped[selectedEquipment.slot] === selectedEquipment.id;
               const meetsLv = profile.level >= selectedEquipment.minLevel;
-              const canAfford = profile.gold >= selectedEquipment.priceGold;
+              const priceGold = disc(selectedEquipment.priceGold);
+              const canAfford = profile.gold >= priceGold;
               return (
                 <button
                   type="button"
@@ -948,7 +1367,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     ? `Butuh Lv.${selectedEquipment.minLevel}`
                     : !canAfford
                     ? 'Gold Kurang'
-                    : `Beli (${selectedEquipment.priceGold.toLocaleString('id-ID')} G)`}
+                    : `Beli (${priceGold.toLocaleString('id-ID')} G)`}
                 </button>
               );
             })()}
@@ -957,7 +1376,8 @@ export const ShopModal: React.FC<ShopModalProps> = ({
               const owned = ownedHairIds.includes(selectedHair.id);
               const equipped = profile.appearance.ninjaSagaHairId === selectedHair.id;
               const meetsLv = profile.level >= selectedHairMeta.minLevel;
-              const canAfford = profile.gold >= selectedHairMeta.priceGold;
+              const priceGold = disc(selectedHairMeta.priceGold);
+              const canAfford = profile.gold >= priceGold;
               return (
                 <button
                   type="button"
@@ -977,7 +1397,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({
                     ? `Butuh Lv.${selectedHairMeta.minLevel}`
                     : !canAfford
                     ? 'Gold Kurang'
-                    : `Beli (${selectedHairMeta.priceGold.toLocaleString('id-ID')} G)`}
+                    : `Beli (${priceGold.toLocaleString('id-ID')} G)`}
                 </button>
               );
             })()}

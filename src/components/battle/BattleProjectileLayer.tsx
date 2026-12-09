@@ -141,11 +141,37 @@ const StageEventNode: React.FC<{ item: StageProjectileEvent }> = ({ item }) => {
           transformOrigin: 'center bottom',
         }}
       >
-        <div
+        {/* Ground Calligraphic Sumi-E Tectonic Brush Base */}
+        <svg
           aria-hidden="true"
-          className="absolute bottom-2 left-1/2 h-8 w-44 -translate-x-1/2 rounded-full blur-md"
-          style={{ background: `radial-gradient(circle, ${pal.glow}AA 0%, transparent 72%)` }}
-        />
+          viewBox="0 0 180 42"
+          className="absolute bottom-0 left-1/2 h-10 w-48 -translate-x-1/2 overflow-visible"
+        >
+          <ellipse
+            cx="90"
+            cy="24"
+            rx="78"
+            ry="13"
+            fill="#100A16"
+            opacity="0.52"
+          />
+          <path
+            d="M16 25 C44 10, 136 10, 166 24 C138 36, 44 36, 16 25 Z"
+            fill="none"
+            stroke="#100A16"
+            strokeWidth="4.2"
+            strokeDasharray="34 10 20 8"
+            strokeLinecap="round"
+          />
+          <path
+            d="M32 24 C62 15, 118 15, 148 24"
+            fill="none"
+            stroke={pal.glow}
+            strokeWidth="2.8"
+            strokeLinecap="round"
+            opacity="0.88"
+          />
+        </svg>
         <div className="flex h-full w-full items-end justify-center">
           <JutsuSpritesheetPlayer
             jutsuId={item.jutsuId}
@@ -221,35 +247,47 @@ const StageEventNode: React.FC<{ item: StageProjectileEvent }> = ({ item }) => {
         opacity: fadeOut,
       }}
     >
-      {/* Trailing Elemental Comet Tail */}
-      <div
+      {/* Calligraphic Sumi-E Dry-Brush Ink Comet Tail (Zero Neon Blur Pill!) */}
+      <svg
         aria-hidden="true"
-        className="absolute top-1/2 -translate-y-1/2 rounded-full blur-sm"
+        width={item.isAoe ? 168 : 132}
+        height={item.isAoe ? 52 : 38}
+        viewBox="0 0 160 46"
+        className="absolute top-1/2 -translate-y-1/2 overflow-visible"
         style={{
-          width: item.isAoe ? 148 : 116,
-          height: item.isAoe ? 32 : 22,
-          right: dir === 1 ? '44%' : undefined,
-          left: dir === -1 ? '44%' : undefined,
-          background:
-            dir === 1
-              ? `linear-gradient(90deg, transparent 0%, ${pal.ring}88 45%, ${pal.glow} 85%, ${pal.core} 100%)`
-              : `linear-gradient(270deg, transparent 0%, ${pal.ring}88 45%, ${pal.glow} 85%, ${pal.core} 100%)`,
+          right: dir === 1 ? '40%' : undefined,
+          left: dir === -1 ? '40%' : undefined,
+          transform: dir === -1 ? 'translateY(-50%) scaleX(-1)' : 'translateY(-50%)',
         }}
-      />
-
-      {/* Glowing Core Halo */}
-      <div
-        aria-hidden="true"
-        className="absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full blur-md"
-        style={{
-          background: `radial-gradient(circle, ${pal.core} 0%, ${pal.glow}BB 45%, transparent 74%)`,
-        }}
-      />
+      >
+        {/* Outer Tapered Sumi Ink Brush Sweep */}
+        <path
+          d="M4 24 C46 18, 98 11, 156 14 L156 32 C98 35, 46 28, 4 24 Z"
+          fill="#100A16"
+          opacity="0.84"
+        />
+        {/* Mineral Pigment Inner Calligraphic Streak */}
+        <path
+          d="M28 23 C66 19, 108 15, 154 18 L154 28 C108 31, 66 27, 28 23 Z"
+          fill={pal.glow}
+          opacity="0.9"
+        />
+        {/* Crisp Washi-Parchment Core Filament */}
+        <path
+          d="M64 23 L152 21 L152 25 Z"
+          fill="#FFF8E7"
+          opacity="0.92"
+        />
+        {/* Trailing Shibuki Ink Splatter Droplets */}
+        <ellipse cx="42" cy="11" rx="7" ry="2.2" fill="#100A16" opacity="0.8" />
+        <ellipse cx="78" cy="37" rx="8.5" ry="2.4" fill={pal.ring} opacity="0.85" />
+        <ellipse cx="22" cy="31" rx="5" ry="1.8" fill="#100A16" opacity="0.72" />
+      </svg>
 
       <JutsuSpritesheetPlayer
         jutsuId={item.jutsuId}
         category={item.category}
-        size={item.isAoe ? 182 : 154}
+        size={item.isAoe ? 192 : 162}
         progress={progress}
         startFrame={1}
         endFrame={3}

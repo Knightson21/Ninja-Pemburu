@@ -35,7 +35,7 @@ export default defineConfig(() => {
       },
     },
     optimizeDeps: {
-      include: ['react', 'react-dom', 'motion/react'],
+      include: ['react', 'react-dom', 'react-dom/client', 'motion/react', 'pixi.js'],
     },
     server: {
       port: 3000,

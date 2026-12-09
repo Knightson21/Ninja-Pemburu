@@ -705,6 +705,35 @@ body {
   animation: freezeCrystalPulse 2.0s ease-in-out infinite;
 }
 
+/* ===== HUNTING ISLAND MONSTER HEAD FLOAT & VILLAGE CONTOUR SHIMMER ===== */
+@keyframes monsterHeadFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes villageGoldShimmer {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.anim-head-float {
+  will-change: transform;
+  animation: monsterHeadFloat 2.8s ease-in-out infinite;
+}
+
+.anim-village-gold-shimmer {
+  will-change: opacity;
+  animation: villageGoldShimmer 1.9s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-idle,
   .anim-scarf,
@@ -714,6 +743,8 @@ body {
   .anim-stun-orbit,
   .anim-genjutsu-pulse,
   .anim-freeze-pulse,
+  .anim-head-float,
+  .anim-village-gold-shimmer,
   .sakuga-energy-pulse,
   .sakuga-spin-seal,
   .sakuga-impact-flash,

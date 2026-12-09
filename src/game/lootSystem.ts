@@ -5,6 +5,8 @@ import {
 } from './catalog';
 import { normalizeHuntingProgress } from './huntingSystem';
 import { MONSTER_PART_BLUEPRINTS } from './monsterPartSystem';
+import { computeHuntingResearchBonuses, computeResidenceBonuses } from './villageEconomySystem';
+import { computeVillageLifeCombatBonuses } from './villageLifeSystem';
 import type {
   BattleConfig,
   BrokenPartRecord,
@@ -338,6 +340,240 @@ export const PART_BREAK_LOOT_MAP: Record<
       rareBonusMaterialId: 'mat_topeng_shogun',
     },
   },
+  myth_kagutsuchi: {
+    head: {
+      slot: 'head',
+      partLabel: 'Mahkota Jambul Bara',
+      materialId: 'mat_myth_kagutsuchi',
+      rarity: 'langka',
+      baseExtraCountChance: 0.26,
+      rareBonusMaterialId: 'mat_myth_kagutsuchi',
+    },
+    body: {
+      slot: 'body',
+      partLabel: 'Sayap Magma Kembar',
+      materialId: 'mat_myth_kagutsuchi',
+      rarity: 'epik',
+      baseExtraCountChance: 0.28,
+      rareBonusMaterialId: 'mat_topeng_shogun',
+    },
+    tail: {
+      slot: 'tail',
+      partLabel: 'Ekor Bulu Phoenix',
+      materialId: 'mat_myth_kagutsuchi',
+      rarity: 'epik',
+      baseExtraCountChance: 0.24,
+      rareBonusMaterialId: 'mat_myth_kagutsuchi',
+    },
+  },
+  myth_suijin: {
+    head: {
+      slot: 'head',
+      partLabel: 'Tanduk Karang Naga',
+      materialId: 'mat_myth_suijin',
+      rarity: 'langka',
+      baseExtraCountChance: 0.26,
+      rareBonusMaterialId: 'mat_myth_suijin',
+    },
+    body: {
+      slot: 'body',
+      partLabel: 'Sisik Pasang Samudra',
+      materialId: 'mat_myth_suijin',
+      rarity: 'epik',
+      baseExtraCountChance: 0.28,
+      rareBonusMaterialId: 'mat_ekor_kitsune',
+    },
+    tail: {
+      slot: 'tail',
+      partLabel: 'Ekor Pusaran Ombak',
+      materialId: 'mat_myth_suijin',
+      rarity: 'epik',
+      baseExtraCountChance: 0.24,
+      rareBonusMaterialId: 'mat_myth_suijin',
+    },
+  },
+  myth_nue: {
+    head: {
+      slot: 'head',
+      partLabel: 'Wajah Chimera Guntur',
+      materialId: 'mat_myth_nue',
+      rarity: 'epik',
+      baseExtraCountChance: 0.26,
+      rareBonusMaterialId: 'mat_myth_nue',
+    },
+    body: {
+      slot: 'body',
+      partLabel: 'Surai Awan Badai',
+      materialId: 'mat_myth_nue',
+      rarity: 'epik',
+      baseExtraCountChance: 0.28,
+      rareBonusMaterialId: 'mat_sisik_orochi',
+    },
+    tail: {
+      slot: 'tail',
+      partLabel: 'Ekor Ular Halilintar',
+      materialId: 'mat_myth_nue',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.22,
+      rareBonusMaterialId: 'mat_myth_nue',
+    },
+  },
+  myth_kamaitachi: {
+    head: {
+      slot: 'head',
+      partLabel: 'Telinga & Topeng Badai',
+      materialId: 'mat_myth_kamaitachi',
+      rarity: 'epik',
+      baseExtraCountChance: 0.26,
+      rareBonusMaterialId: 'mat_myth_kamaitachi',
+    },
+    body: {
+      slot: 'body',
+      partLabel: 'Cakar Sabit Kembar',
+      materialId: 'mat_myth_kamaitachi',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.24,
+      rareBonusMaterialId: 'mat_myth_kamaitachi',
+    },
+    tail: {
+      slot: 'tail',
+      partLabel: 'Ekor Pita Topan',
+      materialId: 'mat_myth_kamaitachi',
+      rarity: 'epik',
+      baseExtraCountChance: 0.25,
+      rareBonusMaterialId: 'mat_ekor_kitsune',
+    },
+  },
+  myth_genbu: {
+    head: {
+      slot: 'head',
+      partLabel: 'Kepala Kura-Kura Purba',
+      materialId: 'mat_myth_genbu',
+      rarity: 'epik',
+      baseExtraCountChance: 0.28,
+      rareBonusMaterialId: 'mat_myth_genbu',
+    },
+    body: {
+      slot: 'body',
+      partLabel: 'Karapas Obsidian Giok',
+      materialId: 'mat_myth_genbu',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.25,
+      rareBonusMaterialId: 'mat_topeng_shogun',
+    },
+    tail: {
+      slot: 'tail',
+      partLabel: 'Ular Batu Penjaga',
+      materialId: 'mat_myth_genbu',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.22,
+      rareBonusMaterialId: 'mat_myth_genbu',
+    },
+  },
+  myth_daitengu: {
+    head: {
+      slot: 'head',
+      partLabel: 'Topeng Merah Daitengu',
+      materialId: 'mat_myth_daitengu',
+      rarity: 'epik',
+      baseExtraCountChance: 0.26,
+      rareBonusMaterialId: 'mat_myth_daitengu',
+    },
+    body: {
+      slot: 'body',
+      partLabel: 'Sayap Gagak Badai',
+      materialId: 'mat_myth_daitengu',
+      rarity: 'epik',
+      baseExtraCountChance: 0.24,
+      rareBonusMaterialId: 'mat_myth_kamaitachi',
+    },
+    tail: {
+      slot: 'tail',
+      partLabel: 'Kipas Daun Keramat',
+      materialId: 'mat_myth_daitengu',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.22,
+      rareBonusMaterialId: 'mat_myth_daitengu',
+    },
+  },
+  myth_shuten: {
+    head: {
+      slot: 'head',
+      partLabel: 'Tanduk Emas Oni',
+      materialId: 'mat_myth_shuten',
+      rarity: 'epik',
+      baseExtraCountChance: 0.28,
+      rareBonusMaterialId: 'mat_myth_shuten',
+    },
+    body: {
+      slot: 'body',
+      partLabel: 'Zirah Bahu Oeyama',
+      materialId: 'mat_myth_shuten',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.24,
+      rareBonusMaterialId: 'mat_myth_kagutsuchi',
+    },
+    tail: {
+      slot: 'tail',
+      partLabel: 'Gada Vulkanik Kanabo',
+      materialId: 'mat_myth_shuten',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.25,
+      rareBonusMaterialId: 'mat_myth_shuten',
+    },
+  },
+  elder_yamata: {
+    head: {
+      slot: 'head',
+      partLabel: 'Mahkota Kepala Utama',
+      materialId: 'mat_elder_yamata',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.30,
+      rareBonusMaterialId: 'mat_elder_yamata',
+    },
+    body: {
+      slot: 'body',
+      partLabel: 'Sisik Kusanagi Purba',
+      materialId: 'mat_elder_yamata',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.26,
+      rareBonusMaterialId: 'mat_myth_nue',
+    },
+    tail: {
+      slot: 'tail',
+      partLabel: 'Ekor Pedang Langit',
+      materialId: 'mat_elder_yamata',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.28,
+      rareBonusMaterialId: 'mat_elder_yamata',
+    },
+  },
+  elder_amatsu: {
+    head: {
+      slot: 'head',
+      partLabel: 'Tanduk Awan Surgawi',
+      materialId: 'mat_elder_amatsu',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.32,
+      rareBonusMaterialId: 'mat_elder_amatsu',
+    },
+    body: {
+      slot: 'body',
+      partLabel: 'Sirip Tirai Badai',
+      materialId: 'mat_elder_amatsu',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.28,
+      rareBonusMaterialId: 'mat_myth_suijin',
+    },
+    tail: {
+      slot: 'tail',
+      partLabel: 'Ekor Pusaran Awan',
+      materialId: 'mat_elder_amatsu',
+      rarity: 'legendaris',
+      baseExtraCountChance: 0.30,
+      rareBonusMaterialId: 'mat_elder_amatsu',
+    },
+  },
 };
 
 /**
@@ -415,13 +651,15 @@ const SPECIES_RARITY_POOLS: Record<MonsterRigSpecies, SpeciesRarityPool> = {
   },
   magnamaru: {
     umum: [
-      { kind: 'material', itemId: 'mat_besi_ginkotsu', weight: 74, minCount: 1, maxCount: 2 },
-      { kind: 'material', itemId: 'mat_tulang_monster', weight: 26, minCount: 2, maxCount: 3 },
+      { kind: 'material', itemId: 'mat_besi_ginkotsu', weight: 52, minCount: 1, maxCount: 2 },
+      { kind: 'material', itemId: 'mat_tulang_monster', weight: 32, minCount: 2, maxCount: 4 },
+      { kind: 'material', itemId: 'mat_kulit_sisik', weight: 16, minCount: 1, maxCount: 2 },
     ],
     tak_umum: [
-      { kind: 'material', itemId: 'mat_besi_ginkotsu', weight: 58, minCount: 2, maxCount: 3 },
-      { kind: 'consumable', itemId: 'pot_hp_sedang', weight: 24, minCount: 1, maxCount: 2 },
-      { kind: 'consumable', itemId: 'pot_penawar', weight: 18, minCount: 1, maxCount: 1 },
+      { kind: 'material', itemId: 'mat_besi_ginkotsu', weight: 46, minCount: 2, maxCount: 3 },
+      { kind: 'material', itemId: 'mat_tulang_monster', weight: 22, minCount: 2, maxCount: 3 },
+      { kind: 'consumable', itemId: 'pot_hp_sedang', weight: 18, minCount: 1, maxCount: 2 },
+      { kind: 'consumable', itemId: 'pot_penawar', weight: 14, minCount: 1, maxCount: 1 },
     ],
     langka: [
       { kind: 'material', itemId: 'mat_taring_kakibiru', weight: 44, minCount: 1, maxCount: 1 },
@@ -439,13 +677,15 @@ const SPECIES_RARITY_POOLS: Record<MonsterRigSpecies, SpeciesRarityPool> = {
   },
   gosu_haraga: {
     umum: [
-      { kind: 'material', itemId: 'mat_besi_ginkotsu', weight: 76, minCount: 2, maxCount: 3 },
-      { kind: 'material', itemId: 'mat_kulit_sisik', weight: 24, minCount: 2, maxCount: 3 },
+      { kind: 'material', itemId: 'mat_besi_ginkotsu', weight: 52, minCount: 2, maxCount: 3 },
+      { kind: 'material', itemId: 'mat_kulit_sisik', weight: 30, minCount: 2, maxCount: 4 },
+      { kind: 'material', itemId: 'mat_tulang_monster', weight: 18, minCount: 2, maxCount: 3 },
     ],
     tak_umum: [
-      { kind: 'material', itemId: 'mat_besi_ginkotsu', weight: 56, minCount: 2, maxCount: 4 },
-      { kind: 'consumable', itemId: 'pot_hp_sedang', weight: 24, minCount: 1, maxCount: 2 },
-      { kind: 'consumable', itemId: 'pot_cp_besar', weight: 20, minCount: 1, maxCount: 1 },
+      { kind: 'material', itemId: 'mat_besi_ginkotsu', weight: 46, minCount: 2, maxCount: 4 },
+      { kind: 'material', itemId: 'mat_kulit_sisik', weight: 20, minCount: 2, maxCount: 3 },
+      { kind: 'consumable', itemId: 'pot_hp_sedang', weight: 18, minCount: 1, maxCount: 2 },
+      { kind: 'consumable', itemId: 'pot_cp_besar', weight: 16, minCount: 1, maxCount: 1 },
     ],
     langka: [
       { kind: 'material', itemId: 'mat_tanduk_embun', weight: 45, minCount: 1, maxCount: 1 },
@@ -463,8 +703,8 @@ const SPECIES_RARITY_POOLS: Record<MonsterRigSpecies, SpeciesRarityPool> = {
   },
   tamamitsune: {
     umum: [
-      { kind: 'material', itemId: 'mat_ekor_kitsune', weight: 76, minCount: 1, maxCount: 2 },
-      { kind: 'material', itemId: 'mat_kulit_sisik', weight: 24, minCount: 2, maxCount: 3 },
+      { kind: 'material', itemId: 'mat_ekor_kitsune', weight: 64, minCount: 1, maxCount: 2 },
+      { kind: 'material', itemId: 'mat_kulit_sisik', weight: 36, minCount: 2, maxCount: 4 },
     ],
     tak_umum: [
       { kind: 'material', itemId: 'mat_ekor_kitsune', weight: 58, minCount: 2, maxCount: 3 },
@@ -487,8 +727,8 @@ const SPECIES_RARITY_POOLS: Record<MonsterRigSpecies, SpeciesRarityPool> = {
   },
   tengu_bishaten: {
     umum: [
-      { kind: 'material', itemId: 'mat_ekor_kitsune', weight: 76, minCount: 2, maxCount: 3 },
-      { kind: 'material', itemId: 'mat_kulit_sisik', weight: 24, minCount: 2, maxCount: 4 },
+      { kind: 'material', itemId: 'mat_ekor_kitsune', weight: 64, minCount: 2, maxCount: 3 },
+      { kind: 'material', itemId: 'mat_kulit_sisik', weight: 36, minCount: 2, maxCount: 4 },
     ],
     tak_umum: [
       { kind: 'material', itemId: 'mat_ekor_kitsune', weight: 58, minCount: 2, maxCount: 4 },
@@ -552,6 +792,204 @@ const SPECIES_RARITY_POOLS: Record<MonsterRigSpecies, SpeciesRarityPool> = {
       { kind: 'scroll', itemId: 'secret_scroll', weight: 32, minCount: 2, maxCount: 2 },
     ],
   },
+  myth_kagutsuchi: {
+    umum: [
+      { kind: 'material', itemId: 'mat_myth_kagutsuchi', weight: 76, minCount: 1, maxCount: 2 },
+      { kind: 'consumable', itemId: 'pot_hp_sedang', weight: 24, minCount: 1, maxCount: 2 },
+    ],
+    tak_umum: [
+      { kind: 'material', itemId: 'mat_myth_kagutsuchi', weight: 66, minCount: 2, maxCount: 3 },
+      { kind: 'consumable', itemId: 'pot_cp_besar', weight: 34, minCount: 1, maxCount: 2 },
+    ],
+    langka: [
+      { kind: 'material', itemId: 'mat_myth_kagutsuchi', weight: 74, minCount: 2, maxCount: 4 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 26, minCount: 1, maxCount: 2 },
+    ],
+    epik: [
+      { kind: 'material', itemId: 'mat_myth_kagutsuchi', weight: 60, minCount: 3, maxCount: 4 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 40, minCount: 1, maxCount: 1 },
+    ],
+    legendaris: [
+      { kind: 'material', itemId: 'mat_myth_kagutsuchi', weight: 55, minCount: 4, maxCount: 5 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 45, minCount: 1, maxCount: 2 },
+    ],
+  },
+  myth_suijin: {
+    umum: [
+      { kind: 'material', itemId: 'mat_myth_suijin', weight: 76, minCount: 1, maxCount: 2 },
+      { kind: 'consumable', itemId: 'pot_cp_besar', weight: 24, minCount: 1, maxCount: 2 },
+    ],
+    tak_umum: [
+      { kind: 'material', itemId: 'mat_myth_suijin', weight: 66, minCount: 2, maxCount: 3 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 34, minCount: 1, maxCount: 2 },
+    ],
+    langka: [
+      { kind: 'material', itemId: 'mat_myth_suijin', weight: 74, minCount: 2, maxCount: 4 },
+      { kind: 'consumable', itemId: 'pot_penawar', weight: 26, minCount: 2, maxCount: 2 },
+    ],
+    epik: [
+      { kind: 'material', itemId: 'mat_myth_suijin', weight: 60, minCount: 3, maxCount: 4 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 40, minCount: 1, maxCount: 2 },
+    ],
+    legendaris: [
+      { kind: 'material', itemId: 'mat_myth_suijin', weight: 55, minCount: 4, maxCount: 5 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 45, minCount: 2, maxCount: 2 },
+    ],
+  },
+  myth_nue: {
+    umum: [
+      { kind: 'material', itemId: 'mat_myth_nue', weight: 76, minCount: 1, maxCount: 2 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 24, minCount: 1, maxCount: 2 },
+    ],
+    tak_umum: [
+      { kind: 'material', itemId: 'mat_myth_nue', weight: 68, minCount: 2, maxCount: 3 },
+      { kind: 'consumable', itemId: 'pot_cp_besar', weight: 32, minCount: 2, maxCount: 2 },
+    ],
+    langka: [
+      { kind: 'material', itemId: 'mat_myth_nue', weight: 76, minCount: 2, maxCount: 4 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 24, minCount: 2, maxCount: 2 },
+    ],
+    epik: [
+      { kind: 'material', itemId: 'mat_myth_nue', weight: 62, minCount: 3, maxCount: 4 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 38, minCount: 1, maxCount: 2 },
+    ],
+    legendaris: [
+      { kind: 'material', itemId: 'mat_myth_nue', weight: 58, minCount: 4, maxCount: 5 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 42, minCount: 2, maxCount: 2 },
+    ],
+  },
+  myth_kamaitachi: {
+    umum: [
+      { kind: 'material', itemId: 'mat_myth_kamaitachi', weight: 76, minCount: 1, maxCount: 2 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 24, minCount: 1, maxCount: 2 },
+    ],
+    tak_umum: [
+      { kind: 'material', itemId: 'mat_myth_kamaitachi', weight: 68, minCount: 2, maxCount: 3 },
+      { kind: 'consumable', itemId: 'pot_cp_besar', weight: 32, minCount: 2, maxCount: 2 },
+    ],
+    langka: [
+      { kind: 'material', itemId: 'mat_myth_kamaitachi', weight: 76, minCount: 2, maxCount: 4 },
+      { kind: 'consumable', itemId: 'pot_penawar', weight: 24, minCount: 2, maxCount: 3 },
+    ],
+    epik: [
+      { kind: 'material', itemId: 'mat_myth_kamaitachi', weight: 62, minCount: 3, maxCount: 4 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 38, minCount: 1, maxCount: 2 },
+    ],
+    legendaris: [
+      { kind: 'material', itemId: 'mat_myth_kamaitachi', weight: 58, minCount: 4, maxCount: 5 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 42, minCount: 2, maxCount: 2 },
+    ],
+  },
+  myth_genbu: {
+    umum: [
+      { kind: 'material', itemId: 'mat_myth_genbu', weight: 78, minCount: 1, maxCount: 2 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 22, minCount: 2, maxCount: 2 },
+    ],
+    tak_umum: [
+      { kind: 'material', itemId: 'mat_myth_genbu', weight: 70, minCount: 2, maxCount: 3 },
+      { kind: 'consumable', itemId: 'pot_cp_besar', weight: 30, minCount: 2, maxCount: 3 },
+    ],
+    langka: [
+      { kind: 'material', itemId: 'mat_myth_genbu', weight: 78, minCount: 2, maxCount: 4 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 22, minCount: 2, maxCount: 3 },
+    ],
+    epik: [
+      { kind: 'material', itemId: 'mat_myth_genbu', weight: 64, minCount: 3, maxCount: 4 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 36, minCount: 1, maxCount: 2 },
+    ],
+    legendaris: [
+      { kind: 'material', itemId: 'mat_myth_genbu', weight: 60, minCount: 4, maxCount: 5 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 40, minCount: 2, maxCount: 2 },
+    ],
+  },
+  myth_daitengu: {
+    umum: [
+      { kind: 'material', itemId: 'mat_myth_daitengu', weight: 78, minCount: 1, maxCount: 2 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 22, minCount: 1, maxCount: 2 },
+    ],
+    tak_umum: [
+      { kind: 'material', itemId: 'mat_myth_daitengu', weight: 70, minCount: 2, maxCount: 3 },
+      { kind: 'consumable', itemId: 'pot_cp_besar', weight: 30, minCount: 2, maxCount: 2 },
+    ],
+    langka: [
+      { kind: 'material', itemId: 'mat_myth_daitengu', weight: 76, minCount: 2, maxCount: 4 },
+      { kind: 'consumable', itemId: 'pot_penawar', weight: 24, minCount: 2, maxCount: 3 },
+    ],
+    epik: [
+      { kind: 'material', itemId: 'mat_myth_daitengu', weight: 64, minCount: 3, maxCount: 4 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 36, minCount: 1, maxCount: 2 },
+    ],
+    legendaris: [
+      { kind: 'material', itemId: 'mat_myth_daitengu', weight: 60, minCount: 4, maxCount: 5 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 40, minCount: 2, maxCount: 2 },
+    ],
+  },
+  myth_shuten: {
+    umum: [
+      { kind: 'material', itemId: 'mat_myth_shuten', weight: 78, minCount: 1, maxCount: 2 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 22, minCount: 2, maxCount: 2 },
+    ],
+    tak_umum: [
+      { kind: 'material', itemId: 'mat_myth_shuten', weight: 72, minCount: 2, maxCount: 3 },
+      { kind: 'consumable', itemId: 'pot_cp_besar', weight: 28, minCount: 2, maxCount: 3 },
+    ],
+    langka: [
+      { kind: 'material', itemId: 'mat_myth_shuten', weight: 78, minCount: 2, maxCount: 4 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 22, minCount: 2, maxCount: 3 },
+    ],
+    epik: [
+      { kind: 'material', itemId: 'mat_myth_shuten', weight: 64, minCount: 3, maxCount: 4 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 36, minCount: 1, maxCount: 2 },
+    ],
+    legendaris: [
+      { kind: 'material', itemId: 'mat_myth_shuten', weight: 62, minCount: 4, maxCount: 5 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 38, minCount: 2, maxCount: 2 },
+    ],
+  },
+  elder_yamata: {
+    umum: [
+      { kind: 'material', itemId: 'mat_elder_yamata', weight: 80, minCount: 2, maxCount: 2 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 20, minCount: 2, maxCount: 3 },
+    ],
+    tak_umum: [
+      { kind: 'material', itemId: 'mat_elder_yamata', weight: 74, minCount: 2, maxCount: 3 },
+      { kind: 'consumable', itemId: 'pot_cp_besar', weight: 26, minCount: 2, maxCount: 3 },
+    ],
+    langka: [
+      { kind: 'material', itemId: 'mat_elder_yamata', weight: 78, minCount: 3, maxCount: 4 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 22, minCount: 1, maxCount: 2 },
+    ],
+    epik: [
+      { kind: 'material', itemId: 'mat_elder_yamata', weight: 66, minCount: 3, maxCount: 5 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 34, minCount: 2, maxCount: 2 },
+    ],
+    legendaris: [
+      { kind: 'material', itemId: 'mat_elder_yamata', weight: 64, minCount: 4, maxCount: 6 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 36, minCount: 2, maxCount: 3 },
+    ],
+  },
+  elder_amatsu: {
+    umum: [
+      { kind: 'material', itemId: 'mat_elder_amatsu', weight: 80, minCount: 2, maxCount: 3 },
+      { kind: 'consumable', itemId: 'pot_hp_besar', weight: 20, minCount: 2, maxCount: 3 },
+    ],
+    tak_umum: [
+      { kind: 'material', itemId: 'mat_elder_amatsu', weight: 76, minCount: 2, maxCount: 4 },
+      { kind: 'consumable', itemId: 'pot_cp_besar', weight: 24, minCount: 2, maxCount: 3 },
+    ],
+    langka: [
+      { kind: 'material', itemId: 'mat_elder_amatsu', weight: 80, minCount: 3, maxCount: 4 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 20, minCount: 1, maxCount: 2 },
+    ],
+    epik: [
+      { kind: 'material', itemId: 'mat_elder_amatsu', weight: 68, minCount: 4, maxCount: 5 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 32, minCount: 2, maxCount: 3 },
+    ],
+    legendaris: [
+      { kind: 'material', itemId: 'mat_elder_amatsu', weight: 65, minCount: 5, maxCount: 6 },
+      { kind: 'scroll', itemId: 'secret_scroll', weight: 35, minCount: 2, maxCount: 3 },
+    ],
+  },
 };
 
 /**
@@ -599,12 +1037,30 @@ export function computePlayerLuck(profile: NinjaProfile): LootLuckSnapshot {
   // Reincarnation fortune
   const reincLuck = Math.round((profile.reincarnation?.count ?? 0) * 6);
 
+  // Hunting Research drop rate fortune
+  const researchLuck = Math.round(
+    (computeHuntingResearchBonuses(profile).materialDropBonusPct ?? 0) * 0.85
+  );
+
+  // Ramen + Koi Pond fortune & Monster Furniture luck
+  const villageLifeLuck = Math.round(computeVillageLifeCombatBonuses(profile).luckBonus ?? 0);
+  const residenceLuck = Math.round(computeResidenceBonuses(profile).luckBonus ?? 0);
+
   // Bad-luck protection (pity streak)
   const pityBonusLuck = Math.min(48, Math.max(0, Math.floor(profile.lootPityStreak ?? 0)) * 6);
 
   const baseLuck = 10;
   const totalLuck =
-    baseLuck + attrLuck + hrLuck + gearLuck + petLuck + reincLuck + pityBonusLuck;
+    baseLuck +
+    attrLuck +
+    hrLuck +
+    gearLuck +
+    petLuck +
+    reincLuck +
+    researchLuck +
+    villageLifeLuck +
+    residenceLuck +
+    pityBonusLuck;
 
   // Smooth diminishing curve so Luck meaningfully boosts rare tiers without breaking balance
   const rarityShiftPct = Math.round((1 - Math.exp(-totalLuck / 110)) * 100);
@@ -625,6 +1081,9 @@ export function computePlayerLuck(profile: NinjaProfile): LootLuckSnapshot {
     { label: 'Bonus Kritis/Hindar Gear', value: gearLuck },
     ...(petLuck > 0 ? [{ label: 'Ikatan Pet Aktif', value: petLuck }] : []),
     ...(reincLuck > 0 ? [{ label: 'Aura Reinkarnasi', value: reincLuck }] : []),
+    ...(researchLuck > 0 ? [{ label: 'Riset Balai Perburuan', value: researchLuck }] : []),
+    ...(villageLifeLuck > 0 ? [{ label: 'Ramen & Kolam Koi', value: villageLifeLuck }] : []),
+    ...(residenceLuck > 0 ? [{ label: 'Furnitur Kediaman', value: residenceLuck }] : []),
     ...(pityBonusLuck > 0 ? [{ label: 'Pity Keberuntungan', value: pityBonusLuck }] : []),
   ].filter((row) => row.value > 0);
 

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Crosshair, Hammer, Search, Skull, Star, X } from '../sprites/NinjaSagaIcons';
+import { ChevronLeft, ChevronRight, Crosshair, Hammer, Landmark, Search, Skull, Star, X } from '../sprites/NinjaSagaIcons';
 import {
   BOSS_CATALOG,
   ELEMENT_INFO,
@@ -8,19 +8,19 @@ import {
   MATERIAL_BY_ID,
   MATERIAL_CATALOG,
   PET_BY_ID,
+  isEquipmentAllowedForGender,
+  resolveGenderEquipmentVariantId,
 } from '../../game/catalog';
 import { CLASSIC_HUNTING_UI_ASSETS } from '../../game/classicHuntingBosses';
+import { MONSTER_PART_BLUEPRINTS } from '../../game/monsterPartSystem';
 import {
-  SMALL_MONSTER_CATALOG,
   buildLargeMonsterHuntConfig,
-  buildSmallMonsterHuntConfig,
   getBossRigSpecies,
   getHuntClearedStar,
   getMaxUnlockedHuntStar,
   getStarRankMeta,
   hunterXpForNextRank,
   normalizeHuntingProgress,
-  type SmallMonsterHuntDef,
   type StarRankMeta,
 } from '../../game/huntingSystem';
 import {
@@ -28,6 +28,16 @@ import {
   computePlayerLuck,
   previewSpeciesLootTable,
 } from '../../game/lootSystem';
+import {
+  EXCLUSIVE_HUNT_CONTRACTS,
+  HUNTING_RESEARCH_BRANCHES,
+  buildExclusiveHuntBattleConfig,
+  computeHuntingResearchBonuses,
+  getHuntingResearchCost,
+  getTotalHuntingResearchLevel,
+  normalizeHuntingResearch,
+  type ExclusiveHuntContractDef,
+} from '../../game/villageEconomySystem';
 import { soundFx } from '../../game/sound';
 import type {
   BattleConfig,
@@ -40,12 +50,14 @@ import type {
 import { ClassicBossStageSprite } from '../sprites/ClassicBossStageSprite';
 import { ElementEmblem } from '../sprites/ElementEmblem';
 import { EquipmentItemIcon } from '../sprites/EquipmentItemIcon';
+import { MaterialItemIcon } from '../sprites/MaterialItemIcon';
 import { resolveMonsterDesign } from '../../game/monsterDesignSystem';
 import { MonsterVectorRig } from '../sprites/MonsterVectorRig';
 import { NpcHostBanner } from '../sprites/NpcPortrait';
 import { ModalShell } from '../ui/ModalShell';
 import { AnimatedCounter, AnimatedToggle, ImpactButton, MotionCard, useVfx } from '../vfx';
 import { ClassicForgeWorkbench } from './ClassicForgeWorkbench';
+import { HuntingMapBoard } from './HuntingMapBoard';
 
 interface HuntingHouseModalProps {
   profile: NinjaProfile;
@@ -90,15 +102,18 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
   onClose,
 }) => {
   const { pushToast } = useVfx();
-  const [tab, setTab] = useState<'small' | 'large' | 'tempa'>('large');
+  const [tab, setTab] = useState<'peta' | 'large' | 'tempa' | 'riset'>('peta');
   const [autoRepeat, setAutoRepeat] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectedStars, setSelectedStars] = useState<Record<string, number>>({});
-  const [bossOriginFilter, setBossOriginFilter] = useState<'all' | 'classic_ns' | 'original'>('all');
+  const [bossOriginFilter, setBossOriginFilter] = useState<'all' | 'mythic_jp' | 'classic_ns' | 'original'>('all');
   const [bossElementFilter, setBossElementFilter] = useState<'all' | ElementType>('all');
   const [bossSearch, setBossSearch] = useState('');
 
   const hunting = normalizeHuntingProgress(profile);
+  const huntResearch = normalizeHuntingResearch(profile.huntingResearch);
+  const huntResearchBonuses = computeHuntingResearchBonuses(profile);
+  const totalResearchLv = getTotalHuntingResearchLevel(huntResearch);
   const hrNextXp = hunterXpForNextRank(hunting.hunterRank);
   const hrPct = Math.min(100, Math.round((hunting.hunterXp / hrNextXp) * 100));
   const luckSnapshot = computePlayerLuck(profile);
@@ -116,19 +131,30 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
   const craftableGear = EQUIPMENT_CATALOG.filter(
     (e) =>
       e.source === 'boss' &&
-      (e.slot === 'badan' || e.slot === 'senjata' || e.slot === 'aksesori')
+      (e.slot === 'badan' || e.slot === 'senjata' || e.slot === 'aksesori') &&
+      isEquipmentAllowedForGender(e, profile.appearance.gender)
+  );
+  const mythicBossCount = useMemo(
+    () => BOSS_CATALOG.filter((b) => b.origin === 'mythic_jp').length,
+    []
   );
   const classicBossCount = useMemo(
     () => BOSS_CATALOG.filter((b) => b.origin === 'classic_ns').length,
     []
   );
-  const originalBossCount = BOSS_CATALOG.length - classicBossCount;
+  const originalBossCount = BOSS_CATALOG.length - classicBossCount - mythicBossCount;
 
   const filteredBosses = useMemo(() => {
     const q = bossSearch.trim().toLowerCase();
     return BOSS_CATALOG.filter((boss) => {
+      if (bossOriginFilter === 'mythic_jp' && boss.origin !== 'mythic_jp') return false;
       if (bossOriginFilter === 'classic_ns' && boss.origin !== 'classic_ns') return false;
-      if (bossOriginFilter === 'original' && boss.origin === 'classic_ns') return false;
+      if (
+        bossOriginFilter === 'original' &&
+        (boss.origin === 'classic_ns' || boss.origin === 'mythic_jp')
+      ) {
+        return false;
+      }
       if (bossElementFilter !== 'all' && boss.enemy.element !== bossElementFilter) return false;
       if (q) {
         const hay = `${boss.name} ${boss.title} ${boss.monsterClass ?? ''} ${boss.description}`.toLowerCase();
@@ -173,14 +199,6 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
     setSelectedStars((prev) => ({ ...prev, [huntId]: next }));
   };
 
-  const launchSmallHunt = (small: SmallMonsterHuntDef) => {
-    soundFx.playClick();
-    const star = getActiveStar(small.id);
-    const cleared = getHuntClearedStar(profile, small.id);
-    const config = buildSmallMonsterHuntConfig(small, star);
-    onStartBattle(config, autoRepeat && star <= cleared);
-  };
-
   const launchLargeHunt = (boss: BossDef) => {
     soundFx.playClick();
     const star = getActiveStar(boss.id);
@@ -190,6 +208,10 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
   };
 
   const handleCraft = (eq: EquipmentDef) => {
+    if (!isEquipmentAllowedForGender(eq, profile.appearance.gender)) {
+      soundFx.playError();
+      return;
+    }
     if (profile.ownedEquipmentIds.includes(eq.id)) return;
     if (profile.gold < eq.priceGold || profile.level < eq.minLevel) return;
     const recipe = eq.craftRecipe ?? [];
@@ -222,6 +244,10 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
   };
 
   const handleEquipOwned = (eq: EquipmentDef) => {
+    if (!isEquipmentAllowedForGender(eq, profile.appearance.gender)) {
+      soundFx.playError();
+      return;
+    }
     if (!profile.ownedEquipmentIds.includes(eq.id)) return;
     soundFx.playEquip();
     onUpdateProfile({
@@ -239,10 +265,76 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
     });
   };
 
+  const handleUpgradeResearch = (element: ElementType) => {
+    const def = HUNTING_RESEARCH_BRANCHES.find((b) => b.element === element);
+    if (!def) return;
+    const curLv = huntResearch.branchLevels[element] ?? 0;
+    if (curLv >= def.maxLevel) return;
+    const cost = getHuntingResearchCost(element, curLv);
+    if (profile.gold < cost.gold || profile.tp < cost.tp) {
+      soundFx.playError();
+      return;
+    }
+    soundFx.playLevelUp();
+    onUpdateProfile({
+      ...profile,
+      gold: profile.gold - cost.gold,
+      tp: profile.tp - cost.tp,
+      huntingResearch: {
+        ...huntResearch,
+        branchLevels: {
+          ...huntResearch.branchLevels,
+          [element]: curLv + 1,
+        },
+      },
+    });
+    setNotice(`${def.name} meningkat ke Lv.${curLv + 1}!`);
+    pushToast({
+      title: `Riset Monster Lv.${curLv + 1}`,
+      description: `${def.name} memperkuat damage & drop material buruan.`,
+      tone: 'levelup',
+    });
+  };
+
+  const handleUnlockExclusiveContract = (contract: ExclusiveHuntContractDef) => {
+    if (huntResearch.unlockedExclusiveHuntIds.includes(contract.id)) return;
+    if (
+      profile.level < contract.minLevel ||
+      totalResearchLv < contract.requiredTotalResearch ||
+      profile.gold < contract.unlockGold ||
+      profile.tp < contract.unlockTp
+    ) {
+      soundFx.playError();
+      return;
+    }
+    soundFx.playLevelUp();
+    onUpdateProfile({
+      ...profile,
+      gold: profile.gold - contract.unlockGold,
+      tp: profile.tp - contract.unlockTp,
+      huntingResearch: {
+        ...huntResearch,
+        unlockedExclusiveHuntIds: [...huntResearch.unlockedExclusiveHuntIds, contract.id],
+      },
+    });
+    setNotice(`Kontrak Ekspedisi Eksklusif "${contract.name}" telah dibuka!`);
+    pushToast({
+      title: 'Kontrak Eksklusif Terbuka!',
+      description: `${contract.bossName} kini siap diburu di Balai Perburuan.`,
+      tone: 'levelup',
+    });
+  };
+
+  const handleLaunchExclusiveHunt = (contract: ExclusiveHuntContractDef) => {
+    if (!huntResearch.unlockedExclusiveHuntIds.includes(contract.id)) return;
+    soundFx.playClick();
+    onStartBattle(buildExclusiveHuntBattleConfig(contract), false);
+  };
+
   return (
     <ModalShell
       title="Balai Perburuan Desa Pemburu"
-      subtitle="Mulai dari kawanan Small Monster rimba sebelum menantang Kaki Biru (★1) hingga Raja Bara Purba, pecahkan bagian tubuhnya, dan tempa set buruan."
+      subtitle="Jelajahi Peta Dunia 5 Wilayah Elemen ala Hunting House Ninja Saga, bidik bagian tubuh monster, dan tempa set perlengkapan legendaris."
       onClose={onClose}
       rightSlot={
         <div className="flex items-center gap-3">
@@ -346,14 +438,14 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
             type="button"
             onClick={() => {
               soundFx.playClick();
-              setTab('small');
+              setTab('peta');
             }}
             className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold cursor-pointer whitespace-nowrap ${
-              tab === 'small' ? 'bg-[#B45309] text-white' : 'bg-[#DFC496] text-[#1A120B] hover:bg-[#EBD3AA]'
+              tab === 'peta' ? 'bg-[#B91C1C] text-[#FEF08A] shadow' : 'bg-[#DFC496] text-[#1A120B] hover:bg-[#EBD3AA]'
             }`}
           >
-            <Crosshair className="h-4 w-4" />
-            Small Monster (Lv.3–10)
+            <Landmark className="h-4 w-4" />
+            Peta Wilayah (5 Elemen)
           </button>
           <button
             type="button"
@@ -366,7 +458,7 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
             }`}
           >
             <Skull className="h-4 w-4" />
-            Large Monster ({BOSS_CATALOG.length} Bos · ★1–∞)
+            Daftar Bos ({BOSS_CATALOG.length} · ★1–∞)
           </button>
           <button
             type="button"
@@ -381,15 +473,34 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
             <Hammer className="h-4 w-4" />
             Tempa &amp; Trofi ({craftableGear.length})
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundFx.playClick();
+              setTab('riset');
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold cursor-pointer whitespace-nowrap ${
+              tab === 'riset' ? 'bg-[#1E3A8A] text-[#FEF08A]' : 'bg-[#DFC496] text-[#1A120B] hover:bg-[#EBD3AA]'
+            }`}
+          >
+            <Crosshair className="h-4 w-4" />
+            Riset &amp; Ekspedisi (Lv.{totalResearchLv})
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-[#24160B]">
           {coreMaterials
-            .filter((m) => (profile.materials[m.id] ?? 0) > 0 || !m.isClassicHuntMaterial)
-            .slice(0, 8)
+            .filter(
+              (m) =>
+                (profile.materials[m.id] ?? 0) > 0 ||
+                m.isMythicBossMaterial ||
+                !m.isClassicHuntMaterial
+            )
+            .slice(0, 11)
             .map((m) => (
-              <span key={m.id}>
-                {m.name}:{' '}
+              <span key={m.id} className="inline-flex items-center gap-1">
+                <MaterialItemIcon material={m} size={16} />
+                <span>{m.name}:</span>
                 <strong className="font-mono-num text-[#B45309]">
                   {profile.materials[m.id] ?? 0}
                 </strong>
@@ -405,181 +516,24 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
         </div>
       </div>
 
-      {/* TAB 1: SMALL MONSTER HUNTS */}
-      {tab === 'small' && (
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {SMALL_MONSTER_CATALOG.map((small, idx) => {
-            const unlocked = profile.level >= small.minLevel;
-            const clearedStar = getHuntClearedStar(profile, small.id);
-            const maxStar = getMaxUnlockedHuntStar(profile, small.id);
-            const star = getActiveStar(small.id);
-            const meta = getStarRankMeta(star);
-            const scaledCfg = buildSmallMonsterHuntConfig(small, star);
-            const leadEnemy = scaledCfg.enemies[0];
-            const mat = MATERIAL_BY_ID[small.dropMaterialId];
-            const lootPreview = previewSpeciesLootTable(profile, small.rigSpecies, 'small', star);
-            const designPreview = resolveMonsterDesign(small.rigSpecies, star, undefined, false);
-
-            return (
-              <MotionCard
-                key={small.id}
-                index={idx}
-                className="flex flex-col justify-between rounded-xl border border-[#8A653E] bg-[#FAF0D7] p-4"
-              >
-                <div className="flex gap-4">
-                  <div
-                    className="relative flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 bg-gradient-to-b from-[#1E293B] to-[#090D16] shadow-md"
-                    style={{ borderColor: meta.borderColor }}
-                  >
-                    <MonsterVectorRig
-                      species={small.rigSpecies}
-                      element={small.element}
-                      starRank={star}
-                      size={122}
-                      hpRatio={1}
-                      showHudTags={false}
-                      animState="idle"
-                    />
-                    <div className="absolute bottom-1 right-1">
-                      <ElementEmblem category={small.element} size={20} />
-                    </div>
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold text-[#5C3A21]">
-                      <span>
-                        {small.monsterClass} · Min Lv.{small.minLevel}
-                      </span>
-                      <StarStrip meta={meta} compact />
-                    </div>
-                    <h3 className="mt-0.5 font-display text-lg font-bold text-[#1A120B]">
-                      {small.name}
-                    </h3>
-                    <div className="mt-0.5 text-[11px] font-semibold text-[#3A2315]">
-                      <span style={{ color: designPreview.variantAccentHex }}>
-                        {designPreview.variantLabel}
-                      </span>
-                      {' · '}
-                      {designPreview.dna.locomotionLabel}
-                    </div>
-                    <p className="mt-1 text-xs text-[#5C3A21]">{small.description}</p>
-                    <div className="mt-2 font-mono-num text-xs font-semibold text-[#24160B]">
-                      {scaledCfg.enemies.length} Monster · HP Alfa{' '}
-                      {leadEnemy.maxHp.toLocaleString('id-ID')} · Lv.{leadEnemy.level}
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-bold">
-                      <span className="inline-flex items-center gap-1 text-[#0284C7]">
-                        Lemah:
-                        <ElementEmblem category={small.weaknessElement} size={13} />
-                        {ELEMENT_INFO[small.weaknessElement].name}
-                      </span>
-                      <span className="text-[#B45309]">Pecah: {small.breakablePart}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Live Dynamic Rarity Table & Unique Part-Break Preview */}
-                <div className="mt-3 rounded-lg border border-[#C8A575] bg-[#F5E6C8] px-3 py-2 text-[11px]">
-                  <div className="flex flex-wrap items-center justify-between gap-1 text-[#3A2315]">
-                    <span className="font-bold">Tabel Kelangkaan Dinamis (★{star})</span>
-                    <span className="font-mono-num text-[#7E22CE]">
-                      Bonus Roll Luck {lootPreview.luckBonusRollPct}%
-                    </span>
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono-num font-semibold">
-                    {lootPreview.rarityRates.map((r) => (
-                      <span key={r.rarity} style={{ color: RARITY_META[r.rarity].textColor }}>
-                        {RARITY_META[r.rarity].shortLabel} {r.pct}%
-                      </span>
-                    ))}
-                  </div>
-                  {lootPreview.partBreakDrops.length > 0 && (
-                    <div className="mt-1.5 border-t border-[#C8A575] pt-1.5 text-[#5C3A21]">
-                      <span className="font-bold text-[#92400E]">Drop Unik Pecah Bagian: </span>
-                      {lootPreview.partBreakDrops.map((pb, pIdx) => (
-                        <React.Fragment key={pb.slot}>
-                          {pIdx > 0 && <span className="mx-1 text-[#F5D6A3]">·</span>}
-                          <span>
-                            {pb.partLabel} →{' '}
-                            <strong style={{ color: RARITY_META[pb.rarity].textColor }}>
-                              {pb.itemName}
-                            </strong>
-                          </span>
-                        </React.Fragment>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Unlimited Star Selector */}
-                <div
-                  className="mt-2.5 flex items-center justify-between rounded-lg border px-3 py-1.5 text-xs"
-                  style={{
-                    borderColor: meta.borderColor,
-                    backgroundColor: meta.isPrismatic ? '#1E1B4B' : meta.badgeBg,
-                    color: meta.badgeText,
-                  }}
-                >
-                  <span className="font-bold">
-                    {meta.tierName} · Rekor: {clearedStar > 0 ? `★${clearedStar}` : 'Belum'}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={star <= 1}
-                      onClick={() => changeStar(small.id, -1)}
-                      className="flex h-6 w-6 items-center justify-center rounded border border-[#8A653E] bg-[#FAF0D7] text-[#1A120B] hover:bg-[#F1F5F9] disabled:opacity-40 cursor-pointer"
-                      aria-label="Turunkan bintang perburuan"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="min-w-[44px] text-center font-mono-num font-extrabold">
-                      ★{star}/{maxStar}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={star >= maxStar}
-                      onClick={() => changeStar(small.id, 1)}
-                      className="flex h-6 w-6 items-center justify-center rounded border border-[#8A653E] bg-[#FAF0D7] text-[#1A120B] hover:bg-[#F1F5F9] disabled:opacity-40 cursor-pointer"
-                      aria-label="Naikkan bintang perburuan"
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6EDF6] pt-3">
-                  <div className="text-xs">
-                    <div className="font-mono-num font-bold text-[#15803D]">
-                      +{scaledCfg.rewardXp.toLocaleString('id-ID')} XP · +
-                      {scaledCfg.rewardGold.toLocaleString('id-ID')} Gold · +
-                      {scaledCfg.rewardTp.toLocaleString('id-ID')} TP
-                    </div>
-                    <div className="font-semibold text-[#9A3412]">
-                      Bahan Inti: {scaledCfg.dropCountMin}–{scaledCfg.dropCountMax}x {mat?.name} + Jarahan Dinamis
-                    </div>
-                  </div>
-
-                  <ImpactButton
-                    theme={small.element}
-                    disabled={!unlocked}
-                    onClick={() => launchSmallHunt(small)}
-                    className="px-4 py-2 text-xs whitespace-nowrap"
-                  >
-                    {unlocked
-                      ? autoRepeat && star <= clearedStar
-                        ? `Auto-Buru ★${star}`
-                        : `Buru ★${star}`
-                      : `Butuh Lv.${small.minLevel}`}
-                  </ImpactButton>
-                </div>
-              </MotionCard>
-            );
-          })}
+      {/* TAB 0: PETA DUNIA 5 WILAYAH ELEMEN (HUNTING HOUSE MAP) */}
+      {tab === 'peta' && (
+        <div className="mt-4">
+          <HuntingMapBoard
+            profile={profile}
+            autoRepeat={autoRepeat}
+            onToggleAutoRepeat={(next) => {
+              soundFx.playClick();
+              setAutoRepeat(next);
+            }}
+            getActiveStar={getActiveStar}
+            onChangeStar={changeStar}
+            onLaunchLarge={launchLargeHunt}
+          />
         </div>
       )}
 
-      {/* TAB 2: LARGE MONSTER HUNTS (6 ORISINAL DESA + 28 BOS KLASIK NINJA SAGA) */}
+      {/* TAB 2: LARGE MONSTER HUNTS (BOS ORISINAL DESA, MITOLOGI ELEMEN & KLASIK NINJA SAGA) */}
       {tab === 'large' && (
         <div className="mt-4 space-y-4">
           {/* Source Filter, Element Filter & Search Bar */}
@@ -589,6 +543,7 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
                 {(
                   [
                     { id: 'all', label: `Semua (${BOSS_CATALOG.length})` },
+                    { id: 'mythic_jp', label: `Mitologi Jepang (${mythicBossCount})` },
                     { id: 'classic_ns', label: `Klasik Ninja Saga (${classicBossCount})` },
                     { id: 'original', label: `Orisinal Desa (${originalBossCount})` },
                   ] as const
@@ -699,6 +654,7 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
                 const scaledBossEnemy = scaledCfg.enemies[0];
                 const mat = MATERIAL_BY_ID[boss.dropMaterialId];
                 const isClassicBoss = Boolean(boss.classicSpriteUrl);
+                const isMythicBoss = Boolean(boss.mythicBossVisualId);
                 const rigSpecies = boss.enemy.monsterRigSpecies ?? getBossRigSpecies(boss.id);
                 const lootPreview = previewSpeciesLootTable(profile, rigSpecies, 'large', star);
                 const designPreview = resolveMonsterDesign(rigSpecies, star, undefined, true);
@@ -752,7 +708,11 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold text-[#5C3A21]">
                           <span>
-                            {isClassicBoss ? 'Klasik Ninja Saga · ' : ''}
+                            {isMythicBoss
+                              ? 'Mitologi Jepang · '
+                              : isClassicBoss
+                              ? 'Klasik Ninja Saga · '
+                              : ''}
                             {boss.monsterClass ?? boss.title} · Min Lv.{boss.minLevel}
                           </span>
                           <StarStrip meta={meta} compact />
@@ -761,7 +721,15 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
                           {boss.name}
                         </h3>
                         <div className="mt-0.5 text-[11px] font-semibold text-[#3A2315]">
-                          {isClassicBoss ? (
+                          {isMythicBoss ? (
+                            <>
+                              <span style={{ color: ELEMENT_INFO[boss.enemy.element].color }}>
+                                {boss.title}
+                              </span>
+                              {' · '}
+                              <span>Set 3 Equip Eksklusif + Ikon Material</span>
+                            </>
+                          ) : isClassicBoss ? (
                             <>
                               <span className="text-[#9A3412]">{boss.title}</span>
                               {' · '}
@@ -821,7 +789,37 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
                         ))}
                       </div>
 
-                      {isClassicBoss ? (
+                      {isMythicBoss && boss.mythicBossVisualId ? (
+                        <div className="mt-1.5 space-y-1.5 border-t border-[#C8A575] pt-1.5 text-[#3A2315]">
+                          {mat && (
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-2">
+                                <MaterialItemIcon material={mat} size={26} />
+                                <div className="min-w-0 leading-tight">
+                                  <div className="truncate font-extrabold text-[#92400E]">
+                                    Material Mitologi: {mat.name}
+                                  </div>
+                                  <div className="truncate text-[10px] text-[#5C3A21]">
+                                    Pecah 3 Zona Tubuh untuk bonus material &amp; peluang drop equip
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="font-mono-num shrink-0 font-extrabold text-[#15803D]">
+                                {scaledCfg.dropCountMin}–{scaledCfg.dropCountMax}x
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-[#5C3A21]">
+                            <span className="font-bold text-[#92400E]">Zona Pecah:</span>
+                            {(MONSTER_PART_BLUEPRINTS[rigSpecies] ?? []).map((bp, bpIdx) => (
+                              <React.Fragment key={bp.slot}>
+                                {bpIdx > 0 && <span className="text-[#C8A575]">·</span>}
+                                <span className="font-semibold text-[#1A120B]">{bp.name}</span>
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        </div>
+                      ) : isClassicBoss ? (
                         <div className="mt-1.5 space-y-1 border-t border-[#C8A575] pt-1.5 text-[#3A2315]">
                           {trophyMat && (
                             <div className="flex items-center justify-between gap-2">
@@ -895,9 +893,15 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
                             </span>
                           </div>
                           <div className="mt-1 flex flex-wrap gap-1.5">
-                            {scaledCfg.dropEquipmentPool.map((eqId) => {
+                            {scaledCfg.dropEquipmentPool.map((rawEqId) => {
+                              const eqId = resolveGenderEquipmentVariantId(
+                                rawEqId,
+                                profile.appearance.gender
+                              );
                               const eq = EQUIPMENT_BY_ID[eqId];
-                              if (!eq) return null;
+                              if (!eq || !isEquipmentAllowedForGender(eq, profile.appearance.gender)) {
+                                return null;
+                              }
                               const owned = profile.ownedEquipmentIds.includes(eq.id);
                               const slotTag =
                                 eq.slot === 'badan'
@@ -975,8 +979,12 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
                           {scaledCfg.rewardGold.toLocaleString('id-ID')} Gold · +
                           {scaledCfg.rewardTp.toLocaleString('id-ID')} TP
                         </div>
-                        <div className="font-semibold text-[#9A3412]">
-                          Bahan Inti: {scaledCfg.dropCountMin}–{scaledCfg.dropCountMax}x {mat?.name} + Tabel Kelangkaan
+                        <div className="mt-1 flex items-center gap-1.5 font-semibold text-[#9A3412]">
+                          <MaterialItemIcon material={mat} size={20} />
+                          <span>
+                            Bahan Inti: {scaledCfg.dropCountMin}–{scaledCfg.dropCountMax}x{' '}
+                            {mat?.name} + Tabel Kelangkaan
+                          </span>
                         </div>
                       </div>
 
@@ -1124,6 +1132,181 @@ export const HuntingHouseModal: React.FC<HuntingHouseModalProps> = ({
                 })}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: MONSTER RESEARCH & EXCLUSIVE HUNTING EXPEDITIONS (GOLD + TP SINK) */}
+      {tab === 'riset' && (
+        <div className="mt-5 space-y-5">
+          <div className="rounded-xl border-2 border-[#8A653E] bg-[#FAF0D7] p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#D4B382] pb-2.5">
+              <div>
+                <h3 className="font-display text-base font-extrabold text-[#1A120B]">
+                  Laboratorium Riset Monster Balai Pemburu
+                </h3>
+                <p className="text-xs text-[#5C3A21]">
+                  Investasikan Gold &amp; TP untuk membedah kelemahan 5 famili monster, menaikkan drop langka, dan membuka kontrak ekspedisi eksklusif.
+                </p>
+              </div>
+              <div className="font-mono-num text-xs font-extrabold text-[#1E3A8A]">
+                Total Riset: {totalResearchLv}/25 · +{huntResearchBonuses.allBossAtkPct}% ATK Bos · +{huntResearchBonuses.materialDropBonusPct}% Drop · +{huntResearchBonuses.partBreakBonusPct}% Pecah Bagian
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3">
+              {HUNTING_RESEARCH_BRANCHES.map((branch) => {
+                const lv = huntResearch.branchLevels[branch.element] ?? 0;
+                const isMax = lv >= branch.maxLevel;
+                const cost = getHuntingResearchCost(branch.element, lv);
+                const canAfford = !isMax && profile.gold >= cost.gold && profile.tp >= cost.tp;
+                return (
+                  <div
+                    key={branch.element}
+                    className="flex flex-col justify-between rounded-lg border border-[#C8A575] bg-[#FFFDF7] p-3"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <ElementEmblem category={branch.element} size={18} />
+                          <span className="truncate text-xs font-extrabold text-[#1A120B]">
+                            {branch.name}
+                          </span>
+                        </div>
+                        <span
+                          className="font-mono-num shrink-0 text-xs font-black"
+                          style={{ color: branch.accentColor }}
+                        >
+                          Lv.{lv}/{branch.maxLevel}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-[#5C3A21]">{branch.subtitle}</p>
+                      <div className="mt-1.5 font-mono-num text-[11px] font-bold text-[#15803D]">
+                        +{lv * 6}% Damage vs Monster {ELEMENT_INFO[branch.element].name}
+                      </div>
+                    </div>
+                    <div className="mt-2.5 flex justify-end border-t border-[#E5D3B3] pt-2">
+                      {isMax ? (
+                        <span className="text-[11px] font-extrabold text-[#15803D]">Riset Tuntas</span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!canAfford}
+                          onClick={() => handleUpgradeResearch(branch.element)}
+                          className="rounded-md border border-[#1A120B] bg-gradient-to-b from-[#6B4426] to-[#3E2412] px-2.5 py-1 font-mono-num text-[11px] font-extrabold text-[#FDE047] hover:brightness-110 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                        >
+                          Riset ({cost.gold.toLocaleString('id-ID')} G · {cost.tp} TP)
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-xl border-2 border-[#8A653E] bg-[#FAF0D7] p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#D4B382] pb-2.5">
+              <div>
+                <h3 className="font-display text-base font-extrabold text-[#1A120B]">
+                  Kontrak Ekspedisi Perburuan Eksklusif
+                </h3>
+                <p className="text-xs text-[#5C3A21]">
+                  Misi buruan rahasia tingkat tinggi berhadiah Gold besar, TP, material langka, dan Trofi Klasik.
+                </p>
+              </div>
+              <span className="font-mono-num text-xs font-bold text-[#9A3412]">
+                Terbuka: {huntResearch.unlockedExclusiveHuntIds.length}/{EXCLUSIVE_HUNT_CONTRACTS.length} · Tuntas: {huntResearch.clearedExclusiveHuntIds.length}/{EXCLUSIVE_HUNT_CONTRACTS.length}
+              </span>
+            </div>
+
+            <div className="mt-3 space-y-3">
+              {EXCLUSIVE_HUNT_CONTRACTS.map((contract) => {
+                const isUnlocked = huntResearch.unlockedExclusiveHuntIds.includes(contract.id);
+                const isCleared = huntResearch.clearedExclusiveHuntIds.includes(contract.id);
+                const meetsReq =
+                  profile.level >= contract.minLevel &&
+                  totalResearchLv >= contract.requiredTotalResearch;
+                const canBuy =
+                  meetsReq &&
+                  profile.gold >= contract.unlockGold &&
+                  profile.tp >= contract.unlockTp;
+                const dropMat = MATERIAL_BY_ID[contract.dropMaterialId];
+                const trophyMat = MATERIAL_BY_ID[contract.trophyMaterialId];
+
+                return (
+                  <div
+                    key={contract.id}
+                    className={`flex flex-col justify-between gap-3 rounded-xl border-2 p-3.5 md:flex-row md:items-center ${
+                      isUnlocked
+                        ? 'border-[#B45309] bg-[#FFFBEB]'
+                        : 'border-[#C8A575] bg-[#F5E8CD]'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-extrabold">
+                        <ElementEmblem category={contract.element} size={16} />
+                        <span className="text-[#1A120B]">{contract.name}</span>
+                        <span className="text-[#8A653E]">·</span>
+                        <span className="font-mono-num text-[#7C2D12]">
+                          Min Lv.{contract.minLevel} · Riset Lv.{contract.requiredTotalResearch}
+                        </span>
+                        {isCleared && (
+                          <>
+                            <span className="text-[#8A653E]">·</span>
+                            <span className="text-[#15803D]">✓ Pernah Ditaklukkan</span>
+                          </>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs text-[#4E311D]">{contract.description}</p>
+                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono-num text-[11px] font-bold">
+                        <span className="text-[#15803D]">
+                          +{contract.rewardXp.toLocaleString('id-ID')} XP
+                        </span>
+                        <span className="text-[#B45309]">
+                          +{contract.rewardGold.toLocaleString('id-ID')} Gold
+                        </span>
+                        <span className="text-[#1D4ED8]">+{contract.rewardTp} TP</span>
+                        {dropMat && (
+                          <span className="text-[#9A3412]">Drop: 3–5x {dropMat.name}</span>
+                        )}
+                        {trophyMat && (
+                          <span className="text-[#7E22CE]">Trofi: {trophyMat.name}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                      {isUnlocked ? (
+                        <ImpactButton
+                          theme={contract.element}
+                          onClick={() => handleLaunchExclusiveHunt(contract)}
+                          className="px-4 py-2 text-xs whitespace-nowrap"
+                        >
+                          Buru {contract.bossName.split('·')[0].trim()}
+                        </ImpactButton>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            disabled={!canBuy}
+                            onClick={() => handleUnlockExclusiveContract(contract)}
+                            className="rounded-lg border-2 border-[#1A120B] bg-gradient-to-b from-[#DF4937] to-[#921D11] px-3.5 py-2 font-mono-num text-xs font-extrabold text-white hover:brightness-110 disabled:opacity-45 cursor-pointer whitespace-nowrap"
+                          >
+                            Buka ({contract.unlockGold.toLocaleString('id-ID')} G · {contract.unlockTp} TP)
+                          </button>
+                          {!meetsReq && (
+                            <span className="text-[10.5px] font-bold text-[#B91C1C]">
+                              Butuh Lv.{contract.minLevel} &amp; Total Riset Lv.{contract.requiredTotalResearch}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
