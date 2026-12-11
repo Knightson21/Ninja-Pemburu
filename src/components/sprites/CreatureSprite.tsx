@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import type { EnemyVisualType, PetVisualType } from '../../game/types';
+import type { PetRigAnimState } from '../../game/skinnedPetMesh';
 import { PetVectorRig } from './PetVectorRig';
 import type { ChromaKeyColor } from './spriteCutoutUtils';
 
@@ -25,10 +26,11 @@ interface PetSpriteProps {
   evolved?: boolean;
   enhanceLevel?: number;
   facing?: 'right' | 'left';
-  animState?: 'idle' | 'attack' | 'cast' | 'hit' | 'dodge' | 'win' | 'dead';
+  animState?: PetRigAnimState;
   size?: number;
   staticPreview?: boolean;
   hitFlash?: boolean;
+  drawGroundShadow?: boolean;
 }
 
 export const PetSprite: React.FC<PetSpriteProps> = ({
@@ -44,6 +46,7 @@ export const PetSprite: React.FC<PetSpriteProps> = ({
   size = 96,
   staticPreview = false,
   hitFlash = false,
+  drawGroundShadow = true,
 }) => {
   const uid = useId().replace(/:/g, '');
 
@@ -64,6 +67,7 @@ export const PetSprite: React.FC<PetSpriteProps> = ({
         size={size}
         staticPreview={staticPreview}
         hitFlash={hitFlash}
+        drawGroundShadow={drawGroundShadow}
       />
     );
   }
@@ -77,8 +81,10 @@ export const PetSprite: React.FC<PetSpriteProps> = ({
       ? 'anim-cast'
       : animState === 'hit'
       ? 'anim-hit'
-      : animState === 'dodge'
+      : animState === 'dodge' || animState === 'backhop'
       ? 'anim-dodge'
+      : animState === 'walk' || animState === 'run'
+      ? 'anim-idle'
       : animState === 'dead'
       ? 'opacity-40 grayscale'
       : 'anim-idle';

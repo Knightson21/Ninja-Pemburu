@@ -24,6 +24,7 @@ export interface PetVectorRigProps {
   staticPreview?: boolean;
   hitFlash?: boolean;
   silhouetteMode?: boolean;
+  drawGroundShadow?: boolean;
   className?: string;
 }
 
@@ -52,6 +53,7 @@ export const PetVectorRig: React.FC<PetVectorRigProps> = ({
   staticPreview = false,
   hitFlash = false,
   silhouetteMode = false,
+  drawGroundShadow = true,
   className = '',
 }) => {
   const profile = useMemo(
@@ -142,7 +144,7 @@ export const PetVectorRig: React.FC<PetVectorRigProps> = ({
         silhouetteMode: silhouetteRef.current,
         evolved,
         auraColor,
-        drawGroundShadow: true,
+        drawGroundShadow,
       });
     };
 
@@ -166,7 +168,7 @@ export const PetVectorRig: React.FC<PetVectorRigProps> = ({
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [mesh, size, staticPreview, evolved, auraColor, facing, hitFlash, silhouetteMode]);
+  }, [mesh, size, staticPreview, evolved, auraColor, facing, hitFlash, silhouetteMode, drawGroundShadow]);
 
   const filterCss =
     animState === 'hit'

@@ -683,6 +683,7 @@ export const ExpandedVillageMap = memo(
         y: 982,
         facing: 'right' as 'left' | 'right',
         moving: false,
+        anim: 'idle' as 'idle' | 'walk' | 'run',
         trail: [] as { x: number; y: number }[],
       });
 
@@ -691,6 +692,7 @@ export const ExpandedVillageMap = memo(
         pFacing: 'right' as 'left' | 'right',
         pMoving: false,
         petFacing: 'right' as 'left' | 'right',
+        petAnim: 'idle' as 'idle' | 'walk' | 'run',
         targetBuildingId: null as VillageBuildingId | null,
       });
       const lastEntityUiRef = useRef(entityUi);
@@ -1023,12 +1025,19 @@ export const ExpandedVillageMap = memo(
             if (pvx < -1) pet.facing = 'left';
             else if (pvx > 1) pet.facing = 'right';
             pet.moving = true;
+            // Smooth walk/run hysteresis so the pet trots casually nearby and gallops/soars when catching up
+            if (pet.anim === 'run') {
+              pet.anim = pDist < 90 ? 'walk' : 'run';
+            } else {
+              pet.anim = pDist > 135 ? 'run' : 'walk';
+            }
             petMoved = true;
             if (pet.trail.length > 3 && pDist < 22) {
               pet.trail.shift();
             }
           } else {
             pet.moving = false;
+            pet.anim = 'idle';
           }
 
           // Gentle auto-follow when walking zoomed in and not manually dragging/pinching
@@ -1113,12 +1122,14 @@ export const ExpandedVillageMap = memo(
             prevUi.pFacing !== p.facing ||
             prevUi.pMoving !== p.moving ||
             prevUi.petFacing !== pet.facing ||
+            prevUi.petAnim !== pet.anim ||
             prevUi.targetBuildingId !== p.pendingBuildingId
           ) {
             const nextUi = {
               pFacing: p.facing,
               pMoving: p.moving,
               petFacing: pet.facing,
+              petAnim: pet.anim,
               targetBuildingId: p.pendingBuildingId,
             };
             lastEntityUiRef.current = nextUi;
@@ -2132,7 +2143,7 @@ export const ExpandedVillageMap = memo(
                 evolved={activeOwnedPet.evolved}
                 enhanceLevel={getPetEnhanceLevel(activeOwnedPet)}
                 facing={entityUi.petFacing}
-                animState="idle"
+                animState={entityUi.petAnim}
                 size={72}
               />
             </div>

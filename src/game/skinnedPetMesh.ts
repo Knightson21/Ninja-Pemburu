@@ -7,7 +7,17 @@ import type { PetVisualType } from './types';
 
 export type PetLocomotionKind = 'quadruped' | 'avian' | 'heavy_quadruped' | 'feline' | 'biped_beast';
 
-export type PetRigAnimState = 'idle' | 'attack' | 'cast' | 'hit' | 'dodge' | 'win' | 'dead';
+export type PetRigAnimState =
+  | 'idle'
+  | 'walk'
+  | 'run'
+  | 'backhop'
+  | 'attack'
+  | 'cast'
+  | 'hit'
+  | 'dodge'
+  | 'win'
+  | 'dead';
 
 export interface PetBoneDef {
   id: string;
@@ -686,6 +696,7 @@ export function solvePetSkeletonPose(
   const isAvian = loco === 'avian';
   const isHeavy = loco === 'heavy_quadruped';
   const isFeline = loco === 'feline';
+  const isBiped = loco === 'biped_beast';
 
   // Root displacement & continuous local joint rotations (radians)
   let rootDx = 0;
@@ -695,7 +706,7 @@ export function solvePetSkeletonPose(
   const stretchX: Record<string, number> = {};
   const stretchY: Record<string, number> = {};
 
-  const breathFreq = isHeavy ? 2.1 : isAvian ? 4.4 : isFeline ? 3.2 : 2.9;
+  const breathFreq = isHeavy ? 2.1 : isAvian ? 4.4 : isFeline ? 3.2 : isBiped ? 3.4 : 2.9;
   const breath = Math.sin(timeSec * breathFreq);
   const breathCos = Math.cos(timeSec * breathFreq);
   const tailWaveA = Math.sin(timeSec * (isFeline ? 4.2 : 3.6));
@@ -713,53 +724,306 @@ export function solvePetSkeletonPose(
     rotDeg.wingNearOuter = 20;
     rotDeg.wingFar = 22;
     globalAlpha = 0.52;
+  } else if (animState === 'walk' || animState === 'run') {
+    const isRun = animState === 'run';
+    if (isAvian) {
+      // AVIAN (Taka, Buru, Karasu Biksu): Sweeping aerodynamic wingbeats + soaring lift
+      const freq = isRun ? 13.0 : 8.6;
+      const p = timeSec * freq;
+      const flap = Math.sin(p);
+      const flapLag = Math.sin(p - 0.78);
+      const downStroke = Math.max(0, -flap);
+
+      rootDx = isRun ? 7 + flap * 2.5 : 3 + flap * 1.4;
+      rootDy = (isRun ? -12 : -7) - flap * (isRun ? 9.5 : 6.2);
+
+      rotDeg.spineMid = (isRun ? 12 : 6) + flap * 4.5;
+      rotDeg.chest = (isRun ? 7 : 4) - flap * 3.8;
+      rotDeg.neck = -(isRun ? 8 : 4) + flap * 2.5;
+      rotDeg.head = -(isRun ? 10 : 6) - flap * 2.8;
+      rotDeg.spineBase = (isRun ? 6 : 3) + flapLag * 4;
+      rotDeg.tail1 = (isRun ? 14 : 8) + flapLag * 14;
+
+      const wingAmp = isRun ? 42 : 32;
+      rotDeg.wingNear = flap * wingAmp - (isRun ? 8 : 4);
+      rotDeg.wingNearOuter = flapLag * (wingAmp + 6);
+      rotDeg.wingFar = -flap * (wingAmp * 0.84) + (isRun ? 6 : 3);
+      rotDeg.wingFarOuter = -flapLag * (wingAmp * 0.9);
+      // Tuck talons cleanly under torso while soaring/diving
+      rotDeg.hindLegNear = (isRun ? 28 : 18) - downStroke * 10;
+
+      stretchX.chest = 1 + (isRun ? 0.05 : 0.025) + downStroke * 0.03;
+      stretchY.chest = 1 - downStroke * 0.025;
+    } else if (isHeavy) {
+      // HEAVY QUADRUPED (Genbu): Weighty armored march / charging stomp with shell sway
+      const freq = isRun ? 9.8 : 6.2;
+      const p = timeSec * freq;
+      const sA = Math.sin(p);
+      const sB = Math.sin(p + Math.PI);
+      const stomp = Math.abs(Math.cos(p));
+      const amp = isRun ? 1.38 : 1.0;
+
+      rootDx = isRun ? 6 + stomp * 2.5 : 2 + stomp * 1.2;
+      rootDy = -stomp * (isRun ? 5.2 : 3.0) + (isRun ? 1.5 : 0.6);
+
+      rotDeg.spineMid = (isRun ? 4 : 1.5) + sA * 3.4 * amp;
+      rotDeg.chest = sB * 3.0 * amp;
+      rotDeg.neck = (isRun ? 6 : 2.5) - sA * 2.5;
+      rotDeg.head = (isRun ? 5 : 2) + Math.sin(p * 2) * 2.8;
+      rotDeg.spineBase = -sA * 2.8 * amp;
+      rotDeg.tail1 = Math.sin(p - 0.6) * (isRun ? 12 : 8);
+
+      rotDeg.frontLegNear = sA * 22 * amp;
+      rotDeg.frontLegNearLower = Math.max(0, -sA) * 22 * amp - Math.max(0, sA) * 8;
+      rotDeg.frontLegFar = sB * 20 * amp;
+      rotDeg.hindLegNear = sB * 21 * amp;
+      rotDeg.hindLegNearLower = Math.max(0, -sB) * 20 * amp;
+
+      stretchX.spineMid = 1 + stomp * 0.028 * amp;
+      stretchY.spineMid = 1 - stomp * 0.022 * amp;
+    } else if (isFeline) {
+      // FELINE (Kuro): Low-slung stalking prowl -> coiled full-stretch panther sprint
+      const freq = isRun ? 14.8 : 9.2;
+      const p = timeSec * freq;
+      const sA = Math.sin(p);
+      const sB = Math.sin(p + (isRun ? 0.72 : Math.PI));
+      const bound = Math.sin(p * (isRun ? 1 : 2));
+      const amp = isRun ? 1.48 : 1.0;
+
+      rootDx = isRun ? 8 + Math.cos(p) * 3.5 : 2.5 + Math.cos(p) * 1.2;
+      rootDy = (isRun ? -4 : 2.5) - Math.abs(bound) * (isRun ? 7.8 : 3.2);
+
+      rotDeg.spineMid = (isRun ? 7 : 3) + Math.sin(p - 0.4) * (isRun ? 10 : 5);
+      rotDeg.chest = (isRun ? 6 : 2.5) - Math.sin(p) * (isRun ? 8 : 4.5);
+      rotDeg.neck = -(isRun ? 9 : 4) + Math.sin(p + 0.5) * 3.5;
+      rotDeg.head = -(isRun ? 6 : 3) - Math.sin(p) * 3;
+      rotDeg.spineBase = -Math.sin(p - 0.8) * (isRun ? 11 : 5);
+      // Expressive S-curve balancing whip tail
+      rotDeg.tail1 = (isRun ? -16 : -6) + Math.sin(p - 0.5) * (isRun ? 22 : 16);
+      rotDeg.tail2 = (isRun ? -18 : -8) + Math.sin(p - 1.35) * (isRun ? 28 : 20);
+
+      rotDeg.frontLegNear = sA * 29 * amp;
+      rotDeg.frontLegNearLower = Math.max(0, sA) * 26 * amp - Math.max(0, -sA) * 10;
+      rotDeg.frontLegFar = sB * 27 * amp;
+      rotDeg.hindLegNear = -sB * 30 * amp;
+      rotDeg.hindLegNearLower = Math.max(0, sB) * 26 * amp;
+
+      stretchX.chest = 1 + (isRun ? 0.065 : 0.025) + Math.cos(p) * (isRun ? 0.035 : 0.015);
+      stretchY.chest = 1 - (isRun ? 0.03 : 0.01);
+    } else if (isBiped) {
+      // BIPED BEAST (Mikan Tanuki, Miko Kitsune): Lively bouncy two-legged ninja hop-trot
+      const freq = isRun ? 14.2 : 10.2;
+      const p = timeSec * freq;
+      const sA = Math.sin(p);
+      const sB = Math.sin(p + Math.PI);
+      const hop = Math.abs(Math.sin(p));
+      const amp = isRun ? 1.36 : 1.0;
+
+      rootDx = isRun ? 6 + hop * 2.5 : 2 + hop * 1.4;
+      rootDy = -hop * (isRun ? 11.5 : 7.8);
+
+      rotDeg.spineMid = (isRun ? 10 : 5) + sA * 4.5 * amp;
+      rotDeg.chest = (isRun ? 6 : 3) - sA * 4.0 * amp;
+      rotDeg.head = -(isRun ? 7 : 3) + Math.sin(p * 2) * 3.8 + sA * 3;
+      rotDeg.tail1 = -(isRun ? 14 : 8) + Math.sin(p - 0.6) * (isRun ? 22 : 16);
+
+      // Counter-swinging front arms + bouncy alternating legs
+      rotDeg.frontLegNear = sB * 26 * amp - (isRun ? 12 : 4);
+      rotDeg.frontLegFar = sA * 24 * amp - (isRun ? 10 : 4);
+      rotDeg.hindLegNear = sA * 28 * amp;
+      rotDeg.hindLegFar = sB * 28 * amp;
+
+      stretchX.spineMid = 1 + (1 - hop) * 0.04;
+      stretchY.spineMid = 1 + hop * 0.055 - (1 - hop) * 0.03;
+    } else {
+      // QUADRUPED (Inumaru, Kitsune): Diagonal 4-leg trot (walk) / bounding gallop (run)
+      const freq = isRun ? 14.4 : 9.6;
+      const p = timeSec * freq;
+      const sA = Math.sin(p);
+      const sB = Math.sin(p + (isRun ? 0.78 : Math.PI));
+      const sHindNear = Math.sin(p + (isRun ? Math.PI : Math.PI));
+      const sHindFar = Math.sin(p + (isRun ? Math.PI + 0.78 : 0));
+      const bounce = isRun ? Math.abs(Math.sin(p)) : Math.abs(Math.sin(p));
+      const amp = isRun ? 1.42 : 1.0;
+
+      rootDx = isRun ? 7 + Math.cos(p) * 3 : 2 + Math.cos(p) * 1.2;
+      rootDy = -bounce * (isRun ? 9.5 : 5.4);
+
+      rotDeg.spineMid = (isRun ? 6 : 2.5) + Math.sin(p - 0.35) * (isRun ? 9 : 4.5);
+      rotDeg.chest = (isRun ? 5 : 2) - Math.sin(p) * (isRun ? 7 : 3.8);
+      rotDeg.neck = -(isRun ? 7 : 3) + Math.sin(p + 0.4) * 4;
+      rotDeg.head = -(isRun ? 5 : 2) - Math.sin(p) * 3.5;
+      rotDeg.spineBase = -Math.sin(p - 0.75) * (isRun ? 9 : 4.5);
+      // Streaming tail whip wave
+      rotDeg.tail1 = -(isRun ? 16 : 8) + Math.sin(p - 0.5) * (isRun ? 20 : 15);
+      rotDeg.tail2 = -(isRun ? 20 : 10) + Math.sin(p - 1.25) * (isRun ? 26 : 19);
+
+      rotDeg.frontLegNear = sA * 27 * amp;
+      rotDeg.frontLegNearLower = Math.max(0, sA) * 26 * amp - Math.max(0, -sA) * 10;
+      rotDeg.frontLegFar = sB * 25 * amp;
+      rotDeg.frontLegFarLower = Math.max(0, sB) * 24 * amp - Math.max(0, -sB) * 10;
+      rotDeg.hindLegNear = sHindNear * 28 * amp;
+      rotDeg.hindLegNearLower = Math.max(0, -sHindNear) * 24 * amp;
+      rotDeg.hindLegFar = sHindFar * 26 * amp;
+      rotDeg.hindLegFarLower = Math.max(0, -sHindFar) * 22 * amp;
+
+      stretchX.chest = 1 + (isRun ? 0.055 : 0.025) + Math.cos(p) * 0.025;
+      stretchY.chest = 1 - bounce * (isRun ? 0.03 : 0.015);
+    }
+  } else if (animState === 'backhop') {
+    // Crisp aerial parabolic retreat pose tailored by pet locomotion
+    const p = Math.min(1, actionElapsedSec / 0.32);
+    const arc = Math.sin(p * Math.PI);
+    if (isAvian) {
+      // Air-brake wing flare back-swoop
+      rootDx = -arc * 10;
+      rootDy = -arc * 12;
+      rotDeg.spineMid = -16 * arc;
+      rotDeg.chest = -12 * arc;
+      rotDeg.head = 10 * arc;
+      rotDeg.tail1 = 22 * arc;
+      rotDeg.wingNear = -36 * arc;
+      rotDeg.wingNearOuter = -28 * arc;
+      rotDeg.wingFar = 30 * arc;
+      rotDeg.wingFarOuter = 24 * arc;
+      rotDeg.hindLegNear = -18 * arc;
+    } else if (isHeavy) {
+      rootDx = -arc * 8;
+      rootDy = -arc * 6;
+      rotDeg.spineMid = -8 * arc;
+      rotDeg.head = 6 * arc;
+      rotDeg.frontLegNear = 18 * arc;
+      rotDeg.hindLegNear = -16 * arc;
+    } else {
+      rootDx = -arc * 12;
+      rootDy = -arc * 11;
+      rotDeg.spineMid = -13 * arc;
+      rotDeg.chest = -8 * arc;
+      rotDeg.head = 12 * arc;
+      rotDeg.tail1 = -24 * arc;
+      rotDeg.tail2 = -20 * arc;
+      rotDeg.frontLegNear = 28 * arc;
+      rotDeg.frontLegNearLower = -24 * arc;
+      rotDeg.frontLegFar = 22 * arc;
+      rotDeg.hindLegNear = -26 * arc;
+      rotDeg.hindLegNearLower = 22 * arc;
+      rotDeg.hindLegFar = -20 * arc;
+    }
   } else if (animState === 'attack') {
-    // 0.65s looping/one-shot punchy beast pounce: coil -> lunge -> snap -> recover
+    // 0.65s punchy species-tuned attack strike: coil -> explosive strike -> follow-through
     const cycle = (actionElapsedSec % 0.68) / 0.68;
     const coil = cycle < 0.28 ? Math.sin((cycle / 0.28) * Math.PI) : 0;
     const lunge = cycle >= 0.24 && cycle < 0.72 ? Math.sin(((cycle - 0.24) / 0.48) * Math.PI) : 0;
 
-    rootDx = -coil * 14 + lunge * 28;
-    rootDy = coil * 7 - lunge * (isAvian ? 14 : 9);
+    if (isAvian) {
+      // Avian power-dive slash: fold wings tightly -> explosive forward wing & talon cleave!
+      rootDx = -coil * 12 + lunge * 30;
+      rootDy = -coil * 14 + lunge * 6;
+      rotDeg.spineMid = -coil * 14 + lunge * 20;
+      rotDeg.chest = -coil * 10 + lunge * 16;
+      rotDeg.neck = -coil * 6 + lunge * 14;
+      rotDeg.head = -coil * 6 + lunge * 16;
+      rotDeg.tail1 = -coil * 14 + lunge * 24;
+      rotDeg.wingNear = -coil * 42 + lunge * 48;
+      rotDeg.wingNearOuter = -coil * 36 + lunge * 42;
+      rotDeg.wingFar = coil * 34 - lunge * 40;
+      rotDeg.wingFarOuter = coil * 28 - lunge * 32;
+      rotDeg.hindLegNear = coil * 22 - lunge * 38;
+      stretchX.chest = 1 + lunge * 0.1;
+    } else if (isHeavy) {
+      // Armored Genbu shell-ram: lower head & brace -> thunderous shell/head bash!
+      rootDx = -coil * 10 + lunge * 24;
+      rootDy = coil * 6 - lunge * 4;
+      rotDeg.spineMid = -coil * 7 + lunge * 14;
+      rotDeg.chest = -coil * 5 + lunge * 12;
+      rotDeg.neck = -coil * 4 + lunge * 16;
+      rotDeg.head = -coil * 6 + lunge * 18;
+      rotDeg.frontLegNear = coil * 24 - lunge * 30;
+      rotDeg.frontLegFar = coil * 18 - lunge * 24;
+      rotDeg.hindLegNear = -coil * 20 + lunge * 26;
+      stretchX.spineMid = 1 - coil * 0.05 + lunge * 0.09;
+      stretchY.spineMid = 1 + coil * 0.05 - lunge * 0.06;
+    } else if (isBiped) {
+      // Biped beast energetic spring-leap strike with swinging arms!
+      rootDx = -coil * 12 + lunge * 26;
+      rootDy = coil * 8 - lunge * 14;
+      rotDeg.spineMid = -coil * 12 + lunge * 18;
+      rotDeg.chest = -coil * 10 + lunge * 14;
+      rotDeg.head = -coil * 8 + lunge * 12;
+      rotDeg.tail1 = -coil * 18 - lunge * 24;
+      rotDeg.frontLegNear = coil * 34 - lunge * 48;
+      rotDeg.frontLegFar = -coil * 24 + lunge * 32;
+      rotDeg.hindLegNear = -coil * 22 + lunge * 28;
+      rotDeg.hindLegFar = coil * 18 - lunge * 24;
+      stretchX.chest = 1 + lunge * 0.07;
+      stretchY.spineMid = 1 - coil * 0.06 + lunge * 0.06;
+    } else {
+      // Quadruped (Inumaru/Kitsune) & Feline (Kuro) razor fang/claw pounce
+      const fBoost = isFeline ? 1.18 : 1.0;
+      rootDx = -coil * 14 * fBoost + lunge * 30 * fBoost;
+      rootDy = coil * 7 - lunge * (isFeline ? 11 : 9);
 
-    rotDeg.spineMid = -coil * 10 + lunge * 11;
-    rotDeg.chest = -coil * 8 + lunge * 10;
-    rotDeg.neck = -coil * 6 + lunge * 12;
-    rotDeg.head = -coil * 5 + lunge * 14;
-    rotDeg.spineBase = coil * 8 - lunge * 10;
-    rotDeg.tail1 = -coil * 16 - lunge * 22;
-    rotDeg.tail2 = -coil * 18 - lunge * 26;
+      rotDeg.spineMid = -coil * 10 * fBoost + lunge * 12 * fBoost;
+      rotDeg.chest = -coil * 8 + lunge * 11 * fBoost;
+      rotDeg.neck = -coil * 6 + lunge * 13;
+      rotDeg.head = -coil * 5 + lunge * 15;
+      rotDeg.spineBase = coil * 8 - lunge * 11;
+      rotDeg.tail1 = -coil * 16 - lunge * 24;
+      rotDeg.tail2 = -coil * 20 - lunge * 28;
 
-    rotDeg.frontLegNear = coil * 22 - lunge * 36;
-    rotDeg.frontLegNearLower = -coil * 18 + lunge * 18;
-    rotDeg.frontLegFar = coil * 18 - lunge * 28;
-    rotDeg.hindLegNear = -coil * 16 + lunge * 26;
-    rotDeg.hindLegNearLower = coil * 16 - lunge * 16;
+      rotDeg.frontLegNear = coil * 24 - lunge * 40 * fBoost;
+      rotDeg.frontLegNearLower = -coil * 18 + lunge * 20;
+      rotDeg.frontLegFar = coil * 18 - lunge * 30;
+      rotDeg.hindLegNear = -coil * 18 + lunge * 28;
+      rotDeg.hindLegNearLower = coil * 16 - lunge * 18;
 
-    // Wing power-dive / slash for avian pets
-    rotDeg.wingNear = -coil * 26 + lunge * 34;
-    rotDeg.wingNearOuter = -coil * 20 + lunge * 26;
-    rotDeg.wingFar = coil * 20 - lunge * 28;
-    rotDeg.wingFarOuter = coil * 16 - lunge * 22;
-
-    stretchX.chest = 1 + lunge * 0.08;
-    stretchY.chest = 1 - lunge * 0.04;
+      stretchX.chest = 1 + lunge * 0.09;
+      stretchY.chest = 1 - lunge * 0.04;
+    }
   } else if (animState === 'cast') {
-    const pulse = Math.sin(timeSec * 8.5);
-    const swell = 0.5 + 0.5 * Math.sin(Math.min(1, actionElapsedSec / 0.35) * Math.PI * 0.5);
+    const pulse = Math.sin(timeSec * 9.2);
+    const swell = 0.5 + 0.5 * Math.sin(Math.min(1, actionElapsedSec / 0.34) * Math.PI * 0.5);
 
-    rootDy = -(isAvian ? 13 : 8) * swell + pulse * 2.5;
-    rotDeg.spineMid = -11 * swell + pulse * 2.2;
-    rotDeg.chest = -10 * swell + pulse * 2.4;
-    rotDeg.neck = -12 * swell;
-    rotDeg.head = -14 * swell + pulse * 3;
-    rotDeg.tail1 = -20 * swell + tailWaveA * 14;
-    rotDeg.tail2 = -22 * swell + tailWaveB * 18;
-    rotDeg.frontLegNear = -22 * swell + pulse * 6;
-    rotDeg.frontLegFar = -16 * swell - pulse * 5;
-    rotDeg.wingNear = -22 * swell + pulse * 14;
-    rotDeg.wingNearOuter = -18 * swell + pulse * 12;
-    rotDeg.wingFar = 18 * swell - pulse * 12;
+    if (isAvian) {
+      rootDy = -16 * swell + pulse * 3.5;
+      rotDeg.spineMid = -12 * swell + pulse * 2.5;
+      rotDeg.chest = -10 * swell + pulse * 2.8;
+      rotDeg.neck = -14 * swell;
+      rotDeg.head = -16 * swell + pulse * 3.5;
+      rotDeg.tail1 = 18 * swell + pulse * 10;
+      rotDeg.wingNear = -32 * swell + pulse * 18;
+      rotDeg.wingNearOuter = -26 * swell + pulse * 16;
+      rotDeg.wingFar = 28 * swell - pulse * 16;
+      rotDeg.wingFarOuter = 22 * swell - pulse * 14;
+    } else if (isHeavy) {
+      rootDy = -4 * swell + pulse * 1.6;
+      rotDeg.spineMid = -8 * swell + pulse * 2.0;
+      rotDeg.chest = -10 * swell;
+      rotDeg.neck = -16 * swell;
+      rotDeg.head = -18 * swell + pulse * 3.2;
+      rotDeg.frontLegNear = -16 * swell;
+      rotDeg.frontLegFar = -12 * swell;
+      stretchX.spineMid = 1.07 + pulse * 0.03;
+      stretchY.spineMid = 1.05 - pulse * 0.02;
+    } else if (isBiped) {
+      rootDy = -10 * swell + pulse * 3.0;
+      rotDeg.spineMid = -10 * swell + pulse * 2.5;
+      rotDeg.chest = -8 * swell;
+      rotDeg.head = -12 * swell + pulse * 3.5;
+      rotDeg.frontLegNear = -38 * swell + pulse * 12;
+      rotDeg.frontLegFar = 34 * swell - pulse * 12;
+      rotDeg.tail1 = -22 * swell + tailWaveA * 18;
+    } else {
+      rootDy = -9 * swell + pulse * 2.6;
+      rotDeg.spineMid = -12 * swell + pulse * 2.2;
+      rotDeg.chest = -11 * swell + pulse * 2.5;
+      rotDeg.neck = -14 * swell;
+      rotDeg.head = -16 * swell + pulse * 3.2;
+      rotDeg.tail1 = -22 * swell + tailWaveA * 16;
+      rotDeg.tail2 = -26 * swell + tailWaveB * 20;
+      rotDeg.frontLegNear = -24 * swell + pulse * 6;
+      rotDeg.frontLegFar = -18 * swell - pulse * 5;
+    }
     stretchX.chest = 1.07 + pulse * 0.03;
     stretchY.chest = 1.06 - pulse * 0.02;
   } else if (animState === 'hit') {
@@ -810,6 +1074,16 @@ export function solvePetSkeletonPose(
       rotDeg.wingFarOuter = -flapLag * 20;
       rotDeg.hindLegNear = -flap * 9;
       stretchY.chest = 1 + breath * 0.03;
+    } else if (isBiped) {
+      rootDy = breath * 2.8;
+      rotDeg.spineMid = breath * 2.4;
+      rotDeg.chest = -breath * 2.8;
+      rotDeg.head = -breath * 3.4 + Math.sin(timeSec * 1.7) * 4.0;
+      rotDeg.tail1 = tailWaveA * 14;
+      rotDeg.frontLegNear = -breath * 4.2;
+      rotDeg.frontLegFar = breath * 3.6;
+      stretchX.chest = 1 + breath * 0.03;
+      stretchY.chest = 1 - breath * 0.02;
     } else {
       const amp = isHeavy ? 0.65 : isFeline ? 1.15 : 1.0;
       rootDy = breath * (isHeavy ? 1.8 : 2.6);

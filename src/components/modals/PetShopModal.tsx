@@ -21,7 +21,7 @@ interface PetShopModalProps {
   onClose: () => void;
 }
 
-type PetPreviewPose = 'idle' | 'attack' | 'cast';
+type PetPreviewPose = 'idle' | 'walk' | 'attack' | 'cast';
 
 export const PetShopModal: React.FC<PetShopModalProps> = ({
   profile,
@@ -453,10 +453,11 @@ export const PetShopModal: React.FC<PetShopModalProps> = ({
 
                   {/* Interactive Pose & Evolution Preview Controls */}
                   <div className="w-full space-y-1.5">
-                    <div className="grid grid-cols-3 gap-1 rounded-md border border-[#334155] bg-[#54341C] p-0.5">
+                    <div className="grid grid-cols-4 gap-1 rounded-md border border-[#334155] bg-[#54341C] p-0.5">
                       {(
                         [
                           { id: 'idle', label: 'Siaga' },
+                          { id: 'walk', label: 'Jalan' },
                           { id: 'attack', label: 'Serang' },
                           { id: 'cast', label: 'Jurus' },
                         ] as { id: PetPreviewPose; label: string }[]

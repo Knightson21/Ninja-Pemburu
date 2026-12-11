@@ -39,6 +39,13 @@ import {
 } from '../../game/finalRagdollState';
 import { getJutsuChoreography } from '../../game/jutsuChoreography';
 import {
+  getPetBasicAttackVerb,
+  isPetMeleeDelivery,
+  resolvePetSkillChoreography,
+  type PetSkillChoreographyDef,
+} from '../../game/petSkillChoreography';
+import { resolvePetRigProfile, type PetRigAnimState } from '../../game/skinnedPetMesh';
+import {
   MONSTER_DESIGN_DNA,
   evaluateBrokenOrganPenalty,
   isJutsuTelegraphCandidate,
@@ -70,6 +77,7 @@ import type {
   MonsterPartSlot,
   NinjaProfile,
   PetSkillDef,
+  PetSpeciesDef,
   StatusEffectType,
   VfxEvent,
 } from '../../game/types';
@@ -471,6 +479,61 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     [schedule, speed]
   );
 
+  const triggerPetSkillCutIn = useCallback(
+    (
+      petUnit: BattleUnit,
+      species: PetSpeciesDef | null,
+      skill: PetSkillDef,
+      choreo: PetSkillChoreographyDef
+    ) => {
+      if (effectiveQuality === 'nonaktif' || prefersReducedMotion) return;
+      const id = `pet_cutin_${Date.now()}_${Math.random()}`;
+      const cutInElem =
+        choreo.visualCategory === 'taijutsu' ||
+        choreo.visualCategory === 'bloodline' ||
+        choreo.visualCategory === 'genjutsu'
+          ? petUnit.element
+          : choreo.visualCategory;
+
+      const payload: JutsuCutInPayload = {
+        id,
+        casterName: petUnit.name,
+        jutsuName: skill.name,
+        subtitle: choreo.subtitle,
+        element: cutInElem,
+        side: petUnit.side,
+        isUltimate: choreo.isEvolutionUltimate,
+        petVisual: species
+          ? {
+              petId: species.id,
+              visualType: species.visualType,
+              spriteImageUrl: species.spriteImageUrl,
+              primaryColor: species.primaryColor,
+              accentColor: species.accentColor,
+              evolved: petUnit.petEvolved,
+              enhanceLevel: petUnit.petEnhanceLevel ?? 0,
+            }
+          : undefined,
+      };
+      setCutIn(payload);
+      setCameraFocus({ active: true, side: petUnit.side, element: cutInElem });
+      const bannerMs = choreo.isEvolutionUltimate
+        ? speed === 2
+          ? 520
+          : 780
+        : speed === 2
+        ? 420
+        : 640;
+      schedule(() => {
+        setCutIn((curr) => (curr?.id === id ? null : curr));
+      }, bannerMs);
+      schedule(() => {
+        setCameraFocus((curr) => ({ ...curr, active: false }));
+      }, bannerMs + (speed === 2 ? 90 : 160));
+    },
+    [effectiveQuality, prefersReducedMotion, schedule, speed]
+  );
+
   const setAnim = useCallback(
     (uid: string, anim: BattleUnit['animState'], durationMs = 740) => {
       setUnits((prev) =>
@@ -589,25 +652,48 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
       const stop = computeMeleeStopOffset(actor.uid, targetUid, actor.side);
 
-      // Enemy Sprite & Pet Forward Lunge-Dash + Back-Hop Return
+      // Enemy Sprite & Pet Forward Lunge-Dash + Species-Tailored Parabolic Back-Hop Return
       if (!isShinobi) {
-        const lungeX = Math.round(stop.x * 0.78);
-        const lungeY = Math.round(stop.y * 0.72);
+        const isPetActor = actor.kind === 'pet';
+        const petSpec =
+          isPetActor && actor.petSpeciesId ? PET_BY_ID[actor.petSpeciesId] ?? null : null;
+        const petLoco = petSpec
+          ? resolvePetRigProfile(petSpec.id, petSpec.visualType, petSpec.spriteImageUrl).locomotion
+          : 'quadruped';
+        const isAvianPet = isPetActor && petLoco === 'avian';
+        const isHeavyPet = isPetActor && petLoco === 'heavy_quadruped';
+
+        const reachFactor = isPetActor ? 0.92 : 0.78;
+        const lungeX = Math.round(stop.x * reachFactor);
+        const lungeY = Math.round(stop.y * (isPetActor ? 0.84 : 0.72));
+        const windupX = isAvianPet ? -18 * dir : isHeavyPet ? -10 * dir : -16 * dir;
+        const windupY = isAvianPet ? -28 : isHeavyPet ? 2 : 3;
+        const hopApexLift = isAvianPet ? 52 : isHeavyPet ? 18 : 38;
+
         const tWindup = speed === 2 ? 55 : 95;
-        const tDash = speed === 2 ? 155 : 265;
-        const tStrike = speed === 2 ? 220 : 380;
-        const tHopUp = speed === 2 ? 85 : 140;
-        const tHopDown = speed === 2 ? 85 : 140;
+        const tDash = speed === 2 ? (isHeavyPet ? 175 : 155) : isHeavyPet ? 290 : 255;
+        const tStrike = speed === 2 ? 225 : 390;
+        const tHopUp = speed === 2 ? 85 : 145;
+        const tHopDown = speed === 2 ? 85 : 145;
 
         setDashState((prev) => ({
           ...prev,
-          [actor.uid]: { x: -14 * dir, y: 0, durationMs: tWindup },
+          [actor.uid]: { x: windupX, y: windupY, durationMs: tWindup },
         }));
         schedule(() => {
           setAnim(actor.uid, 'run');
           setDashState((prev) => ({
             ...prev,
-            [actor.uid]: { x: lungeX, y: lungeY, durationMs: tDash },
+            [actor.uid]: {
+              x: lungeX,
+              y: lungeY,
+              durationMs: tDash,
+              easing: isAvianPet
+                ? 'cubic-bezier(0.32, 0.08, 0.24, 1)'
+                : isHeavyPet
+                ? 'cubic-bezier(0.42, 0, 0.25, 1)'
+                : 'cubic-bezier(0.22, 1, 0.36, 1)',
+            },
           }));
           pixiBattleRef.current?.emitNinjaDashDust({ fromSide: actor.side, element: actor.element });
         }, tWindup);
@@ -629,7 +715,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             ...prev,
             [actor.uid]: {
               x: Math.round(lungeX * 0.48),
-              y: Math.round(lungeY * 0.48 - 32),
+              y: Math.round(lungeY * 0.48 - hopApexLift),
               durationMs: tHopUp,
               easing: 'cubic-bezier(0.22, 0.85, 0.36, 1)',
             },
@@ -1357,8 +1443,18 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               spawnFloat(actor.uid, `+${stealAmt} HP`, 'heal');
             }
 
+            const basicAttackVerb =
+              actor.kind === 'pet'
+                ? getPetBasicAttackVerb(
+                    resolvePetRigProfile(
+                      actor.petSpeciesId,
+                      actor.petSpeciesId ? PET_BY_ID[actor.petSpeciesId]?.visualType : undefined,
+                      actor.petSpeciesId ? PET_BY_ID[actor.petSpeciesId]?.spriteImageUrl : undefined
+                    ).locomotion
+                  )
+                : 'menebas';
             addLog(
-              `${actor.name} menebas ${target.name} sebesar ${dmg} kerusakan${isCrit ? ' (Kritis!)' : ''}.`
+              `${actor.name} ${basicAttackVerb} ${target.name} sebesar ${dmg} kerusakan${isCrit ? ' (Kritis!)' : ''}.`
             );
             const targetAfterHit = nextUnits.find((u) => u.uid === target.uid);
             setComboMap((prev) => ({
@@ -1894,10 +1990,22 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const performPetSkill = useCallback(
     (petUnit: BattleUnit, skill: PetSkillDef) => {
       setBusy(true);
-      setAnim(petUnit.uid, skill.damageMultiplier > 0 ? 'attack' : 'cast', 400);
-      soundFx.playJutsu(petUnit.element);
+      const species = petUnit.petSpeciesId ? PET_BY_ID[petUnit.petSpeciesId] ?? null : null;
+      const choreo = resolvePetSkillChoreography(skill, species);
+      const allowStageMotion = effectiveQuality !== 'nonaktif' && !prefersReducedMotion;
 
-      schedule(() => {
+      triggerPetSkillCutIn(petUnit, species, skill, choreo);
+      soundFx.playJutsu(petUnit.element);
+      if (choreo.triggerLightningSky) {
+        backdropRef.current?.triggerLightningSky();
+      }
+
+      const snapshot = unitsRef.current;
+      const aliveEnemies = snapshot.filter((u) => u.side === 'musuh' && u.hp > 0);
+      const primaryEnemy =
+        aliveEnemies.find((e) => e.uid === selectedTargetUid) ?? aliveEnemies[0];
+
+      const applyPetSkillResolution = () => {
         let nextUnits = unitsRef.current.map((u) =>
           u.uid === petUnit.uid
             ? { ...u, cooldowns: { ...u.cooldowns, [skill.id]: skill.cooldown } }
@@ -1908,6 +2016,11 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           const owner = nextUnits.find((u) => u.uid === 'player' && u.hp > 0);
           if (owner) {
             soundFx.playHeal();
+            if (skill.healPercent) {
+              pixiBattleRef.current?.emitHealAura({ side: 'pemain' });
+            } else {
+              pixiBattleRef.current?.emitChargeAura({ side: 'pemain', element: petUnit.element });
+            }
             nextUnits = nextUnits.map((u) => {
               if (u.uid !== owner.uid) return u;
               let newHp = u.hp;
@@ -1926,10 +2039,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 );
                 spawnFloat(u.uid, STATUS_LABELS[skill.effect.type].name, 'status');
               }
-              spawnVfx(u.uid, 'heal');
+              spawnVfx(u.uid, 'heal', undefined, petUnit.side, choreo.mappedJutsuVisualId);
               return { ...u, hp: newHp, statuses: newStatuses };
             });
-            addLog(`Pet ${petUnit.name} menggunakan ${skill.name} untuk membantu ${owner.name}!`);
+            addLog(`Pet ${petUnit.name} ${choreo.actionVerb} dengan ${skill.name} untuk ${owner.name}!`);
           }
         } else {
           const enemies = nextUnits.filter((u) => u.side === 'musuh' && u.hp > 0);
@@ -1941,25 +2054,74 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               : preferredTarget
               ? [preferredTarget]
               : [];
+
           let totalDmg = 0;
+          let anyCrit = false;
+          let burstFired = false;
+          const isAoe = skill.target === 'semua_musuh';
+          const isMeleeSkill = isPetMeleeDelivery(choreo.delivery);
+          const impactTheme: SakugaThemeColor =
+            choreo.visualCategory === 'taijutsu' ? 'emas' : choreo.visualCategory;
 
           nextUnits = nextUnits.map((u) => {
             if (!targets.some((t) => t.uid === u.uid)) return u;
-            const dmg = Math.max(
-              8,
-              Math.round(
-                (petUnit.attack * skill.damageMultiplier - u.defense * 0.3) *
-                  getDamageTakenMultiplier(u) *
-                  (0.92 + Math.random() * 0.16)
-              )
-            );
+
+            const isCrit =
+              skill.damageMultiplier > 0 &&
+              Math.random() * 100 < petUnit.critChance + (choreo.isEvolutionUltimate ? 10 : 4);
+            if (isCrit) anyCrit = true;
+
+            const elemMult = getElementalMultiplier(petUnit.element, u.element);
+            const raw = Math.max(10, petUnit.attack * skill.damageMultiplier - u.defense * 0.3);
+            const dmg =
+              skill.damageMultiplier > 0
+                ? Math.max(
+                    8,
+                    Math.round(
+                      raw *
+                        elemMult *
+                        (isCrit ? 1.5 : 1) *
+                        getDamageTakenMultiplier(u) *
+                        (0.92 + Math.random() * 0.16)
+                    )
+                  )
+                : 0;
             totalDmg += dmg;
-            spawnVfx(u.uid, petUnit.element);
-            setAnim(u.uid, 'hit', 340);
-            spawnFloat(u.uid, `-${dmg}`, 'damage');
+
+            if (!burstFired) {
+              burstFired = true;
+              pixiBattleRef.current?.emitElementalBurst({
+                fromSide: petUnit.side,
+                category: choreo.visualCategory,
+                element: petUnit.element,
+                isAoe,
+                isCrit,
+              });
+              if (isMeleeSkill) {
+                pixiBattleRef.current?.emitSlashTrail({
+                  fromSide: petUnit.side,
+                  element: petUnit.element,
+                  isCrit,
+                });
+              }
+            }
+
+            triggerHitRecoil(u.uid, u.side);
+            spawnVfx(u.uid, choreo.visualCategory, undefined, petUnit.side, choreo.mappedJutsuVisualId);
+            setAnim(u.uid, 'hit', speed === 2 ? 290 : 480);
+            if (dmg > 0) {
+              spawnFloat(
+                u.uid,
+                isCrit ? `KRITIS! -${dmg}` : `-${dmg}`,
+                isCrit ? 'crit' : 'damage'
+              );
+            }
 
             let newStatuses = u.statuses;
             const newHp = Math.max(0, u.hp - dmg);
+            if (isMissionBattle && u.hp > 0 && newHp <= 0 && u.side === 'musuh') {
+              soundFx.playMissionEnemyKo();
+            }
             if (newHp > 0 && skill.effect && Math.random() <= skill.effect.chance) {
               newStatuses = applyOrRefreshStatus(
                 newStatuses,
@@ -1972,10 +2134,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             const partUpdate = resolveMonsterPartAndPhase(
               u,
               dmg,
-              skill.target === 'semua_musuh',
+              isAoe,
               newHp,
               newStatuses,
-              false
+              isCrit
             );
             return {
               ...u,
@@ -1987,20 +2149,145 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               lastDestroyedPartSlot: partUpdate.lastDestroyedPartSlot,
               lastDestroyedPartName: partUpdate.lastDestroyedPartName,
               finalRagdoll: partUpdate.finalRagdoll,
+              activeTelegraph: partUpdate.nextTelegraph,
               animState:
                 newHp <= 0 ? 'dead' : partUpdate.stunnedByBreak ? 'stunned' : 'hit',
             };
           });
 
-          addLog(`Pet ${petUnit.name} melancarkan ${skill.name}! (-${totalDmg} HP)`);
+          if (anyCrit) {
+            if (isMissionBattle) soundFx.playMissionCrit();
+            else soundFx.playCrit();
+            triggerShake('kuat');
+            triggerImpactFrame(impactTheme, `KRITIS · ${skill.name.toUpperCase()}`);
+          } else if (choreo.isEvolutionUltimate) {
+            if (isMissionBattle) soundFx.playMissionImpact();
+            triggerShake('kuat');
+            triggerImpactFrame(impactTheme, choreo.impactLabel ?? skill.name.toUpperCase());
+          } else {
+            if (isMissionBattle && totalDmg > 0) soundFx.playMissionImpact();
+            triggerShake(choreo.shakeLevel);
+          }
+
+          addLog(
+            totalDmg > 0
+              ? `Pet ${petUnit.name} ${choreo.actionVerb} dengan ${skill.name}! (-${totalDmg} HP${anyCrit ? ', Kritis!' : ''})`
+              : `Pet ${petUnit.name} ${choreo.actionVerb} dengan ${skill.name}!`
+          );
         }
 
         unitsRef.current = nextUnits;
         setUnits(nextUnits);
-        schedule(() => advanceTurn(nextUnits), speed === 2 ? 220 : 420);
-      }, speed === 2 ? 180 : 320);
+      };
+
+      // Dispatch species- and skill-specific choreography!
+      if (!allowStageMotion) {
+        setAnim(
+          petUnit.uid,
+          choreo.delivery === 'support_aura' ? 'cast' : 'attack',
+          speed === 2 ? 320 : 540
+        );
+        schedule(() => {
+          applyPetSkillResolution();
+          schedule(() => advanceTurn(unitsRef.current), speed === 2 ? 220 : 400);
+        }, speed === 2 ? 180 : 310);
+        return;
+      }
+
+      if (choreo.delivery === 'support_aura') {
+        const sealMs = speed === 2 ? 230 : 390;
+        setAnim(petUnit.uid, 'cast', sealMs + 340);
+        spawnStageProjectile({
+          kind: 'cast_seal',
+          fromSide: petUnit.side,
+          category: choreo.visualCategory,
+          jutsuId: choreo.mappedJutsuVisualId,
+          durationMs: sealMs + 90,
+        });
+        schedule(() => {
+          applyPetSkillResolution();
+          schedule(() => advanceTurn(unitsRef.current), speed === 2 ? 250 : 430);
+        }, sealMs);
+        return;
+      }
+
+      if (isPetMeleeDelivery(choreo.delivery)) {
+        const bannerBeatMs = speed === 2 ? 75 : 130;
+        schedule(() => {
+          runMeleeDashChoreography(
+            petUnit,
+            primaryEnemy?.uid,
+            applyPetSkillResolution,
+            () => advanceTurn(unitsRef.current),
+            'attack',
+            false
+          );
+        }, bannerBeatMs);
+        return;
+      }
+
+      // Ranged Elemental Projectile / Sky Strike / Ground Eruption / Illusion
+      const sealMs = speed === 2 ? 160 : 270;
+      const stageMs =
+        choreo.delivery === 'illusion'
+          ? speed === 2
+            ? 360
+            : 580
+          : speed === 2
+          ? 280
+          : 470;
+      const stageKind: StageProjectileEvent['kind'] =
+        choreo.delivery === 'illusion'
+          ? 'genjutsu_illusion'
+          : choreo.delivery === 'sky_strike'
+          ? 'sky_strike'
+          : choreo.delivery === 'ground_eruption'
+          ? 'ground_eruption'
+          : 'projectile';
+
+      setAnim(petUnit.uid, 'cast', sealMs + stageMs + 120);
+      spawnStageProjectile({
+        kind: 'cast_seal',
+        fromSide: petUnit.side,
+        category: choreo.visualCategory,
+        jutsuId: choreo.mappedJutsuVisualId,
+        durationMs: sealMs + 100,
+      });
+      schedule(() => {
+        spawnStageProjectile({
+          kind: stageKind,
+          fromSide: petUnit.side,
+          category: choreo.visualCategory,
+          jutsuId: choreo.mappedJutsuVisualId,
+          durationMs: stageMs,
+          isAoe: skill.target === 'semua_musuh',
+        });
+        schedule(() => {
+          applyPetSkillResolution();
+          schedule(() => advanceTurn(unitsRef.current), speed === 2 ? 250 : 450);
+        }, Math.round(stageMs * 0.78));
+      }, sealMs);
     },
-    [addLog, advanceTurn, resolveMonsterPartAndPhase, schedule, setAnim, spawnFloat, spawnVfx, speed]
+    [
+      addLog,
+      advanceTurn,
+      effectiveQuality,
+      isMissionBattle,
+      prefersReducedMotion,
+      resolveMonsterPartAndPhase,
+      runMeleeDashChoreography,
+      schedule,
+      selectedTargetUid,
+      setAnim,
+      spawnFloat,
+      spawnStageProjectile,
+      spawnVfx,
+      speed,
+      triggerHitRecoil,
+      triggerImpactFrame,
+      triggerPetSkillCutIn,
+      triggerShake,
+    ]
   );
 
   const performUseItem = (itemId: string) => {
@@ -2398,6 +2685,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           resolvedRigAnim === 'walk'
         ? 'idle'
         : resolvedRigAnim;
+    const petRigAnim: PetRigAnimState =
+      resolvedRigAnim === 'run' || resolvedRigAnim === 'walk' || resolvedRigAnim === 'backhop'
+        ? resolvedRigAnim
+        : legacySpriteAnim;
     const enemySheetAnim =
       resolvedRigAnim === 'guard_seal' || resolvedRigAnim === 'sky_summon'
         ? 'cast'
@@ -2517,7 +2808,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 evolved={u.petEvolved}
                 enhanceLevel={u.petEnhanceLevel ?? 0}
                 facing="right"
-                animState={legacySpriteAnim}
+                animState={petRigAnim}
                 hitFlash={Boolean(hitFlashUids[u.uid])}
                 size={BATTLE_STAGE_PROPORTIONS.PET_BASE}
               />
